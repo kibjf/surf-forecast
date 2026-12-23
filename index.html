@@ -636,6 +636,66 @@ h2.section:before{width:4px;height:22px;box-shadow:none;border-radius:3px}
   .pick-marker{font-size:11px;padding:3px 6px}
   .track:has(.top-hour) .moment:not(.top-hour)[aria-pressed=true]:before{display:none}
 }
+#compare{scroll-margin-top:110px;margin:8px 0 34px;font-variant-numeric:tabular-nums}
+.compare-heading,.compare-days,.compare-hours{display:flex;align-items:center;gap:6px}
+.compare-heading{justify-content:space-between;margin:10px 0 16px}
+.compare-heading h2{font-size:25px;margin:0}
+.compare-heading select{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-weight:600;font-size:14px;font-family:inherit;color:var(--cyan);background:white}
+.compare-days button{flex:1;background:#e7efeb;padding:10px 0;border-radius:10px;font-weight:700}
+.compare-days small{margin-left:5px;font-weight:500}
+.compare-days [aria-pressed=true]{background:#095854;color:white}
+.compare-hours{margin:12px 0 16px;flex-wrap:wrap}
+.compare-hours button{flex:1 0 62px;font-size:15px;font-weight:600;padding:7px 0;border:1px solid var(--line);border-radius:9px;background:white}
+.compare-hours [aria-pressed=true]{background:#ffe5c6;border-color:#e68a49;color:#963c09}
+.compare-board{background:white;border-radius:17px;overflow:hidden;border:1px solid var(--line)}
+.cross{display:grid;grid-template-columns:1.15fr 1.6fr .9fr 1.2fr 1.4fr 16px;align-items:center;text-align:center;width:100%;min-height:60px;padding:6px 22px;gap:12px;font-size:16px}
+.cross>:first-child{text-align:left}
+.cross small{font-size:12px;font-weight:500;color:var(--muted);display:block}
+.cross-head{font-size:14px;background:#e2efea;color:#305956;font-weight:650;min-height:48px}
+.cross-head small{display:inline;margin-left:8px}
+#compare-label{font-size:20px;color:#075754}
+.cross+.cross{border-top:1px solid #e6eeeb}
+.cross.leading{background:#fff6e7;box-shadow:inset 4px 0 #df7838}
+.leading small:first-child,.leading span:first-child small{color:#a7420c;font-weight:700}
+.cross-wave{display:flex;gap:14px;align-items:center;color:var(--cyan)}
+.cross-wave b{min-width:38px}
+.cross-wave i{flex:1;height:10px;border-radius:6px;background:linear-gradient(to right,#1c938a var(--height),#e4efed var(--height))}
+.cross-wind{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:650}
+.cross-wind i{display:inline-block;font:700 21px/28px Arial;border-radius:50%;width:28px;background:color-mix(in srgb,currentColor 11%,white)}
+.cross-wind[data-band="弱風"]{color:#07744f}
+.cross-wind[data-band="中等"]{color:#975807}
+.cross-wind[data-band="強風"]{color:#b33923}
+.cross-tide{font-weight:650;color:#27648a}
+button.cross>span:last-child{font-size:24px;color:#60847d}
+button.cross:hover,button.cross:focus-visible{background:#edf8f4;outline-offset:-3px}
+.cross.missing span{grid-column:2/-1;color:var(--muted)}
+.compare-help{font-size:13px;color:var(--muted);margin:10px 0}
+.back-compare{font-size:14px;font-weight:650;color:var(--cyan);padding-top:6px}
+@media(max-width:760px){
+.compare-heading h2{font-size:21px}
+.compare-heading select{font-size:13px;padding:7px}
+.compare-days button{padding:6px 0;font-size:14px}
+.compare-days small{display:block;margin:0}
+.compare-hours{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:9px 0 12px}
+.compare-hours button{font-size:13px;min-height:34px}
+.cross{grid-template-columns:1.24fr 1fr .82fr 1.18fr 1.42fr;gap:3px;padding:5px 9px;font-size:14px;min-height:56px}
+.cross-head{font-size:12px;min-height:41px}
+.cross-head svg,.cross-head small,.cross:not(.missing)>span:last-child{display:none}
+#compare-label{font-size:16px}
+.cross-wave{flex-direction:column;gap:4px}
+.cross-wave i{width:85%;flex:none;height:5px}
+.cross-wind{gap:3px}
+.cross-wind i{font-size:17px;background:none;width:15px}
+.cross small{font-size:11px}
+.cross-tide small{white-space:nowrap;letter-spacing:-.4px}
+}
+@media(max-width:380px){
+.cross{padding:5px 5px;font-size:12px;gap:1px}
+.cross-head{font-size:11px}
+.cross small{font-size:10px}
+.cross-wind{gap:0}
+.compare-days{gap:3px}
+}
 </style>
 </head>
 <body>
@@ -681,6 +741,8 @@ h2.section:before{width:4px;height:22px;box-shadow:none;border-radius:3px}
 
   </div>
 <div class="main-tab-panel" id="tab-forecast" role="tabpanel" aria-labelledby="tab-btn-forecast" hidden>
+<section id="compare" aria-label="同時段比較"></section>
+<h2 class="section">每日推薦</h2>
 <section class="daily-best" id="daily-best" aria-label="每日最佳推薦">
 
   </section>
@@ -1015,10 +1077,9 @@ window.__initSimilarArchive = function () {
 
 window.__initDailyBest = function () {
 (function () {
-  var raw = null;
   var grid = document.getElementById("daily-best-grid");
   var root = document.getElementById("daily-best");
-  if (raw && grid && root) {
+  if (grid && root) {
     var DB = (window.SURF_DATA || {}).daily_best || null;
     if (DB) {
       var period = DB.default_period || "中";
@@ -1065,12 +1126,17 @@ window.__initDailyBest = function () {
       function render() {
         grid.innerHTML = (DB.dates || []).map(cardHtml).join("");
         root.querySelectorAll("[data-period]").forEach(function (b) {
-          b.classList.toggle("is-on", b.getAttribute("data-period") === period);
+          var selected = b.getAttribute("data-period") === period;
+          b.classList.toggle("is-on", selected);
+          b.setAttribute("aria-pressed", String(selected));
         });
         root.querySelectorAll("[data-mode]").forEach(function (b) {
-          b.classList.toggle("is-on", b.getAttribute("data-mode") === mode);
+          var selected = b.getAttribute("data-mode") === mode;
+          b.classList.toggle("is-on", selected);
+          b.setAttribute("aria-pressed", String(selected));
         });
       }
+      render();
       root.addEventListener("click", function (ev) {
         var t = ev.target.closest("[data-period],[data-mode]");
         if (!t || !root.contains(t)) return;
@@ -1257,8 +1323,9 @@ window.__initTabs = function () {
   tabs.forEach(function (btn) {
     btn.addEventListener("click", function () { show(btn.getAttribute("data-tab")); window.scrollTo(0,0); });
   });
-  document.querySelectorAll("[data-jump]").forEach(function(btn){
-    btn.onclick = function(){
+  document.addEventListener("click",function(event){
+      var btn=event.target.closest("[data-jump]");
+      if(!btn) return;
       show("forecast");
       var target = document.getElementById(btn.dataset.jump) || panels.forecast;
       if(btn.dataset.date){
@@ -1271,7 +1338,6 @@ window.__initTabs = function () {
       target.tabIndex = -1;
       target.focus({preventScroll:true});
       target.scrollIntoView({block:"start"});
-    };
   });
   var hash = (location.hash || "").replace(/^#/, "");
   if (hash && panels[hash]) show(hash); else show("today");
@@ -1641,7 +1707,7 @@ window.__initTabs = function () {
       '      <div class="spot-meta">\n        <a href="' + esc(sp.wg_url) + '" target="_blank" rel="noopener">Windguru ' + esc(sp.wg_id) + "</a>\n" +
       "        <span>SST " + esc(sp.sst || "—") + "</span>\n      </div>\n    </header>\n" +
       `<div class="day-select">${(sp.days||[]).map((d,i)=>`<button data-date="${esc(d.date)}">${i===0?'今天':i===1?'明天':esc(d.weekday)} <small>${esc(d.date.slice(5).replace('-','/'))}</small></button>`).join('')}</div>
-       <div class="day-visual"></div>
+       <div class="day-visual"></div><button class="back-compare" data-jump="compare">↑ 回同時段比較</button>
        <details class="numbers"><summary>逐時數值與潮位詳情</summary>
        <p class="caveat">${esc(sp.caveat || "")}</p><div>`;
     (sp.days || []).forEach(function (day) {
@@ -1683,6 +1749,78 @@ window.__initTabs = function () {
       "）· 潮高為相對當地平均海平面 (cm) · " + esc(ts.range_note || "") + ' · <a href="' + esc(ts.source || "#") + '" target="_blank">CWA 來源</a></footer></details>\n  </section>';
     return html;
   }
+  function setupComparison(D) {
+    const root=document.getElementById('compare');
+    const spots=D.spots || [];
+    const dates=D.days || [];
+    if(!dates.length || !spots.length){root.hidden=true;return}
+    const hoursFor=date=>[...new Set(spots.flatMap(sp=>
+      (sp.days?.find(d=>d.date===date)?.slots||[]).map(s=>s.hour)
+    ).filter(Number.isInteger))].sort((a,b)=>a-b);
+    const now=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date());
+    const options=dates.flatMap(date=>hoursFor(date).map(hour=>({date,hour})));
+    const next=options.find(o=>o.hour>=5 && o.hour<=15 && o.date+' '+pad2(o.hour)+':00'>=now);
+    let {date,hour}=next || options[0] || {date:dates[0],hour:9};
+    const pretty=d=>d===D.today?'今天':d===D.tomorrow?'明天':'週'+'日一二三四五六'[new Date(d+'T12:00:00Z').getUTCDay()];
+    root.innerHTML=`
+      <div class="compare-heading"><h2>同時段比浪</h2>
+        <select aria-label="浪點排序"><option value="surf">玩浪評分高到低</option><option value="wave">浪高由大到小</option><option value="wind">風速由弱到強</option><option value="map">依原浪點順序</option></select>
+      </div>
+      <div class="compare-days" role="group" aria-label="比較日期">${dates.map(d=>`<button data-day="${esc(d)}">${pretty(d)} <small>${esc(d.slice(5).replace('-','/'))}</small></button>`).join('')}</div>
+      <div class="compare-hours" role="group" aria-label="比較時間"></div>
+      <div class="compare-board">
+        <div class="cross cross-head"><span id="compare-label"></span><span>${icon('wave')} 浪高 m</span><span>週期 s</span><span>${icon('wind')} 風速 kt</span><span>潮勢<small>下一次滿乾潮</small></span><span></span></div>
+        <div id="cross-results"></div>
+      </div>
+      <p class="compare-help">點浪點看當天曲線 · 箭頭表示風吹往的方向 · 潮勢供對照，未納入玩浪評分</p>`;
+    const sort=root.querySelector('select');
+    const times=root.querySelector('.compare-hours');
+    function draw(){
+      root.querySelectorAll('[data-day]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.day===date));
+      times.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',Number(b.value)===hour));
+      const rows=spots.map(sp=>{
+        const index=(sp.days||[]).findIndex(d=>d.date===date);
+        const s=sp.days?.[index]?.slots?.find(t=>t.hour===hour);
+        const score=s && [s.wave_m,s.wave_per_s,s.wspd_kt].every(isNum)?surfScore(sp,s):null;
+        return {sp,s,index,score};
+      });
+      const key=r=>({surf:r.score,wave:r.s?.wave_m,wind:isNum(r.s?.wspd_kt)?-r.s.wspd_kt:null,map:0})[sort.value]??-Infinity;
+      rows.sort((a,b)=>key(b)-key(a));
+      const peak=Math.max(0.1,...rows.map(r=>r.s?.wave_m||0));
+      const val=v=>isNum(v)?v.toFixed(1):'—';
+      setText('compare-label',hour==null?'無時次':pad2(hour)+':00');
+      setHTML('cross-results',rows.map(({sp,s,index,score},i)=>{
+        const title=`<strong>${esc(sp.short)}</strong>`;
+        if(!s)return `<div class="cross missing">${title}<span>此時段無預報</span></div>`;
+        const [trend,turn]=tideState(tideEvents(sp,index),hour).split('　');
+        const top=sort.value==='surf' && i===0 && score!=null;
+        const dir=isNum(s.dir_deg)?`<i style="transform:rotate(${s.dir_deg}deg)">↓</i>`:'';
+        return `<button class="cross${top?' leading':''}" data-jump="spot-${esc(sp.wg_id)}" data-date="${esc(date)}" data-hour="${hour}">
+          <span>${title}${top?'<small>評分最高</small>':''}</span>
+          <span class="cross-wave"><b>${val(s.wave_m)}</b><i style="--height:${100*(s.wave_m||0)/peak}%"></i></span>
+          <span>${val(s.wave_per_s)}</span>
+          <span class="cross-wind" data-band="${windBand(s.wspd_kt)}">${dir}${val(s.wspd_kt)}</span>
+          <span class="cross-tide">${esc(trend)}<small>${esc(turn||'')}</small></span>
+          <span aria-hidden="true">›</span>
+        </button>`;
+      }).join(''));
+    }
+    function changeDay(){
+      const hours=hoursFor(date);
+      const preferred=hour??9;
+      hour=hours.reduce((a,h)=>a==null||Math.abs(h-preferred)<Math.abs(a-preferred)?h:a,null);
+      times.innerHTML=hours.map(h=>`<button value="${h}">${pad2(h)}:00</button>`).join('')||'當天尚無預報';
+      draw();
+    }
+    root.querySelector('.compare-days').onclick=e=>{
+      const b=e.target.closest('button');
+      if(b){date=b.dataset.day;changeDay()}
+    };
+    times.onclick=e=>{if(e.target.matches('button')){hour=Number(e.target.value);draw()}};
+    sort.onchange=draw;
+    changeDay();
+  }
+
   function renderSpots(D) {
     var spots = D.spots || [];
     setHTML("shortcuts", spots.map(sp => `<button data-jump="spot-${esc(sp.wg_id)}">${esc(sp.short)}</button>`).join(""));
@@ -1745,6 +1883,7 @@ window.__initTabs = function () {
     renderBuoys(D);
     renderDailyBestShell(D);
     renderSpots(D);
+    setupComparison(D);
     renderScatterShell(D);
     if (contentEl) contentEl.hidden = false;
     if (statusEl) statusEl.hidden = true;
