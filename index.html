@@ -659,9 +659,9 @@ h2.section:before{width:4px;height:22px;box-shadow:none;border-radius:3px}
 .leading>span:first-child small{color:#a7420c;font-weight:700}
 .cross-wind{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:650}
 .cross-wind i{display:inline-block;font:700 21px/28px Arial;border-radius:50%;width:28px;background:color-mix(in srgb,currentColor 11%,white)}
-.cross-wind[data-band="弱風"]{color:#07744f}
-.cross-wind[data-band="中等"]{color:#975807}
-.cross-wind[data-band="強風"]{color:#b33923}
+.hour-wind[data-band="弱風"],.cross-wind[data-band="弱風"]{color:#07744f}
+.hour-wind[data-band="中等"],.cross-wind[data-band="中等"]{color:#975807}
+.hour-wind[data-band="強風"],.cross-wind[data-band="強風"]{color:#b33923}
 .cross-tide{font-weight:650;color:#27648a}
 button.cross>span:last-child{font-size:24px;color:#60847d}
 button.cross:hover,button.cross:focus-visible{background:#edf8f4;outline-offset:-3px}
@@ -734,9 +734,13 @@ button.cross:hover,button.cross:focus-visible{background:#edf8f4;outline-offset:
 .cross-wave{color:var(--cyan)}
 .row-chart{display:block;margin:0 5px;min-width:0}
 .row-chart .mini-tide{margin-inline:0}
-.wave-strip{display:block;position:relative;height:38px;margin:17px 0 35px;border-bottom:1px solid #accac7;background:linear-gradient(90deg,#9db9b82b 1px,transparent 1px) 0 0/25% 100%}
+.wave-strip{display:block;position:relative;height:38px;margin:17px 0 84px;border-bottom:1px solid #accac7;background:linear-gradient(90deg,#9db9b82b 1px,transparent 1px) 0 0/25% 100%}
 .wave-sample{position:absolute;top:-12px;bottom:-17px;transform:translateX(-50%);color:#186d68;display:flex;justify-content:center}
 .wave-stick{position:absolute;bottom:17px;height:calc(var(--bar)*.56);background:#49aaa3;width:min(49%,12px);border-radius:3px 3px 0 0}
+.hour-wind{position:absolute;top:calc(100% + 4px);display:grid;justify-items:center;grid-template-rows:19px 17px;line-height:17px;font-size:11px;font-weight:650;width:100%;padding:3px 0;border-radius:5px;color:var(--muted)}
+.wave-sample.selected .hour-wind{background:#fff1df;outline:1.5px solid #ec862e}
+.hour-wind svg{height:19px;width:19px;max-width:100%;pointer-events:none}
+.wave-sample[data-gap="1"] .hour-wind{font-size:10px;letter-spacing:-.5px}
 .wave-sample b,.wave-sample small{position:absolute;white-space:nowrap;font-size:11px;line-height:14px}
 .wave-sample b{bottom:calc(18px + var(--bar)*.56);font-weight:600}
 .wave-sample small{top:calc(100% - 16px);font-weight:500}
@@ -1657,15 +1661,22 @@ window.__initTabs = function () {
     return {x,y,segment};
   }
   function waveStrip(slots,hour,peak){
-    const bars=slots.filter(s=>isNum(s.wave_m)&&s.wave_m>=0 && isNum(s.hour));
+    const bars=slots.filter(s=>isNum(s.hour));
     return `<span class="wave-strip">${bars.map((s,i)=>{
       const selected=s.hour===hour;
       const time=pad2(s.hour);
-      const value=s.wave_m.toFixed(1);
+      const height=isNum(s.wave_m)&&s.wave_m>=0?s.wave_m:null;
+      const value=height==null?'—':height.toFixed(1);
+      const speed=isNum(s.wspd_kt)?Math.round(s.wspd_kt):'—';
+      const arrow=isNum(s.dir_deg)
+        ? `<svg aria-hidden="true" viewBox="0 0 20 20" style="transform:rotate(${s.dir_deg}deg)"><path d="M10 2v15m-6-6 6 6 6-6" stroke="currentColor" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg>`
+        : '<span>—</span>';
+      const wind=`${s.dir_zh?s.dir_zh+'風':'風向未提供'} ${s.wspd_kt??'—'} kt`;
       const gap=Math.min(2,s.hour-(bars[i-1]?.hour??-2),(bars[i+1]?.hour??26)-s.hour);
       return `<span class="wave-sample${selected?' selected':''}" data-sample="${s.hour}" data-gap="${gap}"
-        style="left:${100*s.hour/24}%;width:${gap*100/24}%;--bar:${100*s.wave_m/peak}%"
-        title="${time}:00　${value} m"><span class="wave-stick"></span><b>${value}</b><small>${time}</small></span>`;
+        style="left:${100*s.hour/24}%;width:${gap*100/24}%;--bar:${100*(height??0)/peak}%"
+        title="${time}:00　${value} m　${esc(wind)}"><span class="wave-stick"></span><b>${value}</b><small>${time}</small>
+        <span class="hour-wind" data-band="${windBand(s.wspd_kt)}" aria-label="${esc(wind)}">${arrow}<span>${speed}</span></span></span>`;
     }).join('')}</span>`;
   }
   function inlineTide(events,hour,slots,peak){
@@ -1881,12 +1892,12 @@ window.__initTabs = function () {
       </div>
       <div class="compare-days" role="group" aria-label="比較日期">${dates.map(d=>`<button data-day="${esc(d)}">${pretty(d)} <small>${esc(d.slice(5).replace('-','/'))}</small></button>`).join('')}</div>
       <div class="compare-hours" role="group" aria-label="比較時間"></div>
-      <div class="tide-legend">橘色為所選時間 · 細柱看浪高（m），藍線看潮汐 · 點細柱切換時間</div>
+      <div class="tide-legend">細柱為浪高（m） · 箭頭指向風吹去的方向，下方為風速（kt）</div>
       <div class="compare-board">
         <div class="cross cross-head"><span id="compare-label"></span><span>${icon('wave')} 浪高 m</span><span>週期 s</span><span>${icon('wind')} 風速 kt</span><span class="tide-heading"><span class="tide-scale"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></span>潮汐</span><span></span></div>
         <div id="cross-results"></div>
       </div>
-      <p class="compare-help">點浪點看當天曲線 · 箭頭表示風吹往的方向 · 潮勢供對照，未納入玩浪評分</p>`;
+      <p class="compare-help">點細柱或箭頭切換時間 · 點浪點看當天曲線 · 潮勢供對照，未納入玩浪評分</p>`;
     const sort=root.querySelector('select');
     const times=root.querySelector('.compare-hours');
     function draw(){
