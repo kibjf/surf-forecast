@@ -648,7 +648,7 @@ h2.section:before{width:4px;height:22px;box-shadow:none;border-radius:3px}
 .compare-hours button{flex:1 0 62px;font-size:15px;font-weight:600;padding:7px 0;border:1px solid var(--line);border-radius:9px;background:white}
 .compare-hours [aria-pressed=true]{background:#ffe5c6;border-color:#e68a49;color:#963c09}
 .compare-board{background:white;border-radius:17px;overflow:hidden;border:1px solid var(--line)}
-.cross{display:grid;grid-template-columns:1.15fr 1.6fr .9fr 1.2fr 1.4fr 16px;align-items:center;text-align:center;width:100%;min-height:60px;padding:6px 22px;gap:12px;font-size:16px}
+.cross{display:grid;grid-template-columns:1fr .75fr .65fr .95fr 4.2fr 16px;align-items:center;text-align:center;width:100%;min-height:60px;padding:6px 22px;gap:12px;font-size:16px}
 .cross>:first-child{text-align:left}
 .cross small{font-size:12px;font-weight:500;color:var(--muted);display:block}
 .cross-head{font-size:14px;background:#e2efea;color:#305956;font-weight:650;min-height:48px}
@@ -656,10 +656,7 @@ h2.section:before{width:4px;height:22px;box-shadow:none;border-radius:3px}
 #compare-label{font-size:20px;color:#075754}
 .cross+.cross{border-top:1px solid #e6eeeb}
 .cross.leading{background:#fff6e7;box-shadow:inset 4px 0 #df7838}
-.leading small:first-child,.leading span:first-child small{color:#a7420c;font-weight:700}
-.cross-wave{display:flex;gap:14px;align-items:center;color:var(--cyan)}
-.cross-wave b{min-width:38px}
-.cross-wave i{flex:1;height:10px;border-radius:6px;background:linear-gradient(to right,#1c938a var(--height),#e4efed var(--height))}
+.leading>span:first-child small{color:#a7420c;font-weight:700}
 .cross-wind{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:650}
 .cross-wind i{display:inline-block;font:700 21px/28px Arial;border-radius:50%;width:28px;background:color-mix(in srgb,currentColor 11%,white)}
 .cross-wind[data-band="弱風"]{color:#07744f}
@@ -678,12 +675,10 @@ button.cross:hover,button.cross:focus-visible{background:#edf8f4;outline-offset:
 .compare-days small{display:block;margin:0}
 .compare-hours{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:9px 0 12px}
 .compare-hours button{font-size:13px;min-height:34px}
-.cross{grid-template-columns:1.24fr 1fr .82fr 1.18fr 1.42fr;gap:3px;padding:5px 9px;font-size:14px;min-height:56px}
+.cross{grid-template-columns:1.1fr .87fr .7fr 1fr 1.95fr;gap:3px;padding:5px 9px;font-size:14px;min-height:56px}
 .cross-head{font-size:12px;min-height:41px}
 .cross-head svg,.cross-head small,.cross:not(.missing)>span:last-child{display:none}
 #compare-label{font-size:16px}
-.cross-wave{flex-direction:column;gap:4px}
-.cross-wave i{width:85%;flex:none;height:5px}
 .cross-wind{gap:3px}
 .cross-wind i{font-size:17px;background:none;width:15px}
 .cross small{font-size:11px}
@@ -695,6 +690,67 @@ button.cross:hover,button.cross:focus-visible{background:#edf8f4;outline-offset:
 .cross small{font-size:10px}
 .cross-wind{gap:0}
 .compare-days{gap:3px}
+}
+.cross-tide,.tide-heading{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) 80px;gap:8px}
+.tide-scale{display:flex;justify-content:space-between;font-size:11px;color:#4e6b76;font-weight:500}
+.mini-tide{height:38px;position:relative;display:block;margin:19px 4px}
+.tide-mark{position:absolute;left:var(--x);top:var(--y);width:7px;height:7px;border-radius:50%;background:#176c97;border:1px solid white;transform:translate(-50%,-50%)}
+.tide-stem{position:absolute;left:var(--x);border-left:1px dotted #4583a9;top:0;height:var(--y)}
+.tide-stem.low{top:var(--y);height:calc(100% - var(--y))}
+.tide-time{position:absolute;left:clamp(34px,var(--x),100% - 34px);transform:translateX(-50%);white-space:nowrap;font-size:12px;line-height:17px;color:#175c83;bottom:100%;font-weight:500}
+.tide-time.low{top:100%;bottom:auto;color:#506976}
+.tide-time b{font-weight:700}
+.mini-tide:before{z-index:1}
+.mini-tide i{z-index:2}
+@media(min-width:761px) and (max-width:1000px){
+.cross{padding-inline:10px;gap:5px}
+.cross-tide,.tide-heading{grid-template-columns:minmax(0,1fr) 69px}
+.cross .tide-caption small{font-size:10px;white-space:normal}
+.tide-time{font-size:11px;left:clamp(30px,var(--x),100% - 30px)}
+}
+.mini-tide svg{display:block;width:100%;height:100%;overflow:hidden}
+.mini-tide:before,.mini-tide i{content:"";position:absolute;left:var(--at);background:#df621d}
+.mini-tide:before{width:1.5px;top:0;bottom:0;transform:translateX(-50%);opacity:.75}
+.mini-tide i{width:10px;height:10px;transform:translate(-50%,-50%);border-radius:50%;border:1.5px solid white;box-shadow:0 0 0 1px #cd530e66}
+.tide-caption{line-height:1.45}
+.tide-caption small{white-space:nowrap}
+.tide-legend{display:flex;align-items:center;gap:6px;color:#526c70;font-size:13px;margin:0 0 10px}
+.tide-legend:before{content:"";width:9px;height:9px;background:#df621d;border-radius:50%;flex:none}
+@media(max-width:760px){
+.cross{grid-template-columns:1.1fr 1fr .8fr 1fr 1fr;padding:6px 10px}
+.cross-head{min-height:34px}
+.tide-heading{display:block}
+.tide-scale{display:none}
+.cross-tide{display:contents}
+.row-chart{grid-column:1/-1;grid-row:2}.mini-tide{height:30px;margin:18px 0 15px}
+.mini-tide i{width:8px;height:8px}
+.tide-caption{grid-column:5;grid-row:1;font-size:12px;line-height:1.25}
+.cross .tide-caption small{display:none}
+.cross .cross-wind{font-size:13px}
+.cross .tide-caption small.next-day{display:block;white-space:normal;font-size:10px}
+.tide-time{font-size:11px;left:clamp(30px,var(--x),100% - 30px)}
+.tide-legend{font-size:11px}
+}
+.cross-wave{color:var(--cyan)}
+.row-chart{display:block;margin:0 5px;min-width:0}
+.row-chart .mini-tide{margin-inline:0}
+.wave-strip{display:block;position:relative;height:38px;margin:17px 0 35px;border-bottom:1px solid #accac7;background:linear-gradient(90deg,#9db9b82b 1px,transparent 1px) 0 0/25% 100%}
+.wave-sample{position:absolute;top:-12px;bottom:-17px;transform:translateX(-50%);color:#186d68;display:flex;justify-content:center}
+.wave-stick{position:absolute;bottom:17px;height:calc(var(--bar)*.56);background:#49aaa3;width:min(49%,12px);border-radius:3px 3px 0 0}
+.wave-sample b,.wave-sample small{position:absolute;white-space:nowrap;font-size:11px;line-height:14px}
+.wave-sample b{bottom:calc(18px + var(--bar)*.56);font-weight:600}
+.wave-sample small{top:calc(100% - 16px);font-weight:500}
+.wave-sample.selected,.wave-sample.selected small,.wave-sample:hover{color:#b44007;font-weight:800}
+.wave-sample.selected .wave-stick,.wave-sample:hover .wave-stick{background:#e5631b}
+.wave-sample.selected{background:#ffae4f21;border-radius:4px}
+@media(max-width:970px){
+.wave-sample[data-gap="1"] b,.wave-sample[data-gap="1"] small{font-size:9px;letter-spacing:-.5px}
+.wave-sample[data-gap="1"]:has(+[data-gap="1"]) b{bottom:calc(27px + var(--bar)*.56)}
+.wave-sample b,.wave-sample small{font-size:10px}
+}
+@media(max-width:760px){
+.wave-strip{margin-top:15px}
+.row-chart{margin:0 3px}
 }
 </style>
 </head>
@@ -1588,17 +1644,74 @@ window.__initTabs = function () {
     if (!connected(a,b)) return '潮勢未定';
     return (a.height_cm < b.height_cm ? '漲潮 ↗' : '退潮 ↘')+'　'+b.time+' '+b.type;
   }
-  function tidePlot(events) {
+  // A third of each time interval keeps the Bézier x coordinate linear.
+  function tideShape(events,baseline,amplitude){
     const heights=events.map(e=>e.height_cm);
     const top=Math.max(...heights), range=top-Math.min(...heights) || 1;
-    const y=e=>30+66*(top-e.height_cm)/range;
+    const y=e=>baseline+amplitude*(top-e.height_cm)/range;
     const x=e=>e.hour*100/24;
+    function segment(a,b){
+      const dx=(x(b)-x(a))/3;
+      return `M${x(a)} ${y(a)} C${x(a)+dx} ${y(a)} ${x(b)-dx} ${y(b)} ${x(b)} ${y(b)}`;
+    }
+    return {x,y,segment};
+  }
+  function waveStrip(slots,hour,peak){
+    const bars=slots.filter(s=>isNum(s.wave_m)&&s.wave_m>=0 && isNum(s.hour));
+    return `<span class="wave-strip">${bars.map((s,i)=>{
+      const selected=s.hour===hour;
+      const time=pad2(s.hour);
+      const value=s.wave_m.toFixed(1);
+      const gap=Math.min(2,s.hour-(bars[i-1]?.hour??-2),(bars[i+1]?.hour??26)-s.hour);
+      return `<span class="wave-sample${selected?' selected':''}" data-sample="${s.hour}" data-gap="${gap}"
+        style="left:${100*s.hour/24}%;width:${gap*100/24}%;--bar:${100*s.wave_m/peak}%"
+        title="${time}:00　${value} m"><span class="wave-stick"></span><b>${value}</b><small>${time}</small></span>`;
+    }).join('')}</span>`;
+  }
+  function inlineTide(events,hour,slots,peak){
+    const {x,y,segment}=tideShape(events,5,26);
+    let plot='', marker=null;
+    events.forEach((b,i)=>{
+      const a=events[i-1];
+      if(b.hour===hour) marker=y(b);
+      if(!connected(a,b)||b.hour<=0||a.hour>=24) return;
+      const path=segment(a,b);
+      plot+=`<path d="${path} V38 H${x(a)} Z" fill="#dceef8"/><path d="${path}" fill="none" stroke="#277ba8" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
+      if(hour>a.hour && hour<b.hour){
+        const t=(hour-a.hour)/(b.hour-a.hour);
+        marker=y(a)+(y(b)-y(a))*t*t*(3-2*t);
+      }
+    });
+    const labels=events.filter(e=>e.hour>=0 && e.hour<24).map(e=>{
+      const kind=e.type==='滿潮'?'high':'low';
+      const position=`--x:${x(e)}%;--y:${y(e)/38*100}%`;
+      return `<span class="tide-stem ${kind}" style="${position}"></span>
+        <span class="tide-mark" style="${position}"></span>
+        <span class="tide-time ${kind}" style="${position}">${esc(e.type)} <b>${esc(e.time)}</b></span>`;
+    }).join('');
+
+    const [trend,turn]=tideState(events,hour).split('　');
+    const next=events.find(e=>e.hour>hour);
+    const label=turn && next?.hour>=24 ? '翌日 '+turn : turn;
+    return `<span class="cross-tide">
+      <span class="row-chart">
+      ${waveStrip(slots,hour,peak)}
+      <span class="mini-tide" style="--at:${hour/24*100}%">
+        <svg aria-hidden="true" viewBox="0 0 100 38" preserveAspectRatio="none">${plot}<path d="M25 0V38 M50 0V38 M75 0V38" stroke="#26668733" stroke-dasharray="2 2" vector-effect="non-scaling-stroke"/></svg>
+        ${labels}
+        ${marker==null?'':`<i style="top:${marker/38*100}%"></i>`}
+      </span>
+      </span>
+      <span class="tide-caption">${esc(trend)}<small class="${next?.hour>=24?'next-day':''}">${esc(label||'')}</small></span>
+    </span>`;
+  }
+  function tidePlot(events) {
+    const {x,y,segment}=tideShape(events,30,66);
     let curves='', labels='';
     events.forEach((b,i)=>{
       const a=events[i-1];
       if(connected(a,b) && b.hour>0 && a.hour<24){
-        const half=(x(a)+x(b))/2;
-        const path=`M${x(a)} ${y(a)} C${half} ${y(a)} ${half} ${y(b)} ${x(b)} ${y(b)}`;
+        const path=segment(a,b);
         curves+=`<path d="${path} V135 H${x(a)}Z" fill="#e6f1fb"/><path d="${path}" fill="none" stroke="#377faf" stroke-width="3" vector-effect="non-scaling-stroke"/>`;
       }
       if(b.hour<0 || b.hour>=24) return;
@@ -1768,8 +1881,9 @@ window.__initTabs = function () {
       </div>
       <div class="compare-days" role="group" aria-label="比較日期">${dates.map(d=>`<button data-day="${esc(d)}">${pretty(d)} <small>${esc(d.slice(5).replace('-','/'))}</small></button>`).join('')}</div>
       <div class="compare-hours" role="group" aria-label="比較時間"></div>
+      <div class="tide-legend">橘色為所選時間 · 細柱看浪高（m），藍線看潮汐 · 點細柱切換時間</div>
       <div class="compare-board">
-        <div class="cross cross-head"><span id="compare-label"></span><span>${icon('wave')} 浪高 m</span><span>週期 s</span><span>${icon('wind')} 風速 kt</span><span>潮勢<small>下一次滿乾潮</small></span><span></span></div>
+        <div class="cross cross-head"><span id="compare-label"></span><span>${icon('wave')} 浪高 m</span><span>週期 s</span><span>${icon('wind')} 風速 kt</span><span class="tide-heading"><span class="tide-scale"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></span>潮汐</span><span></span></div>
         <div id="cross-results"></div>
       </div>
       <p class="compare-help">點浪點看當天曲線 · 箭頭表示風吹往的方向 · 潮勢供對照，未納入玩浪評分</p>`;
@@ -1786,21 +1900,22 @@ window.__initTabs = function () {
       });
       const key=r=>({surf:r.score,wave:r.s?.wave_m,wind:isNum(r.s?.wspd_kt)?-r.s.wspd_kt:null,map:0})[sort.value]??-Infinity;
       rows.sort((a,b)=>key(b)-key(a));
-      const peak=Math.max(0.1,...rows.map(r=>r.s?.wave_m||0));
+      const peak=Math.max(0.1,...rows.flatMap(({sp,index})=>
+        (sp.days?.[index]?.slots||[]).map(t=>isNum(t.wave_m)?t.wave_m:0)));
       const val=v=>isNum(v)?v.toFixed(1):'—';
       setText('compare-label',hour==null?'無時次':pad2(hour)+':00');
       setHTML('cross-results',rows.map(({sp,s,index,score},i)=>{
         const title=`<strong>${esc(sp.short)}</strong>`;
         if(!s)return `<div class="cross missing">${title}<span>此時段無預報</span></div>`;
-        const [trend,turn]=tideState(tideEvents(sp,index),hour).split('　');
+
         const top=sort.value==='surf' && i===0 && score!=null;
         const dir=isNum(s.dir_deg)?`<i style="transform:rotate(${s.dir_deg}deg)">↓</i>`:'';
         return `<button class="cross${top?' leading':''}" data-jump="spot-${esc(sp.wg_id)}" data-date="${esc(date)}" data-hour="${hour}">
           <span>${title}${top?'<small>評分最高</small>':''}</span>
-          <span class="cross-wave"><b>${val(s.wave_m)}</b><i style="--height:${100*(s.wave_m||0)/peak}%"></i></span>
+          <span class="cross-wave"><b>${val(s.wave_m)}</b></span>
           <span>${val(s.wave_per_s)}</span>
           <span class="cross-wind" data-band="${windBand(s.wspd_kt)}">${dir}${val(s.wspd_kt)}</span>
-          <span class="cross-tide">${esc(trend)}<small>${esc(turn||'')}</small></span>
+          ${inlineTide(tideEvents(sp,index),hour,sp.days[index].slots,peak)}
           <span aria-hidden="true">›</span>
         </button>`;
       }).join(''));
@@ -1817,6 +1932,17 @@ window.__initTabs = function () {
       if(b){date=b.dataset.day;changeDay()}
     };
     times.onclick=e=>{if(e.target.matches('button')){hour=Number(e.target.value);draw()}};
+    root.querySelector('#cross-results').addEventListener('click',e=>{
+      const bar=e.target.closest('[data-sample]');
+      if(!bar) return;
+      e.stopPropagation();
+      const id=bar.closest('[data-jump]').dataset.jump;
+      const before=bar.closest('.cross').getBoundingClientRect().top;
+      hour=Number(bar.dataset.sample);
+      draw();
+      const row=Array.from(root.querySelectorAll('button.cross')).find(b=>b.dataset.jump===id);
+      if(row) window.scrollBy(0,row.getBoundingClientRect().top-before);
+    });
     sort.onchange=draw;
     changeDay();
   }
