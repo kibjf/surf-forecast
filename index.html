@@ -3,48 +3,18 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
+<link rel="icon" href="data:,"/>
 <title>衝浪預報對照 · 後龍／假日之森／松柏港／中角／翡翠灣／石門婚紗／無尾港／烏石</title>
 <meta name="description" content="台灣八個浪點 Windguru GFS + 氣象署潮汐／浮標對照"/>
-<link rel="preconnect" href="https://fonts.googleapis.com"/>
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
 <style>
-:root {
-  --bg: #0b1220; --bg2: #111a2e; --card: #152038; --card2: #1a2744;
-  --line: rgba(125, 211, 252, 0.12); --text: #e8eef7; --muted: #8b9bb4;
-  --cyan: #38bdf8; --teal: #2dd4bf; --good: #34d399; --ok: #fbbf24;
-  --weak: #94a3b8; --hl: rgba(56, 189, 248, 0.12); --radius: 16px;
+ :root {
+ --bg:#f7f8f4; --text:#12383d; --muted:#566e71; --card:white; --card2:#f2f7f5;
+ --cyan:#076d6c; --teal:#0c7774; --line:#dae4e0; --radius:15px;
+ --good:#047452; --ok:#a55b06; --weak:#627477; --hl:#def4ee;
 }
-* { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
-body {
-  margin: 0; font-family: "Noto Sans TC", system-ui, sans-serif;
-  background:
-    radial-gradient(1200px 600px at 10% -10%, rgba(56,189,248,0.18), transparent 60%),
-    radial-gradient(900px 500px at 90% 0%, rgba(45,212,191,0.12), transparent 55%),
-    radial-gradient(800px 400px at 50% 100%, rgba(167,139,250,0.10), transparent 50%),
-    var(--bg);
-  color: var(--text); line-height: 1.55; min-height: 100vh;
-}
-.wrap { max-width: 1240px; margin: 0 auto; padding: 28px 18px 64px; }
-header.hero {
-  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px;
-  align-items: flex-end; margin-bottom: 28px;
-  border-bottom: 1px solid var(--line); padding-bottom: 22px;
-}
-.hero h1 {
-  font-size: clamp(1.35rem, 3.2vw, 1.9rem);
-  font-weight: 900; letter-spacing: 0.02em; margin: 0 0 8px;
-  background: linear-gradient(105deg, #7dd3fc 0%, #2dd4bf 40%, #fbbf24 70%, #a78bfa 100%);
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-}
-.hero .tagline { color: var(--muted); margin: 0; font-size: 0.95rem; }
-.meta-pill {
-  background: rgba(21,32,56,0.9); border: 1px solid var(--line); border-radius: 999px;
-  padding: 10px 16px; font-size: 0.82rem; color: var(--muted);
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-}
-.meta-pill strong { color: var(--cyan); font-weight: 600; }
+* {box-sizing:border-box}
+body {margin:0; background:var(--bg); color:var(--text); font:16px/1.55 "Helvetica Neue","PingFang TC","Microsoft JhengHei",sans-serif}
+.wrap {max-width:1200px; padding:0 32px 50px; margin:auto}
 h2.section {
   font-size: 1.05rem; font-weight: 700; margin: 28px 0 14px;
   display: flex; align-items: center; gap: 10px;
@@ -63,7 +33,7 @@ h2.section::before {
   background: linear-gradient(165deg, var(--card) 0%, var(--card2) 100%);
   border: 1px solid var(--line); border-top: 3px solid var(--accent);
   border-radius: var(--radius); padding: 14px 14px 12px;
-  box-shadow: 0 8px 28px rgba(0,0,0,0.25);
+  box-shadow: 0 8px 28px rgba(24,60,55,.045);
 }
 .ov-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
 .ov-name { font-weight: 700; font-size: 1.0rem; }
@@ -82,10 +52,10 @@ h2.section::before {
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 .spot-card {
-  background: linear-gradient(180deg, rgba(21,32,56,0.95), rgba(17,26,46,0.98));
+  background: linear-gradient(180deg, #f1f6f4, #f1f6f4);
   border: 1px solid var(--line); border-radius: calc(var(--radius) + 4px);
   padding: 20px 18px 16px; margin-bottom: 22px;
-  box-shadow: 0 12px 40px rgba(0,0,0,0.28); position: relative; overflow: hidden;
+  box-shadow: 0 12px 40px rgba(24,60,55,.045); position: relative; overflow: hidden;
 }
 .spot-card::before {
   content: ""; position: absolute; inset: 0 auto 0 0; width: 4px;
@@ -102,24 +72,24 @@ h2.section::before {
 .spot-meta a:hover { text-decoration: underline; }
 .caveat {
   margin: 0 0 16px; padding: 8px 12px 8px 16px; font-size: 0.82rem; color: var(--muted);
-  border-left: 2px solid var(--accent); background: rgba(0,0,0,0.15); border-radius: 0 8px 8px 0;
+  border-left: 2px solid var(--accent); background: rgba(24,60,55,.045); border-radius: 0 8px 8px 0;
 }
 .days-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 @media (max-width: 980px) { .days-grid { grid-template-columns: 1fr; } }
-.day-block { background: rgba(11,18,32,0.55); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
-.day-title { font-weight: 700; font-size: 0.92rem; margin-bottom: 8px; color: #c7d2fe; }
+.day-block { background: #f1f6f4; border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+.day-title { font-weight: 700; font-size: 0.92rem; margin-bottom: 8px; color: #155357; }
 .fc-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
 .fc-table th { text-align: left; color: var(--muted); font-weight: 500; padding: 4px 6px; border-bottom: 1px solid var(--line); font-size: 0.75rem; }
 .fc-table td { padding: 8px 6px; vertical-align: top; border-bottom: 1px solid rgba(255,255,255,0.04); }
 .fc-table tr.slot.hl { background: var(--hl); }
 .fc-table tr.slot.hl td:first-child { box-shadow: inset 3px 0 0 var(--cyan); }
-.t { font-family: "JetBrains Mono", monospace; font-weight: 600; color: #cbd5e1; white-space: nowrap; }
+.t { font-family: "JetBrains Mono", monospace; font-weight: 600; color: #155357; white-space: nowrap; }
 .arrow { display: inline-block; font-size: 1.05rem; color: var(--cyan); line-height: 1; margin-right: 2px; }
 .wave-a { color: var(--teal); }
 .wspd { font-weight: 700; }
 .wspd.light { color: var(--good); }
 .wspd.mod { color: var(--ok); }
-.wspd.strong { color: #fb7185; }
+.wspd.strong { color: #b54343; }
 .wspd-ms { color: var(--muted); font-size: 0.78rem; margin-left: 2px; }
 .sub { color: var(--muted); font-size: 0.72rem; margin-top: 2px; }
 .tide-box { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
@@ -130,7 +100,7 @@ h2.section::before {
   font-size: 0.8rem; font-family: "JetBrains Mono", monospace;
 }
 .tide-icon { color: var(--teal); }
-.tide-type { color: #e2e8f0; font-family: "Noto Sans TC", sans-serif; font-size: 0.78rem; }
+.tide-type { color: #155357; font-family: "Noto Sans TC", sans-serif; font-size: 0.78rem; }
 .tide-time { color: var(--cyan); }
 .tide-h { color: var(--muted); text-align: right; }
 .tide-src { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 0.75rem; color: var(--muted); padding-left: 8px; }
@@ -141,7 +111,7 @@ h2.section::before {
 }
 .takeaway h3 { margin: 0 0 8px; font-size: 1rem; color: var(--cyan); }
 .takeaway p { margin: 0 0 8px; font-size: 0.92rem; }
-.takeaway ul { margin: 0; padding-left: 1.2em; color: #cbd5e1; font-size: 0.88rem; }
+.takeaway ul { margin: 0; padding-left: 1.2em; color: #155357; font-size: 0.88rem; }
 .takeaway li { margin-bottom: 4px; }
 footer.page-foot { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 0.75rem; color: var(--muted); text-align: center; }
 .muted { color: var(--muted); }
@@ -150,16 +120,16 @@ footer.page-foot { margin-top: 32px; padding-top: 16px; border-top: 1px solid va
 }
 @media (max-width: 700px) { .west-cmp { grid-template-columns: 1fr; } }
 .west-cmp .wc {
-  background: rgba(0,0,0,0.25); border-radius: 10px; padding: 10px 12px; border: 1px solid var(--line);
+  background: rgba(24,60,55,.045); border-radius: 10px; padding: 10px 12px; border: 1px solid var(--line);
   font-size: 0.85rem;
 }
 .west-cmp .wc strong { color: var(--ok); }
 
 .sea-block {
-  background: linear-gradient(165deg, rgba(14, 116, 144, 0.18), rgba(21,32,56,0.9));
+  background: linear-gradient(165deg, rgba(14, 116, 144, 0.18), #f1f6f4);
   border: 1px solid var(--line); border-radius: calc(var(--radius) + 4px);
   padding: 18px 16px 14px; margin: 8px 0 28px;
-  box-shadow: 0 12px 36px rgba(0,0,0,0.25);
+  box-shadow: 0 12px 36px rgba(24,60,55,.045);
 }
 .sea-block .sea-intro {
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px;
@@ -171,7 +141,7 @@ footer.page-foot { margin-top: 32px; padding-top: 16px; border-top: 1px solid va
 }
 .sea-vs span {
   padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line);
-  background: rgba(0,0,0,0.25);
+  background: rgba(24,60,55,.045);
 }
 .sea-vs .live { color: var(--teal); border-color: rgba(45,212,191,0.35); }
 .sea-vs .fc { color: var(--ok); border-color: rgba(251,191,36,0.35); }
@@ -181,7 +151,7 @@ footer.page-foot { margin-top: 32px; padding-top: 16px; border-top: 1px solid va
 @media (max-width: 1100px) { .sea-cards { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 700px) { .sea-cards { grid-template-columns: 1fr; } }
 .sea-card {
-  background: rgba(11,18,32,0.55); border: 1px solid var(--line);
+  background: #f1f6f4; border: 1px solid var(--line);
   border-top: 3px solid var(--accent); border-radius: 14px; padding: 12px 12px 10px;
 }
 .sea-head { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; margin-bottom: 10px; }
@@ -195,22 +165,21 @@ footer.page-foot { margin-top: 32px; padding-top: 16px; border-top: 1px solid va
 }
 .sea-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .sea-metric {
-  background: rgba(0,0,0,0.22); border-radius: 10px; padding: 8px 9px;
+  background: rgba(24,60,55,.045); border-radius: 10px; padding: 8px 9px;
   border: 1px solid rgba(255,255,255,0.04);
 }
 .sea-metric.wide { grid-column: 1 / -1; }
 .sea-metric .lab { display: block; font-size: 0.68rem; color: var(--muted); margin-bottom: 2px; }
-.sea-metric .val { font-size: 0.88rem; font-weight: 600; color: #e2e8f0; line-height: 1.35; }
+.sea-metric .val { font-size: 0.88rem; font-weight: 600; color: #155357; line-height: 1.35; }
 .sea-note { margin-top: 10px; font-size: 0.7rem; color: var(--muted); line-height: 1.45; }
 .sea-src { margin-top: 12px; font-size: 0.72rem; color: var(--muted); }
 .sea-src a { color: var(--cyan); }
 
-
 .scatter-block {
-  background: linear-gradient(165deg, rgba(56,189,248,0.08), rgba(21,32,56,0.95));
+  background: linear-gradient(165deg, rgba(56,189,248,0.08), #f1f6f4);
   border: 1px solid var(--line); border-radius: calc(var(--radius) + 4px);
   padding: 14px 12px 10px; margin: 8px 0 22px;
-  box-shadow: 0 12px 36px rgba(0,0,0,0.25);
+  box-shadow: 0 12px 36px rgba(24,60,55,.045);
 }
 .scatter-block .scatter-head {
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
@@ -226,8 +195,7 @@ footer.page-foot { margin-top: 32px; padding-top: 16px; border-top: 1px solid va
 .scatter-cap {
   margin: 8px 4px 0; font-size: 0.72rem; color: var(--muted); line-height: 1.45;
 }
-.scatter-cap strong { color: #cbd5e1; }
-
+.scatter-cap strong { color: #155357; }
 
 .sea-grid-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:12px; margin-top:12px; }
 .sea-card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; }
@@ -246,5594 +214,31 @@ footer.page-foot { margin-top: 32px; padding-top: 16px; border-top: 1px solid va
 .pick-notes { color:var(--muted); font-size:.9rem; line-height:1.55; }
 .page-head .meta { color:var(--muted); font-size:.85rem; margin-top:6px; }
 
-
-
 @media (min-width:900px) {
-  
-  
-  
+
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-.scatter-table { margin-top:8px; }
+.scatter-table { overflow:auto; margin-top:8px; }
 .scatter-table summary { cursor:pointer; color:var(--muted); font-size:0.8rem; }
 .scatter-table table { width:100%; border-collapse:collapse; font-size:0.8rem; margin-top:8px; }
 .scatter-table th, .scatter-table td { padding:6px 8px; border-bottom:1px solid var(--line); text-align:left; }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-/* main-tabs-css */
-.main-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 16px;padding:6px;background:rgba(15,23,42,.55);border:1px solid var(--line,#1e3a5f);border-radius:14px;position:sticky;top:0;z-index:40;backdrop-filter:blur(8px)}
-.main-tabs button{flex:1 1 0;min-width:96px;border:0;cursor:pointer;border-radius:10px;padding:10px 12px;background:transparent;color:var(--muted,#8b9bb4);font:inherit;font-weight:700;font-size:.92rem}
-.main-tabs button[aria-selected="true"]{background:linear-gradient(135deg,rgba(56,189,248,.28),rgba(45,212,191,.18));color:#e8eef7;box-shadow:inset 0 0 0 1px rgba(125,211,252,.35)}
-.main-tab-panel[hidden]{display:none!important}
-.main-tab-panel{animation:tabIn .18s ease}
-@keyframes tabIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
-.today-fc-strip{margin:12px 0 18px}
-.today-fc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
-.today-fc-card{background:rgba(15,23,42,.55);border:1px solid var(--line,#1e3a5f);border-radius:12px;padding:10px 12px}
-.today-fc-card .name{font-weight:800;margin-bottom:6px}
-.today-fc-card .row{font-size:.78rem;color:var(--muted,#8b9bb4);display:flex;justify-content:space-between;gap:8px;margin:3px 0}
-.today-fc-card .row b{color:#e8eef7;font-weight:600}
-@media (max-width:560px){.main-tabs button{font-size:.82rem;padding:9px 8px}}
-/* /main-tabs-css */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 /* scatter-time-css */
 .scatter-time {
   margin: 12px 0 4px; padding: 12px 14px; border-radius: 12px;
-  background: rgba(15, 23, 42, 0.65); border: 1px solid var(--line, #1e3a5f);
+  background: #f1f6f4; border: 1px solid var(--line, #1e3a5f);
 }
 .scatter-time-row {
   display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 14px;
   margin-bottom: 6px;
 }
 .scatter-time-label {
-  font-size: 0.85rem; font-weight: 700; color: var(--text, #e2e8f0);
+  font-size: 0.85rem; font-weight: 700; color: var(--text, #155357);
   letter-spacing: 0.02em; white-space: nowrap;
 }
 .scatter-time-now {
   font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 1.2rem; font-weight: 700; color: #7dd3fc;
+  font-size: 1.2rem; font-weight: 700; color: #155357;
   min-width: 7.5rem; letter-spacing: 0.01em;
 }
 .scatter-time-track-wrap {
@@ -5851,7 +256,7 @@ footer.page-foot { margin-top: 32px; padding-top: 16px; border-top: 1px solid va
   background: rgba(148, 163, 184, 0.65);
   border-radius: 1px;
   transform: translateX(-50%);
-  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.35);
+  box-shadow: 0 0 0 1px #f1f6f4;
 }
 .scatter-time input[type=range] {
   position: relative; z-index: 2;
@@ -5864,14 +269,14 @@ footer.page-foot { margin-top: 32px; padding-top: 16px; border-top: 1px solid va
 }
 .scatter-time input[type=range]::-webkit-slider-thumb {
   -webkit-appearance: none; appearance: none; width: 22px; height: 22px; margin-top: -8px;
-  border-radius: 50%; background: #38bdf8; border: 2px solid #e2e8f0; box-shadow: 0 0 0 3px rgba(56,189,248,.25);
+  border-radius: 50%; background: #38bdf8; border: 2px solid #155357; box-shadow: 0 0 0 3px rgba(56,189,248,.25);
 }
 .scatter-time input[type=range]::-moz-range-track {
   height: 6px; border-radius: 999px; background: #1e3a5f; border: none;
 }
 .scatter-time input[type=range]::-moz-range-thumb {
   width: 22px; height: 22px; border-radius: 50%; background: #38bdf8;
-  border: 2px solid #e2e8f0;
+  border: 2px solid #155357;
 }
 .scatter-time-ticks {
   position: relative;
@@ -5898,7 +303,7 @@ footer.page-foot { margin-top: 32px; padding-top: 16px; border-top: 1px solid va
   display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px;
 }
 .archive-card, .similar-card {
-  background: rgba(15, 23, 42, 0.65); border: 1px solid var(--line, #1e3a5f);
+  background: #f1f6f4; border: 1px solid var(--line, #1e3a5f);
   border-radius: 14px; overflow: hidden; display: flex; flex-direction: column;
 }
 .archive-thumb, .similar-thumb, video.archive-thumb, video.similar-thumb {
@@ -5917,30 +322,30 @@ video.similar-thumb {
 .similar-play-hint { transition: opacity .15s ease; }
 .archive-play-hint, .similar-play-hint {
   position: absolute; right: 8px; bottom: 8px; font-size: 0.7rem;
-  background: rgba(0,0,0,0.55); color: #e8eef7; padding: 2px 8px; border-radius: 999px;
+  background: rgba(0,28,32,.75); color: white; padding: 2px 8px; border-radius: 999px;
   pointer-events: none;
 }
 .archive-body, .similar-body { padding: 10px 12px 12px; }
-.archive-spot, .similar-spot { font-weight: 700; font-size: 0.95rem; color: var(--text, #e8eef7); }
+.archive-spot, .similar-spot { font-weight: 700; font-size: 0.95rem; color: var(--text, #155357); }
 .archive-meta, .similar-meta { font-size: 0.72rem; color: var(--muted, #8b9bb4); margin-top: 2px; }
 .archive-notes, .similar-notes {
-  margin: 8px 0; font-size: 0.8rem; color: #cbd5e1; line-height: 1.45;
+  margin: 8px 0; font-size: 0.8rem; color: #155357; line-height: 1.45;
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
 }
 .archive-drive, .similar-drive {
-  font-size: 0.75rem; color: #7dd3fc; text-decoration: none; font-weight: 600;
+  font-size: 0.75rem; color: #155357; text-decoration: none; font-weight: 600;
 }
 .archive-drive:hover, .similar-drive:hover { text-decoration: underline; }
 .similar-panel {
   margin: 14px 0 4px; padding: 12px 14px; border-radius: 12px;
-  background: rgba(15, 23, 42, 0.45); border: 1px solid var(--line, #1e3a5f);
+  background: #f1f6f4; border: 1px solid var(--line, #1e3a5f);
 }
-.similar-head h3 { margin: 0 0 4px; font-size: 0.95rem; color: var(--text, #e8eef7); }
+.similar-head h3 { margin: 0 0 4px; font-size: 0.95rem; color: var(--text, #155357); }
 .similar-head p { margin: 0; font-size: 0.8rem; color: var(--muted, #8b9bb4); }
 .similar-note { margin: 8px 0 10px; font-size: 0.78rem; color: #fbbf24; }
 .similar-badge {
   display: inline-block; margin-top: 4px; padding: 1px 8px; border-radius: 999px;
-  font-size: 0.68rem; font-weight: 700; color: #7dd3fc; border: 1px solid rgba(125,211,252,.45);
+  font-size: 0.68rem; font-weight: 700; color: #155357; border: 1px solid rgba(125,211,252,.45);
 }
 .similar-empty { color: var(--muted, #8b9bb4); font-size: 0.8rem; grid-column: 1 / -1; }
 @media (max-width: 560px) {
@@ -5965,7 +370,7 @@ video.similar-thumb {
   background: #000; object-fit: contain;
 }
 .clip-lightbox-cap {
-  padding: 10px 14px 12px; color: #e8eef7; font-size: 0.9rem;
+  padding: 10px 14px 12px; color: white; font-size: 0.9rem;
   display: flex; justify-content: space-between; gap: 12px; align-items: center;
 }
 .clip-lightbox-cap span { color: #8b9bb4; font-size: 0.78rem; }
@@ -5986,7 +391,7 @@ video.similar-thumb {
 }
 .seg {
   display: inline-flex; padding: 3px; gap: 2px;
-  background: rgba(15, 23, 42, 0.75); border: 1px solid var(--line);
+  background: #f1f6f4; border: 1px solid var(--line);
   border-radius: 999px;
 }
 .seg-btn {
@@ -6011,7 +416,7 @@ video.similar-thumb {
   background: linear-gradient(165deg, var(--card) 0%, var(--card2) 100%);
   border: 1px solid var(--line); border-top: 3px solid var(--accent, var(--cyan));
   border-radius: var(--radius); padding: 14px 14px 12px;
-  box-shadow: 0 8px 28px rgba(0,0,0,0.25); min-height: 148px;
+  box-shadow: 0 8px 28px rgba(24,60,55,.045); min-height: 148px;
 }
 .day-rec-card .ov-name { font-size: 1.15rem; font-weight: 800; margin: 2px 0 4px; }
 .day-rec-card .ov-slot {
@@ -6021,66 +426,230 @@ video.similar-thumb {
 .day-rec-card .ov-second {
   margin-top: 8px; font-size: 0.75rem; color: var(--muted);
 }
-.pick-block-top { margin: 0 0 18px; }
-.pick-tomorrow { margin: 8px 0 0; color: var(--muted, #8b9bb4); font-size: 0.92rem; }
-.pick-tomorrow-board {
-  margin: 10px 0 4px; padding: 12px 14px; border-radius: 12px;
-  background: rgba(15, 23, 42, 0.45); border: 1px solid var(--line, #1e3a5f);
-}
-.pick-tomorrow-title { font-weight: 700; font-size: 0.9rem; margin-bottom: 10px; color: var(--text, #e8eef7); }
-.pick-tomorrow-board .tm-hour { margin-bottom: 10px; }
-.pick-tomorrow-board .tm-hour:last-child { margin-bottom: 0; }
-.tm-hour-label {
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 0.8rem; font-weight: 700; color: #7dd3fc; margin-bottom: 4px;
-}
-.tm-top { margin: 0; padding-left: 0; list-style: none; }
-.tm-top li {
-  display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px;
-  font-size: 0.85rem; padding: 3px 0; color: var(--text, #e8eef7);
-}
-.tm-rank {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 1.25rem; height: 1.25rem; border-radius: 999px;
-  font-size: 0.7rem; font-weight: 800; color: #0b1220; background: #7dd3fc;
-}
-.tm-meta { color: var(--muted, #8b9bb4); font-size: 0.78rem; }
-.tm-hour-empty { color: var(--muted, #8b9bb4); font-size: 0.8rem; }
-@media (min-width: 720px) {
-  .pick-tomorrow-board {
-    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; align-items: start;
-  }
-  .pick-tomorrow-title { grid-column: 1 / -1; margin-bottom: 0; }
-}
-
-.pick-block-top h2.section { margin-top: 8px; }
-@media (max-width: 560px) {
-  .seg-btn { padding: 6px 12px; font-size: 0.82rem; }
-  .daily-best-tip { font-size: 0.7rem; }
-}
-/* /daily-best-css */
-
 /* data-split-css */
-.data-status{margin:18px 0;padding:16px 18px;border-radius:12px;border:1px solid var(--line,#1e3a5f);background:rgba(15,23,42,.55);color:var(--muted,#8b9bb4);text-align:center}
-.data-status-error{border-color:#fb7185;color:#fecdd3}
-.data-status a{color:#7dd3fc}
+.data-status{margin:18px 0;padding:16px 18px;border-radius:12px;border:1px solid var(--line,#1e3a5f);background:#f1f6f4;color:var(--muted,#8b9bb4);text-align:center}
+.data-status-error{border-color:#fb7185;color:#155357}
+.data-status a{color:#155357}
 /* /data-split-css */
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+.glyph{width:1.25em;height:1.25em;flex:none;vertical-align:middle}
+.glyph.chart{stroke-width:2.6}
+.mast,.mast h1,.main-tabs,.mast button,#stamp,.eyebrow,.location,.metrics,.metrics span,.go,.tomorrow,.tomorrow button,.line strong{display:flex;align-items:center}
+.mast{position:sticky;top:0;z-index:40;background:var(--bg);height:84px;justify-content:space-between}
+.mast h1{gap:9px;margin:0;font-size:24px;font-weight:900;letter-spacing:1px}
+.mast small{font-size:11px;letter-spacing:1.4px;align-self:center;margin-top:5px}
+.main-tabs{gap:32px;height:100%}
+.mast button{gap:8px;font-size:15px;font-weight:650;height:100%;position:relative;color:var(--muted)}
+.mast button[aria-selected=true],.mast button:hover,.tomorrow button{color:var(--cyan)}
+.mast button[aria-selected=true]:after{content:"";position:absolute;bottom:13px;width:100%;height:3px;background:currentColor;border-radius:2px}
+#stamp{font-size:13px;color:var(--muted);font-weight:500}
+#stamp:before{content:"";width:7px;height:7px;background:#269775;border-radius:100%;margin-right:9px}
+.poster{background:linear-gradient(90deg,#fff2dba6 0%,#fff2db66 29%,transparent 46%),url(coast.png) center/cover;border-radius:21px;padding:36px 4%;min-height:340px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
+.eyebrow{font-size:14px;gap:15px;font-weight:600}
+.eyebrow strong{background:#b8401c;color:white;padding:5px 13px;border-radius:30px;font-size:13px;letter-spacing:1px}
+.location{margin:14px 0 22px;font-size:15px;font-weight:600;gap:4px}
+.location h2{margin:0 12px 0 0;font-size:clamp(42px,5vw,60px);line-height:1.2;font-weight:900}
+.metrics{font-size:17px;line-height:1.2;font-weight:500}
+.metrics div{padding:0 24px;border-left:1px solid #133e4038}
+.metrics div:first-child{padding-left:0;border:none}
+.metrics span{font-size:14px;gap:6px;margin-bottom:6px;font-weight:600}
+.metrics b{font-size:34px;letter-spacing:-1px}
+.go{margin-top:25px;background:#095854;color:white;border-radius:10px;padding:12px 21px;gap:18px;font-size:15px;font-weight:700}
+.go:hover{background:#12383d}
+.tomorrow{margin:30px 0 14px;gap:10px}
+.tomorrow h2,h2.section{font-size:23px;font-weight:800}
+.tomorrow h2{margin:0}
+.tomorrow>svg{color:#e56731;width:29px;height:29px}
+.tomorrow span{color:var(--muted);font-size:15px;font-weight:500}
+.tomorrow button{margin-left:auto;gap:6px;font-size:14px;font-weight:700}
+.tomorrow button:hover{text-decoration:underline}
+.ranking{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.morning,.guide,.spot-card,.day-rec-card,.sea-card,.today-fc-card,.archive-card{background:white;border:1px solid var(--line);border-radius:16px;box-shadow:0 3px 7px #23464005}
+.morning{overflow:hidden;padding:0 0 5px}
+.line{display:grid;grid-template-columns:1.85fr repeat(3,1fr);align-items:center;text-align:center;width:100%;padding:0 15px 0 20px;min-height:48px;font-variant-numeric:tabular-nums;font-size:16px;font-weight:500}
+div.line{background:#e8f1ed;font-size:12px;color:#496464;min-height:52px;font-weight:600}
+.line b{text-align:left;font-size:22px;color:var(--text)}
+.line strong{gap:10px;font-size:15px;white-space:nowrap}
+.line i{display:grid;place-items:center;width:22px;height:22px;background:#eff3f1;color:var(--muted);font:700 13px/1 Arial;border-radius:50%}
+button.line:first-of-type i{background:var(--cyan);color:white}
+button.line:first-of-type{color:var(--cyan);font-weight:700}
+button.line+button{border-top:1px solid #edf1ef}
+button.line:hover{background:#f1f9f7}
+.guide{margin-top:20px;padding:15px 21px;font-size:15px}
+.guide summary{cursor:pointer;font-weight:700}
+.guide p,#meta-line{color:var(--muted);font-size:14px}
+h2.section:before{width:4px;height:22px;box-shadow:none;border-radius:3px}
+.main-tab-panel,.spot-card{scroll-margin-top:90px}
+#tab-forecast,#tab-scatter{padding-top:1px}
+.seg-btn.is-on{background:var(--cyan);color:white;box-shadow:none}
+.today-scatter-svg{max-width:850px;margin:auto}
+@media(max-width:1000px){
+.wrap{padding-inline:18px}
+.mast small{display:none}
+.main-tabs{gap:18px}
+.ranking{gap:10px}
+.line{padding:0 5px;font-size:14px}
+.line strong{font-size:14px;gap:5px}
+.poster{background-position:left center;background-size:100% 100%;min-height:0;padding:26px}
+.metrics div{padding:0 15px}
+}
+@media(max-width:790px){
+.mast{flex-wrap:wrap;height:auto;padding-top:12px}
+.mast h1{font-size:21px}
+.mast h1 svg{width:37px}
+.main-tabs{order:3;width:100%;height:54px;justify-content:space-around;gap:0}
+.mast button{font-size:14px;gap:5px}
+.mast button[aria-selected=true]:after{bottom:5px}
+.ranking{grid-template-columns:1fr;gap:14px}
+.line{padding:0 18px;font-size:16px}
+.line strong{font-size:15px;gap:10px}
+.main-tab-panel,.spot-card{scroll-margin-top:105px}
+}
+@media(max-width:680px){
+.wrap{padding-inline:14px}
+.poster{padding:22px 20px 40vw;background:linear-gradient(#ffe7c3 0%,#ffe7c3 49%,transparent 66%),url(coast.png) right bottom/155% auto no-repeat,#ffe7c3;border-radius:16px}
+.location{margin:10px 0 14px}
+.metrics{font-size:14px}
+.metrics b{font-size:28px}
+.metrics div{padding-inline:16px}
+.go{margin-top:17px;font-size:14px;padding:10px 16px}
+.tomorrow{margin-top:22px;gap:6px}
+.tomorrow h2,h2.section{font-size:20px}
+.spot-card{padding:12px 8px}
+.day-block{padding:8px 4px}
+.fc-table td{padding:5px 3px}
+}
+.glyph.arrow{color:inherit;margin:0}
+.today-fc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));gap:12px}
+.today-fc-card{padding:16px}
+.today-fc-card .name{font-weight:800;margin-bottom:8px}
+.today-fc-card .row{display:flex;justify-content:space-between;color:var(--muted);font-size:14px;margin-top:6px}
+.today-scatter-cap,.similar-note{font-size:14px;color:var(--muted)}
+.shortcuts{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}
+.shortcuts button{padding:7px 15px;border:1px solid var(--line);background:white;border-radius:24px;font-weight:600;font-size:14px}
+.shortcuts button:hover{background:var(--cyan);color:white}
+.location{flex-wrap:wrap}
+@media(max-width:370px){.metrics div{padding-inline:10px}.mast button{font-size:13px}}
+.spot-card{padding:24px;outline-offset:-2px}
+.spot-head{padding:0;align-items:center}
+.spot-head h2{font-size:26px}
+.day-select{display:flex;gap:6px;margin:17px 0}
+.day-select button{flex:1;padding:9px 0;border-radius:10px;background:#f2f6f4;font-weight:bold}
+.day-select small{font-weight:500;margin-left:4px}
+.day-select [aria-pressed=true]{background:#095854;color:white}
+.sea-readout{font-weight:650;color:#075e5b;font-size:16px;line-height:1.9;padding:6px 0 12px;font-variant-numeric:tabular-nums}
+.sea-axis{position:relative;margin:0 14px 0 96px;padding-top:28px}
+.ticks span,.sea-curve span,.sea-curve i,.moment{position:absolute;transform:translateX(-50%)}
+.ticks span{top:0;color:#63797b;font-size:14px;font-weight:bold}
+.plot-label{position:absolute;left:-94px;top:80px;font-weight:700;color:#087973;font-size:15px}
+.plot-label small{font-weight:500}
+.wind-label{top:174px;color:#42585c}
+.tide-label-new{top:273px;color:#296b99}
+.track{position:relative;height:330px;background:linear-gradient(to right,#e7eeeb 1px,transparent 1px) 0 0/12.5% 100%;border-right:1px solid #e7eeeb}
+.track:before{content:"";position:absolute;top:118px;left:0;right:0;height:73px;border-block:1px solid var(--line)}
+.moment{top:0;height:100%;border-radius:7px;color:#59b7ad;font-size:14px;touch-action:manipulation}
+.moment:is(:hover,[aria-pressed=true]){background:#0877730c;color:#04746e}
+.moment[aria-pressed=true]:after{content:'';position:absolute;top:0;bottom:0;left:50%;border-left:1.5px dashed #08777366;z-index:-1}
+.breaker,.breeze{position:absolute;left:50%;transform:translateX(-50%)}
+.breaker{height:var(--wave-height);bottom:212px;width:85%;max-width:74px}
+.breaker b{position:absolute;bottom:100%;width:100%;left:0;color:#08605d;font-size:16px}
+.breaker svg,.sea-curve svg{width:100%;height:100%;display:block}
+.breeze{top:127px;display:flex;flex-direction:column;align-items:center;line-height:1.35;font-weight:bold;color:#456}
+.breeze i{font:700 23px/30px Arial;border-radius:50%;width:30px;height:30px;background:currentColor;background:color-mix(in srgb,currentColor 12%,white);margin-bottom:3px}
+.breeze[data-band=弱風],.plot-key em:first-of-type{color:#087950}
+.breeze[data-band=中等],.plot-key em:nth-of-type(2){color:#a5610b}
+.breeze[data-band=強風],.plot-key em:last-child{color:#be482a}
+.sea-curve{position:absolute;inset:195px 0 0;color:#205780;font-size:13px}
+.sea-curve i{background:white;width:10px;height:10px;border-radius:50%;border:3px solid #347ead;margin-top:-5px}
+.sea-curve span{white-space:nowrap;font-variant-numeric:tabular-nums}
+.plot-key{display:flex;align-items:center;justify-content:flex-end;gap:14px;font-size:13px;color:var(--muted);margin:12px 0}
+.plot-key span:first-child{margin-right:auto}
+.plot-key em{font-style:normal;font-weight:600}
+.plot-key em:before{content:'● ';font-size:11px}
+.numbers{border-top:1px solid var(--line);margin-top:16px;font-size:14px}
+.numbers summary{cursor:pointer;padding:16px 0 0;font-weight:600;color:var(--cyan)}
+.numbers[open] summary{padding-bottom:14px}
+@media(max-width:760px){
+.spot-card{padding:15px 12px}
+.day-select{gap:4px}
+.day-select button{font-size:14px;padding:6px 0}
+.day-select small{margin:0;display:block}
+.sea-readout{font-size:14px;min-height:68px;line-height:1.65;text-wrap:balance}
+.sea-axis{margin:0 8px 0 38px}
+.plot-label{left:-38px;font-size:12px;display:flex;flex-direction:column;text-align:center}
+.plot-label svg{display:none}
+.ticks span,.breaker b,.breeze{font-size:12px}
+.breeze i{font-size:18px;width:23px;height:23px;line-height:23px}
+.breeze{top:132px}
+.sea-curve span{font-size:11px}
+.moment[data-gap="1"] .breeze i{width:15px;background:transparent}
+.moment[data-gap="1"]:not([aria-pressed=true]) :is(.breaker b,.breeze){visibility:hidden}
+.moment[aria-pressed=true]{z-index:2}
+.plot-key{font-size:11px;gap:7px;flex-wrap:wrap}
+.spot-head h2{font-size:22px}
+.spot-sub{font-size:12px}
+}
+@media(max-width:470px){
+.moment:not([aria-pressed=true]) .breaker b{display:none}
+.breeze{font-size:0}
+.moment[aria-pressed=true] .breeze{font-size:12px}
+.breeze i{width:19px;height:19px;line-height:19px;font-size:17px}
+.plot-key span:first-child{width:100%}
+}
+.sea-readout{display:flex;align-items:center;gap:4px 18px;flex-wrap:wrap}
+.sea-readout span{white-space:nowrap}
+.sea-readout span:first-child{font-size:19px}
+.moment[aria-pressed=true]:before{content:attr(data-time);position:absolute;top:0;left:50%;transform:translateX(-50%);background:#095854;color:white;font-size:12px;line-height:20px;width:38px;border-radius:6px}
+.moment[aria-pressed=true] .breaker{max-height:69px}
+.breaker b{line-height:1.2}
+@media(max-width:760px){
+.sea-readout{gap:4px 12px;font-size:13px}
+.sea-readout span:first-child{font-size:15px}
+.moment[aria-pressed=true]:before{font-size:11px;width:29px}
+}
+@media(max-width:470px){
+.breaker{height:calc(var(--wave-height)*.78)}
+.moment[aria-pressed=true] .breaker{height:calc(var(--wave-height)*.78)}
+.sea-readout{display:grid;grid-template-columns:auto auto 1fr;gap:4px 8px}
+}
+.surf-rule{font-size:14px;color:var(--muted)}
+.surf-choice{--ink:#964109;--wash:#fff1d8;display:flex;align-items:center;flex-wrap:wrap;gap:5px 20px;border-radius:12px;background:var(--wash);color:var(--ink);padding:10px 16px;margin-bottom:6px;font-size:14px;font-weight:600}
+.surf-choice.windy{--ink:#9b3820;--wash:#ffede6}
+.surf-choice.past{--ink:#4b6066;--wash:#eef2f3}
+.return-pick{display:flex;gap:10px;align-items:center;font-weight:700;font-size:16px}
+.return-pick b{font-size:24px;line-height:1.25}
+.return-pick:hover{text-decoration:underline}
+.day-visual:has(.surf-choice.good){--mark:#b55013;--tint:#ffad2829}
+.day-visual:has(.surf-choice.windy){--mark:#ab4124;--tint:#ff783522}
+.day-visual:has(.surf-choice.past){--mark:#526870;--tint:#617a881e}
+.moment.top-hour{background:var(--tint);color:var(--mark);box-shadow:inset 0 -3px var(--mark);z-index:3}
+.moment.top-hour .breaker b{color:var(--mark);display:block;visibility:visible}
+.pick-marker{position:absolute;left:50%;transform:translateX(-50%);top:-3px;white-space:nowrap;font-size:13px;font-weight:700;color:white;background:var(--mark);padding:3px 10px;border-radius:8px}
+.pick-marker:after{content:"";position:absolute;top:100%;left:50%;transform:translateX(-50%);border:5px solid transparent;border-top-color:var(--mark)}
+.moment.top-hour[aria-pressed=true]:before{display:none}
+.track:has(.top-hour) .moment:not(.top-hour)[aria-pressed=true]:before{top:-28px}
+@media(max-width:760px){
+  .surf-choice{padding:9px 12px;font-size:13px;gap:3px 10px}
+  .return-pick{font-size:14px}
+  .return-pick b{font-size:21px}
+  .pick-marker{font-size:11px;padding:3px 6px}
+  .track:has(.top-hour) .moment:not(.top-hour)[aria-pressed=true]:before{display:none}
+}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="data-status" id="data-status" role="status">載入預報資料中…</div>
 <div id="data-content" hidden>
-  <header class="page-head">
-      <h1>衝浪預報對照 · 後龍／假日之森／松柏港／中角／翡翠灣／石門婚紗／無尾港／烏石</h1>
-      <p class="sub">Windguru GFS 13 km 預報 × 中央氣象署潮汐／浮標即時 · 台北時間</p>
-      <p class="meta" id="meta-line"></p>
+  <header class="mast">
+    <h1><svg viewBox="0 0 48 40" width="46" aria-hidden="true"><circle cx="33" cy="11" r="8" fill="#f37743"/><path fill="#076866" d="M0 31C12 30 11 2 33 6 20 11 24 30 47 24 32 38 17 25 14 22 11 27 6 31 0 31M3 36Q10 34 15 28Q29 37 43 30Q32 41 16 34Q10 38 3 36"/></svg>浪況誌<small>SURF REPORT</small></h1>
+    <nav class="main-tabs" role="tablist" aria-label="主分頁"><button type="button" role="tab" id="tab-btn-today" data-tab="today" aria-controls="tab-today" aria-selected="true">今日浪況</button><button type="button" role="tab" id="tab-btn-forecast" data-tab="forecast" aria-controls="tab-forecast" aria-selected="false">浪點預報</button><button type="button" role="tab" id="tab-btn-scatter" data-tab="scatter" aria-controls="tab-scatter" aria-selected="false">風速 × 浪高</button></nav>
+    <div id="stamp"></div>
   </header>
-
-  <nav class="main-tabs" role="tablist" aria-label="主分頁"><button type="button" role="tab" id="tab-btn-today" data-tab="today" aria-controls="tab-today" aria-selected="true">今日選擇</button><button type="button" role="tab" id="tab-btn-forecast" data-tab="forecast" aria-controls="tab-forecast" aria-selected="false">預報</button><button type="button" role="tab" id="tab-btn-scatter" data-tab="scatter" aria-controls="tab-scatter" aria-selected="false">風速 × 浪高</button></nav>
 <div class="main-tab-panel" id="tab-today" role="tabpanel" aria-labelledby="tab-btn-today">
-<h2 class="section">今日怎麼選</h2>
-  <div class="pick-block pick-block-top" id="pick-block">
+
+  <div class="lead" id="pick-block">
   </div>
 
   <section class="archive-live" id="archive-live">
@@ -6088,7 +657,7 @@ video.similar-thumb {
   </section>
 
     <section class="today-fc-strip" aria-label="今日預報快覽">
-    <h2 class="section">今日預報快覽</h2>
+    <h2 class="section">今日預報快覽</h2><p id="meta-line"></p>
   <div class="today-scatter-now" aria-label="目前風速與浪高">
     <div class="today-scatter-svg" id="now-scatter-svg"></div>
     <p class="today-scatter-cap">圓點＝預報、菱形＝即時浮標。北海岸三點即時共用富貴角（只顯示一點）。完整時間軸與類似浪況見「風速 × 浪高」分頁。</p>
@@ -6113,7 +682,7 @@ video.similar-thumb {
   </div>
 <div class="main-tab-panel" id="tab-forecast" role="tabpanel" aria-labelledby="tab-btn-forecast" hidden>
 <section class="daily-best" id="daily-best" aria-label="每日最佳推薦">
-  
+
   </section>
   <div class="legend">
     <span><i class="dot" style="background:var(--good)"></i>風速 &lt;6 kt 偏乾淨</span>
@@ -6123,7 +692,8 @@ video.similar-thumb {
     <span>箭頭＝風／浪去向（吹往／傳往）</span>
   </div>
 
-  <div id="spot-cards"></div>
+  <p class="surf-rule">玩浪首選比較各浪點 05:00–15:00 的浪高、週期、風速與東岸浪向，清晨 05:00 扣 2 分。今天優先看尚未過的時次。潮勢供對照，未納入評分。下水前請確認現場海況與警示。</p>
+  <nav class="shortcuts" id="shortcuts" aria-label="跳至浪點"></nav><div id="spot-cards"></div>
 </div>
 <div class="main-tab-panel" id="tab-scatter" role="tabpanel" aria-labelledby="tab-btn-scatter" hidden>
 <h2 class="section" id="wws-section-title"></h2>
@@ -6179,10 +749,12 @@ video.similar-thumb {
 </div>
 </div>
 <script>
+// Local previews use the published archive. Deployments keep relative paths.
+const mediaRoot = ['localhost','127.0.0.1'].includes(location.hostname)
+  ? 'https://kibjf.github.io/surf-forecast/' : './';
 var SIMILAR_INDEX = { entries: [] };
 window.__initSimilarArchive = function () {
   SIMILAR_INDEX = window.SIMILAR_INDEX || { entries: [] };
-
 
 (function () {
   var SPOT_ORDER = ["zhongjiao", "wuwei", "zhunan"];
@@ -6313,14 +885,14 @@ window.__initSimilarArchive = function () {
       if (e.clip) {
         media =
           '<div class="similar-media">' +
-            '<video class="similar-thumb" muted playsinline loop preload="metadata" ' +
-              'poster="./' + esc(e.thumb || "") + '" src="./' + esc(e.clip) + '" ' +
+            '<video class="similar-thumb" muted playsinline loop preload="none" ' +
+              'poster="' + mediaRoot + esc(e.thumb || "") + '" src="' + mediaRoot + esc(e.clip) + '" ' +
               'title="' + esc(e.spot || name) + '（移上播放 · 點擊放大）"></video>' +
             '<span class="similar-play-hint">移上播放 · 點擊放大</span>' +
           '</div>';
       } else {
         media =
-          '<img class="similar-thumb" src="./' + esc(e.thumb || "") + '" alt="' + esc(e.spot || name) + '" loading="lazy"/>';
+          '<img class="similar-thumb" src="' + mediaRoot + esc(e.thumb || "") + '" alt="' + esc(e.spot || name) + '" loading="lazy"/>';
       }
       html.push(
         '<article class="similar-card">' +
@@ -6357,7 +929,7 @@ window.__initSimilarArchive = function () {
     box.innerHTML =
       '<div class="clip-lightbox-panel" role="dialog" aria-modal="true">' +
         '<button type="button" class="clip-lightbox-close" aria-label="關閉">×</button>' +
-        '<video controls playsinline preload="metadata"></video>' +
+        '<video controls playsinline preload="none"></video>' +
         '<div class="clip-lightbox-cap"><strong id="clip-lightbox-title"></strong><span>Esc / 點背景關閉</span></div>' +
       '</div>';
     document.body.appendChild(box);
@@ -6438,7 +1010,6 @@ window.__initSimilarArchive = function () {
     bindHoverPlay(document.getElementById("archive-live"));
   }
 })();
-
 
 };
 
@@ -6684,7 +1255,23 @@ window.__initTabs = function () {
     }
   }
   tabs.forEach(function (btn) {
-    btn.addEventListener("click", function () { show(btn.getAttribute("data-tab")); });
+    btn.addEventListener("click", function () { show(btn.getAttribute("data-tab")); window.scrollTo(0,0); });
+  });
+  document.querySelectorAll("[data-jump]").forEach(function(btn){
+    btn.onclick = function(){
+      show("forecast");
+      var target = document.getElementById(btn.dataset.jump) || panels.forecast;
+      if(btn.dataset.date){
+        const dateButton=Array.from(target.querySelectorAll('.day-select button')).find(b=>b.dataset.date===btn.dataset.date);
+        if(dateButton){
+          dateButton.click();
+          Array.from(target.querySelectorAll('.moment')).find(b=>b.dataset.hour===btn.dataset.hour)?.click();
+        }
+      }
+      target.tabIndex = -1;
+      target.focus({preventScroll:true});
+      target.scrollIntoView({block:"start"});
+    };
   });
   var hash = (location.hash || "").replace(/^#/, "");
   if (hash && panels[hash]) show(hash); else show("today");
@@ -6727,47 +1314,57 @@ window.__initTabs = function () {
   }
 
   /* ---------- 今日怎麼選 ---------- */
+  const paths = {
+    wave:'M2 7q2.5-3 5 0t5 0 5 0 5 0M2 12q2.5-3 5 0t5 0 5 0 5 0M2 17q2.5-3 5 0t5 0 5 0 5 0',
+    clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2',
+    wind:'M2 8h9a3 3 0 1 0-3-3M2 12h17a3 3 0 1 0-3-3M4 16h10a3 3 0 1 1-3 3',
+    sun:'M2 17h20M5 21h14M7 17a5 5 0 0 1 10 0M12 4v4M3 8l3 3M21 8l-3 3',
+    pin:'M12 22S4 14 4 10a8 8 0 1 1 16 0c0 4-8 12-8 12M15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
+    arrow:'M3 12h17m-6-6 6 6-6 6',
+    calendar:'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4',
+    chart:'M3 3v18h18M8 14h.1M11 8h.1M16 12h.1M20 5h.1'
+  };
+  function icon(name) {
+    return `<svg aria-hidden="true" class="glyph ${name}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[name]}"/></svg>`;
+  }
   function renderGuidance(D) {
-    var g = D.today_guidance || {};
-    var tm = D.tomorrow_morning || {};
-    var html = "<p>" + esc(g.summary || "") + "</p>";
-    var hours = tm.hours || [];
-    if (hours.length) {
-      html += '<div class="pick-tomorrow-board"><div class="pick-tomorrow-title">明日早上推薦（玩浪 · 前三）</div>';
-      hours.forEach(function (h) {
-        html += '<div class="tm-hour"><div class="tm-hour-label">' + esc(h.label || pad2(h.hour) + ":00") + "</div>";
-        var top = h.top || [];
-        if (!top.length) {
-          html += '<div class="tm-hour-empty">此時次無資料</div>';
-        } else {
-          html += '<ol class="tm-top">';
-          top.forEach(function (t, i) {
-            var per = isNum(t.wave_per_s) ? Math.round(t.wave_per_s) + "s" : "—";
-            html += '<li><span class="tm-rank">' + esc(t.rank || i + 1) + "</span>" +
-              "<strong>" + esc(t.short) + "</strong>" +
-              '<span class="tm-meta">風 ' + (isNum(t.wspd_kt) ? Math.round(t.wspd_kt) : "—") + " kt · " +
-              "浪 " + (isNum(t.wave_m) ? Number(t.wave_m).toFixed(1) : "—") + " m／" + per +
-              (t.wave_dir_zh ? " · " + esc(t.wave_dir_zh) : "") + "</span></li>";
-          });
-          html += "</ol>";
-        }
-        html += "</div>";
-      });
-      html += "</div>";
-    } else {
-      html += '<p class="pick-tomorrow">明日清晨預報尚不足</p>';
-    }
-    var wt = D.west_tide_summary || [];
-    function tt(x, k) { return x && x[k] && x[k].time ? x[k].time : "—"; }
-    var a = wt[0] || {}, b = wt[1] || {};
-    html += '<ul class="pick-notes">' +
-      "<li><strong>松柏港 vs 後龍／假日之森</strong>：同屬西岸 GFS 場；細節見下方據點卡。</li>" +
-      "<li><strong>西岸潮汐</strong>：" + esc(a.label || "後龍") + "乾潮 " + esc(tt(a, "low")) + "、滿潮 " + esc(tt(a, "high")) +
-      "；" + esc(b.label || "松柏港（大甲）") + "乾潮 " + esc(tt(b, "low")) + "、滿潮 " + esc(tt(b, "high")) + "。</li>" +
-      "<li><strong>今日首選</strong>：" + esc(g.pick || "—") + "（" + esc(g.pick_logic || "玩浪 · 午後邏輯") + "）</li>" +
-      "<li><strong>明日早上</strong>：05／07／09 各列前三（玩浪）· 首選 " + esc(tm.headline_pick || tm.legacy_pick || "—") + "</li>" +
-      "</ul>";
-    setHTML("pick-block", html);
+    const g = D.today_guidance || {};
+    const spots = D.spots || [];
+    const find = name => spots.find(s => s.short === name || s.key === name);
+    const pick = find(g.pick);
+    const day = pick?.days?.find(d => d.date === D.today);
+    const slot = day?.slots?.find(s => s.hour === 15) || day?.slots?.[0];
+    const value = (v,n=0) => isNum(v) ? v.toFixed(n) : '—';
+    const md = date => esc((date || '').slice(5).replace('-','/'));
+    const hours = D.tomorrow_morning?.hours || [];
+    const metric = (key,label,v,unit) => `<div><span>${icon(key)}${label}</span><b>${v}</b> ${unit}</div>`;
+    ['wave','calendar','chart'].forEach((key,i)=>document.querySelectorAll('.main-tabs button')[i].insertAdjacentHTML('afterbegin',icon(key)));
+    setHTML('stamp',`${md(D.today)}　${esc(hm(D.generated_at))} 更新`);
+    const cards = hours.map(h => `
+      <article class="morning">
+        <div class="line"><b>${esc(h.label || pad2(h.hour)+':00')}</b><span>浪高 m</span><span>週期 s</span><span>風速 kt</span></div>
+        ${(h.top || []).map((t,i)=>`<button class="line" data-date="${esc(D.tomorrow)}" data-hour="${h.hour}" data-jump="spot-${esc(find(t.short)?.wg_id)}" title="查看${esc(t.short)}預報，浪向${esc(t.wave_dir_zh || '—')}">
+          <strong><i>${i+1}</i>${esc(t.short)}</strong><span>${value(t.wave_m,1)}</span><span>${value(t.wave_per_s,1)}</span><span>${value(t.wspd_kt)}</span>
+        </button>`).join('') || '此時段尚無預報'}
+      </article>`).join('');
+    setHTML('pick-block',`
+      <section class="poster">
+        <div class="eyebrow"><strong>★　今日首選</strong>${slot ? esc(slot.time || pad2(slot.hour)+':00')+' 預報' : ''}</div>
+        <div class="location"><h2>${esc(g.pick || '待更新')}</h2>${pick ? icon('pin')+esc(pick.region) : ''}</div>
+        <div class="metrics">
+          ${metric('wave','浪高',value(slot?.wave_m,1),'m')}
+          ${metric('clock','週期',value(slot?.wave_per_s,1),'s')}
+          ${metric('wind','風速',value(slot?.wspd_kt),'kt')}
+        </div>
+        <button class="go" data-date="${esc(D.today)}" data-hour="${slot?.hour??15}" data-jump="spot-${esc(pick?.wg_id)}">查看詳細預報 ${icon('arrow')}</button>
+      </section>
+      <div class="tomorrow">${icon('sun')}<h2>明早推薦</h2><span>${md(D.tomorrow)}</span><button data-jump="tab-forecast">全部預報 ${icon('arrow')}</button></div>
+      <div class="ranking">${cards || '明早預報尚不足'}</div>
+      <details class="guide"><summary>今日選點建議與西岸潮汐</summary>
+        <p>${esc(g.summary)}</p><p>首選依據　${esc(g.pick_logic)}</p>
+        ${(D.west_tide_summary || []).map(t=>`<p>${esc(t.label)}　乾潮 ${esc(t.low?.time || '—')}　滿潮 ${esc(t.high?.time || '—')}</p>`).join('')}
+        <p>松柏港、後龍與假日之森共用西岸 GFS 預報場。</p>
+      </details>`);
   }
 
   /* ---------- 今日實況（已公開存檔） ---------- */
@@ -6781,7 +1378,7 @@ window.__initTabs = function () {
     var cards = live.cards || [];
     var html = '<h2 class="section">今日實況</h2>\n';
     if (!cards.length) {
-      html += '    <p class="archive-empty">尚無今日直播採集</p>\n';
+      html += '    <p class="archive-empty">今天尚無公開的實況影像。</p>\n';
     } else {
       html += '    <p class="archive-intro">阿浪直播截幀＋目視浪況（中角／無尾港／竹南假日之森）。</p>\n    <div class="archive-grid">\n';
       cards.forEach(function (e) {
@@ -6796,11 +1393,11 @@ window.__initTabs = function () {
         var media;
         if (e.clip) {
           media = '      <div class="archive-media">\n' +
-            '        <video class="archive-thumb" muted playsinline loop preload="metadata" poster="./' + esc(e.thumb || "") +
-            '" src="./' + esc(e.clip) + '" title="' + esc(spot) + ' 實況（移上播放 · 點擊放大）"></video>\n' +
+            '        <video class="archive-thumb" muted playsinline loop preload="none" poster="' + mediaRoot + esc(e.thumb || "") +
+            '" src="' + mediaRoot + esc(e.clip) + '" title="' + esc(spot) + ' 實況（移上播放 · 點擊放大）"></video>\n' +
             '        <span class="archive-play-hint">移上播放 · 點擊放大</span>\n      </div>\n';
         } else {
-          media = '      <img class="archive-thumb" src="./' + esc(e.thumb || "") + '" alt="' + esc(spot) + ' 實況" loading="lazy"/>\n';
+          media = '      <img class="archive-thumb" src="' + mediaRoot + esc(e.thumb || "") + '" alt="' + esc(spot) + ' 實況" loading="lazy"/>\n';
         }
         html += '    <article class="archive-card">\n' + media +
           '      <div class="archive-body">\n        <div class="archive-spot">' + esc(spot) + "</div>\n" +
@@ -6908,6 +1505,134 @@ window.__initTabs = function () {
   }
 
   /* ---------- 8 據點預報卡 ---------- */
+  // Times are local to Taiwan. Only join successive tide extrema, including adjacent days.
+  function tideEvents(sp, index) {
+    return sp.days.flatMap(day => (day.tides || []).map(event => {
+      const [h,m] = event.time.split(':').map(Number);
+      return {...event, hour:h+m/60+24*(Date.parse(day.date)-Date.parse(sp.days[index].date))/86400000};
+    })).filter(e=>isNum(e.height_cm) && Number.isFinite(e.hour)).sort((a,b)=>a.hour-b.hour);
+  }
+  function connected(a,b) {
+    return a && b && a.type !== b.type && b.hour > a.hour && b.hour-a.hour <= 10;
+  }
+  function tideState(events, hour) {
+    const next = events.findIndex(e=>e.hour>=hour);
+    const a=events[next-1], b=events[next];
+    if (b?.hour===hour) return b.type;
+    if (!connected(a,b)) return '潮勢未定';
+    return (a.height_cm < b.height_cm ? '漲潮 ↗' : '退潮 ↘')+'　'+b.time+' '+b.type;
+  }
+  function tidePlot(events) {
+    const heights=events.map(e=>e.height_cm);
+    const top=Math.max(...heights), range=top-Math.min(...heights) || 1;
+    const y=e=>30+66*(top-e.height_cm)/range;
+    const x=e=>e.hour*100/24;
+    let curves='', labels='';
+    events.forEach((b,i)=>{
+      const a=events[i-1];
+      if(connected(a,b) && b.hour>0 && a.hour<24){
+        const half=(x(a)+x(b))/2;
+        const path=`M${x(a)} ${y(a)} C${half} ${y(a)} ${half} ${y(b)} ${x(b)} ${y(b)}`;
+        curves+=`<path d="${path} V135 H${x(a)}Z" fill="#e6f1fb"/><path d="${path}" fill="none" stroke="#377faf" stroke-width="3" vector-effect="non-scaling-stroke"/>`;
+      }
+      if(b.hour<0 || b.hour>=24) return;
+      const high=b.type==='滿潮';
+      labels+=`<i style="left:${x(b)}%;top:${y(b)}px"></i><span style="left:clamp(33px,${x(b)}%,100% - 33px);top:${y(b)+(high?-26:7)}px">${esc(b.type)} <b>${esc(b.time)}</b></span>`;
+    });
+    return `<div class="sea-curve"><svg viewBox="0 0 100 135" preserveAspectRatio="none" aria-hidden="true">${curves}</svg>${labels || '潮汐資料不足'}</div>`;
+  }
+  const windBand = v=>!isNum(v)?'未知':v<6?'弱風':v<=10?'中等':'強風';
+  // Match the published daily_best surf scores. Tide is context, not a ranking input.
+  function surfScore(sp,s){
+    const wind=s.wspd_kt;
+    const eastBonus=sp.region?.includes('東岸') && s.wave_dir_deg>=45 && s.wave_dir_deg<=135 ? 3 : 0;
+    return 10*s.wave_m + 1.2*s.wave_per_s + eastBonus - (s.hour===5 ? 2 : 0) +
+      (wind<=6 ? 2-0.5*wind : -1-3*(wind-6));
+  }
+  function surfPick(sp,day){
+    const now=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date());
+    const pool=(day.slots||[]).filter(s=>Number.isInteger(s.hour) && s.hour>=5 && s.hour<=15 &&
+      [s.wave_m,s.wave_per_s,s.wspd_kt].every(v=>Number.isFinite(v) && v>=0) && s.wave_per_s>0);
+    const upcoming=pool.filter(s=>day.date+' '+pad2(s.hour)+':00'>=now);
+    const best=(upcoming.length?upcoming:pool).reduce((a,b)=>
+      !a || surfScore(sp,b)>surfScore(sp,a) ? b : a,null);
+    if(!best) return null;
+    const passed=!upcoming.length;
+    const windy=best.wspd_kt>10;
+    const time=pad2(best.hour)+':00';
+    const label=passed?'已過':windy?'風強':'首選';
+    return {best,passed,windy,time,label};
+  }
+  function dayVisual(sp,index) {
+    const day=sp.days[index], events=tideEvents(sp,index);
+    const slots=(day.slots || []).filter(s=>isNum(s.hour));
+    const peak=Math.max(1.6,...slots.map(s=>s.wave_m||0));
+    const pick=surfPick(sp,day);
+    const near=pick?.best || slots.reduce((a,s)=>Math.abs(s.hour-15)<Math.abs(a.hour-15)?s:a,slots[0]);
+    const timeTicks=[0,3,6,9,12,15,18,21,24].map(h=>`<span style="left:${h/24*100}%">${pad2(h)}</span>`).join('');
+    const columns=slots.map((s,i)=>{
+      const wave=isNum(s.wave_m)?s.wave_m.toFixed(1):'—';
+      const wind=isNum(s.wspd_kt)?Number(s.wspd_kt.toFixed(1)):'—';
+      const summary=`${pad2(s.hour)}:00　浪高 ${wave} m　週期 ${s.wave_per_s??'—'} s　${s.dir_zh||''}風 ${wind} kt　${tideState(events,s.hour)}`;
+      const gap=Math.min(2,s.hour-(slots[i-1]?.hour??-2),(slots[i+1]?.hour??26)-s.hour);
+      const chosen=s===pick?.best;
+      const mark=chosen ? `<span class="pick-marker">${pick.label} ${pick.time}</span>` : '';
+      return `<button class="moment${chosen?' top-hour':''}" style="left:${s.hour/24*100}%;width:${gap/24*100}%" data-hour="${s.hour}" data-time="${pad2(s.hour)}時" data-gap="${gap}" aria-label="${esc(summary)}" aria-pressed="${s===near}">${mark}
+        <span class="breaker" style="--wave-height:${(s.wave_m||0)*68/peak}px">
+          <b>${wave}</b>
+          <svg viewBox="0 0 60 60" preserveAspectRatio="none" aria-hidden="true">
+            <path fill="currentColor" d="M0 60 C15 58 13 4 40 2 Q55 1 58 18 C37 7 31 51 60 60Z"/>
+            <path fill="#ffffff55" d="M5 60 Q23 48 23 27 Q27 46 16 60Z"/>
+          </svg>
+        </span>
+        <span class="breeze" data-band="${windBand(s.wspd_kt)}"><i style="transform:rotate(${s.dir_deg||0}deg)">${isNum(s.dir_deg)?'↓':'·'}</i>${wind}</span>
+      </button>`;
+    }).join('');
+    const state=pick?.passed?'past':pick?.windy?'windy':'good';
+    const status=pick?.passed?'當日最高分已過':pick?.windy?'相對最高分，風偏強':'玩浪首選';
+    return `<div class="surf-choice ${state}">${pick ?
+      `<button type="button" class="return-pick"><b>${pick.time}</b> ${status}</button>
+       <span>${windBand(pick.best.wspd_kt)} ${pick.best.wspd_kt} kt　${tideState(events,pick.best.hour)}</span>` :
+      '05–15 時預報不足，暫無首選'}</div>
+      <div class="sea-readout" aria-live="polite"></div>
+      <div class="sea-axis">
+        <div class="ticks">${timeTicks}</div>
+        <div class="plot-label">${icon('wave')} 浪高 <small>m</small></div>
+        <div class="plot-label wind-label">${icon('wind')} 風速 <small>kt</small></div>
+        <div class="plot-label tide-label-new">${icon('sun')} 潮汐 <small>示意</small></div>
+        <div class="track">
+          ${tidePlot(events)}${columns||'尚無風浪預報'}
+        </div>
+      </div>
+      <div class="plot-key"><span>點浪花看時段 · 浪高依當日縮放</span><span>箭頭指向下風處</span><em>弱風</em><em>中等</em><em>強風</em></div>`;
+  }
+  function setupPlots(spots){
+    spots.forEach(sp=>{
+      const card=document.getElementById('spot-'+sp.wg_id);
+      const graph=card.querySelector('.day-visual');
+      const days=card.querySelectorAll('.day-select button');
+      const select=button=>{
+        graph.querySelectorAll('.moment').forEach(b=>b.setAttribute('aria-pressed',b===button));
+        const summary=button?.getAttribute('aria-label') || '尚無逐時預報';
+        graph.querySelector('.sea-readout').innerHTML=summary.split('　').map(t=>`<span>${esc(t)}</span>`).join('');
+      };
+      function change(index){
+        days.forEach((b,i)=>b.setAttribute('aria-pressed',i===index));
+        card.querySelectorAll('.day-block').forEach((d,i)=>d.hidden=i!==index);
+        graph.innerHTML=dayVisual(sp,index);
+        select(graph.querySelector('[aria-pressed=true]'));
+        const top=graph.querySelector('.top-hour');
+        if(top) top.setAttribute('aria-description',top.querySelector('.pick-marker').textContent);
+      }
+      days.forEach((button,i)=>button.onclick=()=>change(i));
+      graph.onclick=e=>{
+        const button=e.target.closest('.return-pick') ? graph.querySelector('.top-hour') : e.target.closest('.moment');
+        if(button) select(button);
+      };
+      if(days.length) change(0);
+    });
+  }
+
   function spotCardHTML(sp) {
     var html = '  <section class="spot-card" id="spot-' + esc(sp.wg_id) + '">\n' +
       '    <header class="spot-head" style="--accent:' + esc(sp.accent) + '">\n      <div>\n' +
@@ -6915,7 +1640,10 @@ window.__initTabs = function () {
       '        <p class="spot-sub">' + esc(sp.wg_name) + " · " + esc(sp.region) + "</p>\n      </div>\n" +
       '      <div class="spot-meta">\n        <a href="' + esc(sp.wg_url) + '" target="_blank" rel="noopener">Windguru ' + esc(sp.wg_id) + "</a>\n" +
       "        <span>SST " + esc(sp.sst || "—") + "</span>\n      </div>\n    </header>\n" +
-      '    <p class="caveat">' + esc(sp.caveat || "") + "</p>\n    <div class=\"days-grid\">\n";
+      `<div class="day-select">${(sp.days||[]).map((d,i)=>`<button data-date="${esc(d.date)}">${i===0?'今天':i===1?'明天':esc(d.weekday)} <small>${esc(d.date.slice(5).replace('-','/'))}</small></button>`).join('')}</div>
+       <div class="day-visual"></div>
+       <details class="numbers"><summary>逐時數值與潮位詳情</summary>
+       <p class="caveat">${esc(sp.caveat || "")}</p><div>`;
     (sp.days || []).forEach(function (day) {
       var rows = "";
       (day.slots || []).forEach(function (s) {
@@ -6952,12 +1680,14 @@ window.__initTabs = function () {
     });
     var ts = sp.tide_station || {};
     html += "\n    </div>\n    <footer class=\"tide-src\">潮位站：" + esc(ts.station || "") + "（" + esc(ts.station_code || "") +
-      "）· 潮高為相對當地平均海平面 (cm) · " + esc(ts.range_note || "") + ' · <a href="' + esc(ts.source || "#") + '" target="_blank">CWA 來源</a></footer>\n  </section>';
+      "）· 潮高為相對當地平均海平面 (cm) · " + esc(ts.range_note || "") + ' · <a href="' + esc(ts.source || "#") + '" target="_blank">CWA 來源</a></footer></details>\n  </section>';
     return html;
   }
   function renderSpots(D) {
     var spots = D.spots || [];
+    setHTML("shortcuts", spots.map(sp => `<button data-jump="spot-${esc(sp.wg_id)}">${esc(sp.short)}</button>`).join(""));
     setHTML("spot-cards", spots.map(spotCardHTML).join(" "));
+    setupPlots(spots);
   }
 
   /* ---------- 風速 × 浪高 ---------- */
@@ -7038,3 +1768,6 @@ window.__initTabs = function () {
     });
 })();
 </script>
+
+</body>
+</html>
