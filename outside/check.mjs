@@ -170,3 +170,25 @@ for(const id of ['wuwei','zhongjiao']){
   console.log({id,slots:forecastsHere.length,attempts,passed,unbeaten});
   assert(attempts===forecastsHere.length*5);
 }
+
+// Compare rendering paths on the same forecast, including non-breaking seas.
+import {breakerShape} from '../sea/breakerShape.js';
+import {surfAt} from './session.js';
+const forecastData=JSON.parse(readFileSync(new URL('../data.json',import.meta.url)));
+for(const id of ['zhunan','wuwei','zhongjiao']){
+  for(const f of forecasts(forecastData,id)){
+    const {power,reach,spread}=f.profile.curl;
+    assert(power>=0&&power<=1&&reach>0&&spread>0);
+    if(!f.profile.breaking)assert.equal(power,0);
+    const d=f.profile.distance??10;
+    const baseline={...f,profile:{...f.profile,curl:null}};
+    for(const t of [3,5,6,8,15]){
+      assert(Number.isFinite(surfAt(f,0,d,t,true).y));
+      assert.deepEqual(surfAt(f,0,d,t),surfAt(baseline,0,d,t));
+    }
+  }
+}
+const testShape=(height,rough)=>breakerShape({breaking:{height},similarity:.5},null,{rough,foam:.8});
+assert.equal(testShape(.3,0).power,0);
+assert(testShape(3,0).reach>testShape(3,1).reach);
+assert(testShape(3,0).spread<testShape(3,1).spread);

@@ -1,11 +1,13 @@
 import {createRain,hourlyWeather} from './rain.js?v=rain2';
 import {daylight,describe} from './daylight.js?v=rain2';
 import {barriers} from './scattering.js?v=scatter6';
-import {sites} from './sites.js';
+import {sites,shoreline} from './sites.js';
+import {zhunanBeachZ} from './zhunan.js?v=scatter6';
+import {breakerShape} from './breakerShape.js';
 import {createBayCoast} from './bayCoast.js?v=bays1';
 import * as THREE from './three.module.min.js';
 import { WaveField } from './waves.js?v=scatter6';
-import { createOceanModule } from './ocean.js?v=roller1';
+import { createOceanModule } from './ocean.js?v=allcurl1';
 import { createAtmosphere, createSkyModule } from './sky.js?v=light3';
 import { createZhunanCoastModule, evalZhunanWorldHeight } from './zhunanCoast.js?v=scatter6';
 import { createBreakingWaveModule } from './breakingWave.js?v=scatter6';
@@ -47,6 +49,7 @@ export function createView(panel, media = null) {
   const beachX = 2720, beachZ = -620;
   const presets = {
     landmark: {},
+    curl: {x:14,z:-540,yaw:.97,height:3.8,tilt:.13,fov:32},
     base: {x:49,yaw:Math.PI+.23,z:-565,height:40,tilt:.47,fov:42},
     camera: {yaw: 0.07, z: -645, height: 15.5, tilt: 0.335, fov: 54},
     beach: {yaw: 0.13, z: beachZ, height: evalZhunanWorldHeight(beachX, beachZ) + 1.65, tilt: 0.08, fov: 24},
@@ -250,6 +253,17 @@ export function createView(panel, media = null) {
       field.walls=scatterOn?field.barriers:null;
       field.local = weather.local;
       field.shoreProfile = profile;
+      profile.curl=breakerShape(profile,site,weather.local);
+      const h=Math.max(1.05,profile.breaking?.height??1);
+      const side=profile.delay>0?-1:1;
+      // Frame the peeling shoulder on the side facing the incoming swell.
+      const x=side*3.6*h;
+      const angle=id==='wuwei'?1.22:id==='zhunan'?.81:.97;
+      const line=site?shoreline(site,x)-600:zhunanBeachZ(beachX+x);
+      const priorYaw=presets.curl.yaw;
+      Object.assign(presets.curl,{x,yaw:side*angle,
+        z:line+weather.local.shift+(profile.distance??12)-3.9*h,height:1.16*h});
+      if(preset===presets.curl)yaw+=presets.curl.yaw-priorYaw;
       const b = profile.breaking;
       estimate.textContent = b
         ? `近岸推估　波長 ${profile.L0.toFixed(0)} m（深水）→ ${b.length.toFixed(0)} m（碎浪處） · 碎浪高約 ${b.height.toFixed(1)} m · 水深約 ${b.depth.toFixed(1)} m · 距當時水線約 ${profile.distance.toFixed(0)} m`

@@ -1,7 +1,8 @@
+import {createBayLip} from './bayLip.js?v=allcurl1';
 import {capacity} from './scattering.js?v=scatter6';
 import * as THREE from './three.module.min.js';
 import { MAX_WAVE_COMPONENTS, WAVE_SURFACE_GLSL, mulberry32 } from './waves.js?v=scatter6';
-import { SURFACE_GLSL, createShoreSpray } from './shoreBreak.js?v=roller1';
+import { SURFACE_GLSL, createShoreSpray } from './shoreBreak.js?v=allcurl1';
 import { SKY_COMMON_GLSL } from './sky.js';
 
 /**
@@ -208,12 +209,14 @@ function buildAdaptiveOceanGeometry(quality = 'high') {
   geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   geo.setAttribute('aCellSize', new THREE.BufferAttribute(lodCells, 1));
   geo.setIndex(new THREE.BufferAttribute(indices, 1));
-  let lastZ;
-  geo.userData.center = oz => {
-    if (oz === lastZ) return;
+  let lastZ,lastExtension;
+  geo.userData.center = (oz,extension) => {
+    if (oz === lastZ && lastExtension===extension) return;
+    lastExtension=extension;
     lastZ = oz;
     const sorted = Array.from(axis);
-    for (const z of shoreRows) sorted.push(z-oz);
+    // Distribute the same rows over the whole break zone on the shallow bay shelf.
+    for (const z of shoreRows) sorted.push(z-oz+extension*(z+642)/113);
     sorted.sort((a,b)=>a-b);
     for (let iz=0; iz<sorted.length; iz++) {
       const dz = Math.abs(sorted[iz+1] - sorted[iz]);
@@ -245,7 +248,7 @@ export function createOceanModule(scene, atmos, quality = 'high') {
     side: THREE.DoubleSide,
     uniforms: {
       ...atmos.uniforms,
-      uGameFlow:{value:0},
+      uGameFlow:{value:0}, uBayBreak:{value:0}, uLipShape:{value:new THREE.Vector2(1,1)},
       uEyeDepth:{value:-1},
       uWave: { value: waveVecs },
       uWaveHarm: { value: harmVecs },
@@ -349,7 +352,7 @@ export function createOceanModule(scene, atmos, quality = 'high') {
     fragmentShader: /* glsl */ `
       ${SKY_COMMON_GLSL}
       uniform float uTime;
-      uniform float uEyeDepth,uGameFlow;
+      uniform float uEyeDepth,uGameFlow,uBayBreak;
       varying vec4 vShore;
       uniform vec4 uSurf;
       uniform vec4 uLocal;
@@ -594,7 +597,7 @@ export function createOceanModule(scene, atmos, quality = 'high') {
         // Project foam across the height of steep faces so the pattern
         // doesn't stretch into vertical stripes as the roller overtakes us.
         float churn=0.;
-        if(uGameFlow>.5 && vShore.x>.01){
+        if((uGameFlow>.5 || uBayBreak>.0) && vShore.x>.01){
           vec2 wallUV=vec2(.77*washUV.x+.63*vShore.w,vWorldPos.y+.94*t);
           float clumps=texture2D(uOceanMap,.24*wallUV+.055*m1.rg).b;
           float grain=texture2D(uOceanMap,.91*wallUV-.083*m2.gr).b;
@@ -610,6 +613,14 @@ export function createOceanModule(scene, atmos, quality = 'high') {
         float totalFoam = clamp(whitecap + boatWakeFoam + windrows + wakeFoam, 0.0, 0.94);
         vec3 foamLit = uFoamColor * (0.50 + 0.38 * ndl);
         foamLit=mix(foamLit,uFoamColor*(.52+.23*ndl+.35*fleckMask),churn);
+        if(uBayBreak>0. && vShore.x>.0){
+          // Broken aerated streaks reveal pockets of darker water below.
+          float patchiness=texture2D(uOceanMap,washUV*.27+.075*m2.rg).b;
+          float pockets=smoothstep(.33,.77,.48*patchiness+.52*fleckMask);
+          float weight=uBayBreak*vShore.x;
+          totalFoam*=mix(1.,.48+.55*pockets,weight);
+          foamLit*=mix(1.,.69+.4*pockets,weight);
+        }
         col = mix(col, foamLit, totalFoam);
 
         col = applyPacificHaze(col, dist);
@@ -630,6 +641,7 @@ export function createOceanModule(scene, atmos, quality = 'high') {
   mesh.frustumCulled = false;
   scene.add(mesh);
   createShoreSpray(scene, mat.uniforms);
+  const sheet=createBayLip(scene,mat.uniforms,quality);
 
   return {
     uniforms:mat.uniforms,
@@ -646,7 +658,11 @@ export function createOceanModule(scene, atmos, quality = 'high') {
       const ox = riderPos.x;
       const oz = Math.round(riderPos.z / 2) * 2;
       mesh.position.set(ox, 0, oz);
-      geo.userData.center(oz);
+      const curl=waves.shoreProfile.curl;
+      mat.uniforms.uBayBreak.value=curl.power;
+      mat.uniforms.uLipShape.value.set(curl.reach,curl.spread);
+      sheet.visible=curl.power>0;
+      geo.userData.center(oz,curl.power>0?Math.max(0,waves.shoreProfile.distance+waves.local.shift-26):0);
       const {breaking:b, approach, distance, acceleration, delay, similarity} = waves.shoreProfile;
       const {shift,rough,foam,phase,reach}=waves.local;
       const walls=waves.walls;

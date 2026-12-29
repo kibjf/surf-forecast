@@ -1,0 +1,19 @@
+// Visual fit for the three idealised shore slopes. The solver's similarity
+// combines slope, incident height and deep-water wavelength. None of these
+// weights feed the encounter energy, speed or timing.
+const unit=x=>Math.max(0,Math.min(1,x));
+export function breakerShape(profile,site,local){
+  const H=profile.breaking?.height??0;
+  const bay=site?.id==='zhongjiao';
+  const slope=site?.slope??.085;
+  const steep=unit((slope-.055)/.03);
+  const plunge=unit(((profile.similarity??0)-.29)/.42);
+  // Shorter shelves have less distance to develop a full-height breaker.
+  const t=unit((H-(1.4-.62*steep))/(1.2-.23*steep));
+  const power=t*t*(3-2*t);
+  // Keep the original Zhongjiao shape. Let a steep, clean face throw
+  // farther, and spread a rough, foam-rich landing across more water.
+  const reach=bay?1:.86+.26*plunge+.12*steep-.09*local.rough;
+  const spread=bay?1:.91+.26*local.foam+.14*local.rough-.16*steep;
+  return {power,reach,spread};
+}

@@ -1965,6 +1965,7 @@ window.__initTabs = function () {
           <button id="play-outside" type="button">▶ 來試試看划水到 Outside <span>抱板下水</span></button>
         </div>
         <div class="sea-views" role="group" aria-label="浪況視角">
+          <button data-view="curl" aria-pressed="false">浪唇近看</button>
           <button data-view="coast" aria-pressed="false">看向岸邊</button>
           <button data-view="landmark" hidden aria-pressed="false">中角突堤</button>
           <button data-view="base" hidden aria-pressed="false">基地近看</button>
@@ -2000,7 +2001,7 @@ window.__initTabs = function () {
     launch.onclick=async()=>{
       launch.disabled=true;
       try {
-        const {openGame}=await import('./outside/game.js?v=title2');
+        const {openGame}=await import('./outside/game.js?v=allcurl1');
         openGame(panel,view,date,hour);
       } catch(error){
         console.error(error);
@@ -2085,7 +2086,7 @@ window.__initTabs = function () {
       const loader=new IntersectionObserver(([entry])=>{
         if(!entry.isIntersecting)return;
         loader.disconnect();
-        import('./sea/view.js?v=rain2').then(({createView})=>{
+        import('./sea/view.js?v=allcurl1').then(({createView})=>{
           view=createView(panel);
           updateSea(current);
         }).catch(error=>{

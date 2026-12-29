@@ -1,6 +1,7 @@
 import {flowAt,groupPower,channel} from '../sea/surfFlow.js';
 import {conditions} from '../sea/config.js?v=scatter6';
 import {shoreProfile} from '../sea/shoaling.js';
+import {breakerShape} from '../sea/breakerShape.js';
 import {sites} from '../sea/sites.js';
 import {waterline,normalAt,diveLimit} from './beach.js';
 import {mulberry32} from '../sea/waves.js?v=scatter6';
@@ -21,6 +22,7 @@ export function forecasts(data,id='zhunan'){
     return slots.filter(s=>[s.hour,s.wave_m,s.wave_per_s,s.wave_dir_deg,s.dir_deg,s.wspd_kt].every(Number.isFinite)&&s.wave_m>=0&&s.wave_per_s>0).map(slot=>{
       const env=conditions(slot,date,events,parseFloat(spot.sst),site);
       const profile=shoreProfile(env.waves.hs,env.waves.tp,env.waves.dirDeg,site?.slope);
+      profile.curl=breakerShape(profile,site,env.local);
       return {id,site,date,slot,env,profile,key:id+date+'-'+slot.hour};
     });
   });
@@ -66,7 +68,19 @@ export function surfAt(f,x,d,t,visual=false){
       const roller=exp(-((q/(width*mix(.31,.71,smooth(-.23,.34,q/width))))**2));
       const size=smooth(.05,.73,strength)*smooth(0,8,center)*(1-smooth(1.58,2.28,age/T));
       const wall=bore+size*(.32*roller-.11*wake-.085*exp(-(((q+.64*width)/(.43*width))**2)));
-      y+=amount*mix(crest-.16*exp(-(((q+1.6*width)/(1.55*width))**2)),wall,impact);
+      // Match the local face and impact mound under the board.
+      // The free-falling lip overhead is separate from the flotation surface.
+      let face=crest,boil=0;
+      if(p.curl?.power>0){
+        const start=max(46,1.22*p.distance);
+        const pitch=p.curl.power*smooth(.28,.83,strength)*(1-smooth(start,start+29,center))*(1-smooth(73,89,abs(x)));
+        const draw=smooth(-2.4,.21,stage);
+        const section=q/(width*mix(mix(1.75,.285,draw),1.65,smooth(-.08,.16,q/width)));
+        face=mix(crest,(.47+.36*draw)*exp(-section*section)-.105*draw*exp(-(((q+.91*H*p.curl.reach)/(.66*H))**2)),pitch);
+        const toe=(q+H*p.curl.reach*(.86-.42*smooth(1,1.8,stage)))/(.49*H*p.curl.spread);
+        boil=.31*pitch*smooth(.89,1.08,stage)*(1-smooth(1.23,1.92,stage))*exp(-toe*toe);
+      }
+      y+=amount*(mix(face-.16*exp(-(((q+1.6*width)/(1.55*width))**2)),wall,impact)+boil);
       continue;
     }
     y+=energy*mix(crest-.16*exp(-(((q+1.6*width)/(1.55*width))**2)),bore,impact);

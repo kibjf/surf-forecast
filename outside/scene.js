@@ -1,9 +1,9 @@
-import {driftingFoam} from './drift.js?v=roller1';
+import {driftingFoam} from './drift.js?v=allcurl1';
 import {guide} from './guide.js';
 import {armMotion,diveMotion} from './motion.js';
 import * as T from '../sea/three.module.min.js';
 import {waterline,groundAt,normalAt} from './beach.js';
-import {surfAt,clamp} from './session.js?v=roller1';
+import {surfAt,clamp} from './session.js?v=allcurl1';
 const {sin,cos,PI,max,min,abs}=Math;
 const vec=(...a)=>new T.Vector3(...a);
 

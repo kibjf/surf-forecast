@@ -2,7 +2,7 @@ import * as T from '../sea/three.module.min.js';
 import {flowAt} from '../sea/surfFlow.js';
 import {waterline} from './beach.js';
 import {mulberry32} from '../sea/waves.js?v=scatter6';
-import {surfAt} from './session.js?v=roller1';
+import {surfAt} from './session.js?v=allcurl1';
 
 // Short-lived foam patches advected in shore coordinates, re-seeded
 // around the player as they leave the surf zone.
