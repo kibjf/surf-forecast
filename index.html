@@ -638,6 +638,14 @@ h2.section:before{width:4px;height:22px;box-shadow:none;border-radius:3px}
 }
 #compare{scroll-margin-top:110px;margin:8px 0 34px;font-variant-numeric:tabular-nums}
 .sea-preview{margin:0 0 18px}
+.sea-views.sea-spots .share-sea{margin-left:auto;flex:0 0 auto;background:white;border:1px solid #91b8b1;display:inline-flex;align-items:center;gap:5px;padding:7px 10px}
+.share-sea:disabled{opacity:.5;cursor:default}
+.share-sea svg{width:16px;height:16px}
+.share-note{color:#075854;font-size:14px;margin-bottom:8px}
+.share-note:empty{display:none}
+.share-note a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.share-note input{width:100%;padding:8px;border:1px solid #91b8b1;border-radius:8px;font:inherit}
+@media(max-width:420px){.sea-views.sea-spots .share-sea{padding:7px 5px;gap:2px}.share-sea svg{display:none}}
 .sea-views.sea-spots button{white-space:nowrap;flex-basis:auto}
 .sea-stage{position:relative;border-radius:16px;overflow:hidden;background:#144f54;color:white}
 .sea-stage canvas{display:block;width:100%;height:clamp(300px,35vw,430px);touch-action:pan-y;cursor:grab}
@@ -1923,7 +1931,7 @@ window.__initTabs = function () {
     const options=dates.flatMap(date=>hoursFor(date).map(hour=>({date,hour})));
     const next=options.find(o=>o.hour>=5 && o.hour<=15 && o.date+' '+pad2(o.hour)+':00'>=now);
     const query=new URLSearchParams(location.search);
-    const requested=options.find(o=>o.date===query.get('date') && String(o.hour)===query.get('hour'));
+    const requested=options.find(o=>o.date===query.get('date') && /^\d{1,2}$/.test(query.get('hour')) && o.hour===Number(query.get('hour')));
     let {date,hour}=requested || next || options[0] || {date:dates[0],hour:9};
     const pretty=d=>d===D.today?'今天':d===D.tomorrow?'明天':'週'+'日一二三四五六'[new Date(d+'T12:00:00Z').getUTCDay()];
     root.innerHTML=`
@@ -1937,7 +1945,9 @@ window.__initTabs = function () {
           <button data-spot3d="zhunan">竹南假日之森</button>
           <button data-spot3d="wuwei">無尾港</button>
           <button data-spot3d="zhongjiao">中角灣</button>
+          <button class="share-sea" type="button" title="複製目前浪點、時段和視角的連結"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg>分享連結</button>
         </div>
+        <div class="share-note" role="status"></div>
         <div class="sea-stage">
           <canvas tabindex="0" aria-label="竹南假日之森 3D 浪況，左右拖曳或按方向鍵轉動視角"></canvas>
           <div class="sea-label"><strong>竹南假日之森</strong> <small></small></div>
@@ -1946,12 +1956,12 @@ window.__initTabs = function () {
           <div class="sea-message">載入 3D 浪況中…</div>
         </div>
         <div class="sea-views" role="group" aria-label="浪況視角">
-          <button data-view="coast" aria-pressed="true">看向岸邊</button>
+          <button data-view="coast" aria-pressed="false">看向岸邊</button>
           <button data-view="landmark" hidden aria-pressed="false">中角突堤</button>
           <button data-view="base" hidden aria-pressed="false">基地近看</button>
           <button data-view="high" aria-pressed="false">俯瞰浪組</button>
           <button data-view="sea" aria-pressed="false">海面視角</button>
-          <button data-view="beach" aria-pressed="false">岸邊看海</button>
+          <button data-view="beach" aria-pressed="true">岸邊看海</button>
           <button data-scattering aria-pressed="true" title="暫停後可比較同一瞬間的浪面，係數為估計值">堤防反射與繞射</button>
           <span>左右拖曳環視 · 風線亮端指向下風處</span>
         </div>
@@ -1975,6 +1985,53 @@ window.__initTabs = function () {
     const message=panel.querySelector('.sea-message');
     const buttons=panel.querySelectorAll('[data-spot3d]');
     let beach,model,view,current;
+    const share=panel.querySelector('.share-sea');
+    const notice=panel.querySelector('.share-note');
+    const cameras=[...panel.querySelectorAll('[data-view]')];
+    if(cameras.some(b=>b.dataset.view===query.get('view'))){
+      cameras.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===query.get('view'))));
+    }
+    const selectedView=()=>cameras.find(b=>b.getAttribute('aria-pressed')==='true').dataset.view;
+    const local=['localhost','127.0.0.1'].includes(location.hostname);
+    function setSelection(url){
+      for(const [key,value] of Object.entries({spot:model.id,date,hour,view:selectedView()})){
+        url.searchParams.set(key,value);
+      }
+      url.hash='forecast';
+      return url;
+    }
+    function syncSelection(){
+      notice.textContent='';
+      if(model && hour!=null && location.hash==='#forecast'){
+        history.replaceState(history.state,'',setSelection(new URL(location.href)));
+      }
+    }
+    share.onclick=async()=>{
+      const link=setSelection(new URL(local?mediaRoot:location.pathname,location.origin)).href;
+      const description=panel.querySelector('.sea-label strong').textContent+' '+date+' '+pad2(hour)+':00';
+      try{
+        await navigator.clipboard.writeText(link);
+        const anchor=document.createElement('a');
+        anchor.href=link;
+        anchor.textContent=description+'（台灣時間）';
+        notice.replaceChildren('已複製連結 · ',anchor);
+      }catch{
+        notice.textContent='請複製下方連結 · '+description;
+        const input=document.createElement('input');
+        input.readOnly=true;
+        input.value=link;
+        input.setAttribute('aria-label','浪況分享連結');
+        notice.append(input);
+        input.focus();
+        input.select();
+      }
+    };
+    panel.addEventListener('click',e=>{
+      const choice=e.target.closest('[data-view]');
+      if(!choice)return;
+      if(!view)cameras.forEach(b=>b.setAttribute('aria-pressed',String(b===choice)));
+      syncSelection();
+    });
     function choose(m){
       model=m;
       beach=m.sp;
@@ -2000,16 +2057,14 @@ window.__initTabs = function () {
         button.hidden=!models[i].sp;
         button.onclick=()=>{
           choose(models[i]);
-          const url=new URL(location.href);
-          url.searchParams.set('spot',model.id);
-          history.replaceState(history.state,'',url);
           draw();
+          syncSelection();
         };
       });
       const loader=new IntersectionObserver(([entry])=>{
         if(!entry.isIntersecting)return;
         loader.disconnect();
-        import('./sea/view.js?v=scatter6').then(({createView})=>{
+        import('./sea/view.js?v=share1').then(({createView})=>{
           view=createView(panel);
           updateSea(current);
         }).catch(error=>{
@@ -2023,6 +2078,7 @@ window.__initTabs = function () {
     function updateSea(s){
       current=s;
       const valid=s && [s.wave_m,s.wave_per_s,s.wave_dir_deg,s.wspd_kt,s.dir_deg].every(Number.isFinite) && s.wave_m>=0 && s.wave_per_s>0;
+      share.disabled=!valid;
       panel.querySelector('small').textContent='3D 預報 · '+date.slice(5).replace('-','/')+' '+pad2(hour)+':00';
       panel.querySelector('.sea-readings').innerHTML=valid?
         `<span>示性浪高<b>${s.wave_m.toFixed(1)} m</b></span><span>週期<b>${s.wave_per_s} s</b></span><span>浪來向<b>${esc(s.wave_dir_zh || s.wave_dir_deg+'°')}</b></span><span>${esc(s.dir_zh || s.dir_deg+'°')}風<b>${s.wspd_kt} kt</b></span>`:'';
@@ -2068,9 +2124,9 @@ window.__initTabs = function () {
     }
     root.querySelector('.compare-days').onclick=e=>{
       const b=e.target.closest('button');
-      if(b){date=b.dataset.day;changeDay()}
+      if(b){date=b.dataset.day;changeDay();syncSelection()}
     };
-    times.onclick=e=>{if(e.target.matches('button')){hour=Number(e.target.value);draw()}};
+    times.onclick=e=>{if(e.target.matches('button')){hour=Number(e.target.value);draw();syncSelection()}};
     root.querySelector('#cross-results').addEventListener('click',e=>{
       const bar=e.target.closest('[data-sample]');
       if(!bar) return;
@@ -2079,11 +2135,15 @@ window.__initTabs = function () {
       const before=bar.closest('.cross').getBoundingClientRect().top;
       hour=Number(bar.dataset.sample);
       draw();
+      syncSelection();
       const row=Array.from(root.querySelectorAll('button.cross')).find(b=>b.dataset.jump===id);
       if(row) window.scrollBy(0,row.getBoundingClientRect().top-before);
     });
     sort.onchange=draw;
     changeDay();
+    if(!requested && query.has('date') && query.has('hour')){
+      notice.textContent='分享的時段已不在預報範圍內，目前顯示 '+date+' '+pad2(hour)+':00（台灣時間）。';
+    }
   }
 
   function renderSpots(D) {

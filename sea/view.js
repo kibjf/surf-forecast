@@ -49,7 +49,7 @@ export function createView(panel, media = null) {
     high: {yaw: Math.PI - 0.48, z: -365, height: 38, tilt: 0.85},
     sea: {yaw: 0.82, z: -365, height: 1.8, tilt: 0.21}
   };
-  let windOn = !media, preset = media ? presets.camera : presets.coast;
+  let windOn = !media, preset = media ? presets.camera : presets.beach;
   windButton.setAttribute('aria-pressed',String(windOn));
   camera.fov = preset.fov ?? 48;
   let paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -137,8 +137,7 @@ export function createView(panel, media = null) {
     for (const other of views) other.setAttribute('aria-pressed', String(other === button));
     render();
   };
-  const requestedView=new URLSearchParams(location.search).get('view');
-  if(!media)for(const button of views)if(button.dataset.view===requestedView)button.click();
+  if(!media)panel.querySelector('[data-view][aria-pressed="true"]')?.onclick();
   let start;
   canvas.onpointerdown = e => {
     canvas.setPointerCapture(e.pointerId);
