@@ -64,6 +64,7 @@ for(let n=0;n<100;n++){
   }
 }
 assert(tumble&&pushed);
+import {createRain} from '../sea/rain.js';
 import {daylight,sunVector,describe} from '../sea/daylight.js';
 import {surfer} from './scene.js';
 import * as T from '../sea/three.module.min.js';
@@ -75,6 +76,24 @@ assert(mood(11,{visibility:800}).fogDensity>mood(11,{visibility:18000}).fogDensi
 assert(mood(11,{shortwave_radiation:690}).exposure>mood(11,{shortwave_radiation:110}).exposure);
 assert(mood(11,{cloud_cover:90}).sunColor.r<mood(11,{cloud_cover:5}).sunColor.r);
 assert(describe(null).includes('缺少'));
+{
+  const scene=new T.Scene(),rain=createRain(scene),lines=scene.children[0];
+  const set=(mm,prob)=>{
+    rain.set(mood(11,{precipitation:mm,precipitation_probability:prob}).precipitation);
+    return lines.geometry.drawRange.count/2;
+  };
+  assert.equal(set(0,95),0);
+  assert.equal(set(4,0),0);
+  assert.equal(set(null,75),0);
+  const trace=set(.1,16),opacity=lines.material.opacity;
+  assert(trace>0&&trace<6600*.05);
+  assert(set(.1,90)>trace);
+  assert(set(10,90)>set(.1,90));
+  assert.equal(set(10,null),6600);
+  assert(lines.material.opacity>opacity);
+  rain.update(scene,5,4,0,.2);assert(!lines.visible);
+  rain.update(scene,5,4,0,-1);assert(lines.visible);
+}
 const person=surfer(new T.Scene()),camera=new T.PerspectiveCamera();
 for(const origin of [-50,-25,0,25,50]){
   const g=new Run({...f,origin,field:{height:()=>0},profile:{...f.profile,breaking:null}});
@@ -114,3 +133,40 @@ assert(armMotion(.26).wrist.y<0&&armMotion(.54).recovery>.9);
 const pose=t=>diveMotion({t,lastDive:0,taps:3});
 assert(pose(.27).press>pose(.27).foot&&pose(.63).foot>.9&&pose(.96).tuck>.9&&pose(1.67).rise>.9);
 console.log('Current, lull, head tracking, off-screen guide, paddle and duck dive tests passed');
+
+import {createBayCoast} from '../sea/bayCoast.js';
+import {shoreline} from '../sea/sites.js';
+import {groundAt,waterline,diveLimit} from './beach.js';
+const report=JSON.parse(readFileSync(new URL('../data.json',import.meta.url)));
+for(const id of ['wuwei','zhongjiao']){
+  const coast=createBayCoast(new T.Scene(),id);
+  const forecastsHere=forecasts(report,id);
+  assert(forecastsHere.length>0);
+  let passed=0,attempts=0,unbeaten=0;
+  for(const slot of forecastsHere){
+    let wins=0;
+    assert.equal(slot.site.id,id);
+    if(slot.profile.breaking)assert(Math.abs(slot.profile.distance*slot.site.slope-slot.profile.breaking.depth)<1e-6);
+    for(const origin of [-50,-25,0,25,50]){
+      const f={...slot,origin,ground:coast.ground,field:{height:()=>0}};
+      const g=new Run(f);
+      assert(Math.abs(g.z+600-shoreline(f.site,origin)-f.env.local.shift-g.start)<1e-6);
+      assert(groundAt(f,origin,waterline(f,origin)-5)>0);
+      assert(groundAt(f,origin,g.z)<0);
+      assert.equal(diveLimit(f,8),f.site.slope*8+.14);
+      for(const entry of [0,3.5,5]){
+        const depth=person.pose(camera,0,g,entry,true);
+        assert([depth,...camera.position.toArray(),person.target.x,person.target.y].every(Number.isFinite));
+      }
+      const result=play(f,true);
+      assert(['成功出 Outside','挑戰時間到','氧氣耗盡'].includes(result.result));
+      if(result.hold>=5)wins++;
+      attempts++;
+    }
+    passed+=wins;
+    // A large set can deny all five lanes. This is a valid outcome.
+    if(!wins){unbeaten++;console.log("All five attempts unsuccessful",slot.key,slot.slot.wave_m)}
+  }
+  console.log({id,slots:forecastsHere.length,attempts,passed,unbeaten});
+  assert(attempts===forecastsHere.length*5);
+}

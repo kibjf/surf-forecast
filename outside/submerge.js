@@ -5,7 +5,7 @@ import {mulberry32} from '../sea/waves.js?v=scatter6';
 // separately; bubbles stay vertical even as the camera tumbles.
 export function waterLens(scene){
   const material=new T.ShaderMaterial({
-    uniforms:{depth:{value:0},time:{value:0},churn:{value:0}},
+    uniforms:{depth:{value:0},time:{value:0},churn:{value:0},splash:{value:0}},
     transparent:true,depthTest:false,depthWrite:false,side:T.BackSide,
     vertexShader:`
       varying vec3 ray;
@@ -14,7 +14,7 @@ export function waterLens(scene){
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
       }`,
     fragmentShader:`
-      uniform float depth,time,churn;
+      uniform float depth,time,churn,splash;
       varying vec3 ray;
       void main(){
         vec3 d=normalize(ray);
@@ -24,7 +24,8 @@ export function waterLens(scene){
         vec3 sea=mix(vec3(.012,.095,.12),vec3(.16,.63,.6),light);
         sea+=.075*pow(abs(shimmer),5.)+.2*churn;
         float mask=smoothstep(-.08,.08,depth-.08*d.y);
-        gl_FragColor=vec4(sea,mask*(.43+min(.26,depth*.21)+.13*churn));
+        float veil=splash*smoothstep(-.8,.67,shimmer+.36-1.6*d.y);
+        gl_FragColor=vec4(mix(sea,vec3(.89,.97,.98),veil),.76*veil+mask*(.43+min(.26,depth*.21)+.13*churn));
       }`
   });
   const lens=new T.Mesh(new T.SphereGeometry(1,32,18),material);
@@ -34,11 +35,14 @@ export function waterLens(scene){
   bubbles.renderOrder=101;bubbles.frustumCulled=false;scene.add(bubbles);
   const random=mulberry32(42),seed=Array.from({length:180},()=>[random(),random(),random(),random()]);
   const o=new T.Object3D();
-  return (camera,depth,t,flip)=>{
-    lens.visible=bubbles.visible=depth>-.08;
+  return (camera,depth,t,flip,splash=0)=>{
+    bubbles.visible=depth>-.08;
+    lens.visible=bubbles.visible||splash>.001;
+    material.uniforms.splash.value=splash;
     if(!lens.visible)return;
     lens.position.copy(camera.position);bubbles.position.copy(camera.position);
     material.uniforms.depth.value=depth;material.uniforms.time.value=t;material.uniforms.churn.value=flip;
+    if(!bubbles.visible)return;
     bubbles.count=flip?180:82;
     for(let i=0;i<bubbles.count;i++){
       const [x,y,z,r]=seed[i];

@@ -1,8 +1,8 @@
 import * as T from '../sea/three.module.min.js';
 import {flowAt} from '../sea/surfFlow.js';
-import {zhunanBeachZ} from '../sea/zhunan.js?v=scatter6';
+import {waterline} from './beach.js';
 import {mulberry32} from '../sea/waves.js?v=scatter6';
-import {surfAt} from './session.js?v=flow2';
+import {surfAt} from './session.js?v=roller1';
 
 // Short-lived foam patches advected in shore coordinates, re-seeded
 // around the player as they leave the surf zone.
@@ -15,8 +15,8 @@ export function driftingFoam(scene){
   const dot=new T.Object3D();
   let previous,run;
   return (g,shift,t)=>{
-    foam.visible=!!g;
-    if(!g)return;
+    foam.visible=!!g?.f.profile.breaking;
+    if(!foam.visible)return;
     const reset=run!==g;
     const dt=reset?0:Math.max(0,Math.min(.2,t-previous));
     previous=t;run=g;
@@ -33,8 +33,8 @@ export function driftingFoam(scene){
       pt.x+=current.along*dt;
       pt.d+=current.out*dt;
       if(pt.d<.5||pt.d>g.f.profile.distance*1.65+4)continue;
-      const y=surfAt(g.f,pt.x,pt.d,t).y;
-      const z=zhunanBeachZ(2720+pt.x)+g.f.env.local.shift+pt.d;
+      const y=surfAt(g.f,pt.x,pt.d,t,true).y;
+      const z=waterline(g.f,pt.x)+pt.d;
       const size=pt.size*Math.sin(Math.PI*pt.age/9);
       for(let j=0;j<3;j++){
         const a=j*.14,s=size*(1-j*.23);

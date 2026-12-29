@@ -89,7 +89,8 @@ void shoalingWave(inout vec3 wp,float windEta,vec2 scattered) {
   float cycle = floor(clock/uSurf.y);
   float elevation = 0.0, offset = 0.0;
   // Retain adjacent sets across period boundaries, including the last run-up.
-  for (int i=-1; i<=2; i++) {
+  for (int i=-2; i<=2; i++) {
+    if(i==-2 && uGameFlow<.5)continue;
     float n = cycle+float(i);
     float strength=packet(x,n);
     float age = clock-n*uSurf.y-peel(strength);
@@ -105,8 +106,10 @@ void shoalingWave(inout vec3 wp,float windEta,vec2 scattered) {
     float drop = clamp(4.905*pow(max(0.,age-0.34),2.)/max(H,0.001),0.0,0.8);
     float impact = smoothstep(0.92,1.24,stage);
     float wash = smoothstep(-1.3-(1.3+1.9*uReach)*H,1.0,center);
+    float life = uGameFlow>.5 ? 1.-smoothstep(1.82,2.82,abs(age)/uSurf.y)
+                              : 1.-smoothstep(1.65,2.,abs(age)/uSurf.y);
     float energy = mix(.24,1.1,strength) * H * mix(1.0,uApproach.x,outer) * wash
-      * (1.0-smoothstep(1.65,2.0,abs(age)/uSurf.y));
+      * life;
     // Steepen the shoreward face, then pitch a narrow section of the crest
     // over it. The horizontal displacement folds the actual mesh back on
     // itself. Its tip falls faster than the shoulder and merges into the bore.
@@ -118,12 +121,28 @@ void shoalingWave(inout vec3 wp,float windEta,vec2 scattered) {
     float wake = exp(-max(0.0,q)/((1.05+2.45*uLocal.z)*width))*smoothstep(-0.6,0.15,q/width);
     float trough = exp(-pow(abs(q+1.6*width)/(1.55*width),2.0));
     float bore = (0.24*ridge+0.22*wake)*mix(0.58+0.25*uReach,1.0,smoothstep(0.0,12.0,center));
+    // A steep aerated leading edge, hollow ahead and thinner trailing wake.
+    // Keep the board sampler in outside/session.js in phase with the mesh.
+    float cap=0.;
+    if(uGameFlow>.5){
+      float roller=exp(-pow(abs(q)/(width*mix(.31,.71,smoothstep(-.23,.34,q/width))),2.));
+      float size=smoothstep(.05,.73,strength)*smoothstep(0.,8.,center)*(1.-smoothstep(1.58,2.28,age/uSurf.y));
+      bore+=size*(.32*roller-.11*wake-.085*exp(-pow(abs(q+.64*width)/(.43*width),2.)));
+      cap=impact*size*roller;
+      float churn=sin(2.7*x+3.1*q+uTime*4.)*cos(4.1*x-2.5*q-uTime*5.4);
+      elevation+=min(.19,.061*energy)*cap*churn;
+      vShore.z=max(vShore.z,cap*wash*life);
+    }
     elevation += energy*mix(crest-0.16*trough,bore,impact);
     offset -= 1.48*energy*tip*throwLip;
     vShore.z = max(vShore.z,strength*tip*(0.13*rise+0.75*throwLip)*wash);
     float froth = max(ridge,0.87*wake)*smoothstep(mix(0.16,0.82,plunge),1.12,stage);
     // Fade residual foam before retiring a crest from the rolling window.
-    froth *= 1.0-smoothstep(1.65,2.0,age/uSurf.y);
+    if(uGameFlow>.5){
+      froth=mix(froth,max(.96*ridge,.54*wake),impact);
+      froth=max(froth,1.25*cap);
+    }
+    froth *= life;
     vShore.y = max(vShore.y,froth*wash*smoothstep(.08,.71,strength));
   }
   if(uGameFlow>.5){
@@ -146,9 +165,11 @@ void shoalingWave(inout vec3 wp,float windEta,vec2 scattered) {
 // Seed spray along each pitching section, with separate lifetimes and launch
 // velocities. Analytic positions make pausing and switching views deterministic.
 export function createShoreSpray(scene, uniforms) {
-  const count = 4800;
+  const count = 4800 + 9600;
   const random = mulberry32(711);
   const seeds = Float32Array.from({length:count*3},()=>random());
+  // Two more seed banks track the current and preceding turbulent fronts.
+  for(let i=4800;i<count;i++)seeds[3*i]+=Math.floor(i/4800);
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position',new THREE.BufferAttribute(seeds,3));
   const material = new THREE.ShaderMaterial({
@@ -157,12 +178,33 @@ export function createShoreSpray(scene, uniforms) {
       ${SHORE_GLSL}
       varying float opacity;
       void main() {
-        float x = 2720.0+(position.x-0.5)*150.0;
+        float bank=floor(position.x);
+        if(bank>0. && uGameFlow<.5){
+          gl_Position=vec4(2.,2.,2.,1.); gl_PointSize=1.; opacity=0.;return;
+        }
+        float x = 2720.0+(fract(position.x)-0.5)*150.0;
         float clock = shoreClock(x);
-        float n = floor(clock/uSurf.y);
+        float n = floor(clock/uSurf.y)-max(0.,bank-1.);
         float H = breakerHeight(x,n);
         float launch = fallTime(H)*(0.93+0.42*position.y);
         float strength=packet(x,n);
+        if(bank>0.){
+          float age=clock-n*uSurf.y-peel(strength);
+          float center=travel(age,H);
+          float size=smoothstep(.05,.73,strength)*smoothstep(0.,8.,center)*(1.-smoothstep(1.58,1.83,age/uSurf.y));
+          float power=size*smoothstep(1.,1.4,age/fallTime(H))*smoothstep(.22,1.6,H);
+          if(power<.01){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;opacity=0.;return;}
+          float a=fract(age/(.32+.39*position.z)+position.y);
+          float arc=4.*a*(1.-a);
+          float h=H*mix(.24,1.1,strength);
+          float z=beachLine(x)+center-h*(.24*a+.11*position.z);
+          float y=h*(.39+.24*size-.28*a*a)+arc*min(.87,h*.29)*position.z;
+          vec4 eye=viewMatrix*vec4(x+uSurf.w,y,z,1.);
+          gl_Position=projectionMatrix*eye;
+          gl_PointSize=clamp(380.*projectionMatrix[1][1]*min(h,3.)*(.014+.16*pow(position.y,4.))/max(.4,-eye.z),1.,78.);
+          opacity=power*arc*(.57-.38*position.y)*smoothstep(.12,.63,-eye.z);
+          return;
+        }
         float age = clock - n*uSurf.y - launch - peel(strength);
         float life = (0.27+0.46*position.z)*sqrt(H)*mix(0.55,1.0,smoothstep(0.28,0.70,uBreaker.w));
         if (age<0.0 || age>life || H<0.05) {

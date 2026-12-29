@@ -1962,7 +1962,7 @@ window.__initTabs = function () {
             <option value="0" selected>正前方</option>
             <option value="-25">右側 25 m</option><option value="-50">右側 50 m</option>
           </select></label>
-          <button id="play-outside" type="button">▶　划水潛越出 Outside <span>抱板下水</span></button>
+          <button id="play-outside" type="button">▶ 來試試看划水到 Outside <span>抱板下水</span></button>
         </div>
         <div class="sea-views" role="group" aria-label="浪況視角">
           <button data-view="coast" aria-pressed="false">看向岸邊</button>
@@ -2000,7 +2000,7 @@ window.__initTabs = function () {
     launch.onclick=async()=>{
       launch.disabled=true;
       try {
-        const {openGame}=await import('./outside/game.js?v=flow2');
+        const {openGame}=await import('./outside/game.js?v=title2');
         openGame(panel,view,date,hour);
       } catch(error){
         console.error(error);
@@ -2085,7 +2085,7 @@ window.__initTabs = function () {
       const loader=new IntersectionObserver(([entry])=>{
         if(!entry.isIntersecting)return;
         loader.disconnect();
-        import('./sea/view.js?v=flow2').then(({createView})=>{
+        import('./sea/view.js?v=rain2').then(({createView})=>{
           view=createView(panel);
           updateSea(current);
         }).catch(error=>{
@@ -2100,7 +2100,7 @@ window.__initTabs = function () {
       current=s;
       const valid=s && [s.wave_m,s.wave_per_s,s.wave_dir_deg,s.wspd_kt,s.dir_deg].every(Number.isFinite) && s.wave_m>=0 && s.wave_per_s>0;
       share.disabled=!valid;
-      launch.parentElement.hidden=!view||!valid||model.id!=='zhunan';
+      launch.parentElement.hidden=!view||!valid;
       panel.querySelector('small').textContent='3D 預報 · '+date.slice(5).replace('-','/')+' '+pad2(hour)+':00';
       panel.querySelector('.sea-readings').innerHTML=valid?
         `<span>示性浪高<b>${s.wave_m.toFixed(1)} m</b></span><span>週期<b>${s.wave_per_s} s</b></span><span>浪來向<b>${esc(s.wave_dir_zh || s.wave_dir_deg+'°')}</b></span><span>${esc(s.dir_zh || s.dir_deg+'°')}風<b>${s.wspd_kt} kt</b></span>`:'';

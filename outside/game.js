@@ -1,5 +1,5 @@
-import {Run,danger} from './session.js?v=flow2';
-import {surfer} from './scene.js?v=flow2';
+import {Run,danger} from './session.js?v=roller1';
+import {surfer} from './scene.js?v=roller1';
 
 let join;
 export function openGame(panel,view,date,hour){
@@ -12,15 +12,15 @@ function createControls(panel){
   const win=document.createElement('div');
   win.hidden=true;
   win.id='outside';
-  win.setAttribute('aria-label','划水潛越出 Outside');
+  win.setAttribute('aria-label','來試試看划水到 Outside');
   win.innerHTML=`
 
-    <header><div><strong>竹南假日之森</strong> <span id="os-date"></span></div>
+    <header><div><strong id="os-place"></strong> <span id="os-date"></span></div>
       <button id="os-camera" aria-label="切換人稱">第一人稱</button>
       <button id="os-pause" aria-label="暫停">Ⅱ</button>
       <button id="os-close" aria-label="關閉遊戲">×</button></header>
     <div id="os-menu">
-      <div id="os-title">划水潛越出</div>
+      <div id="os-title">來試試看划水到 Outside</div>
 
       <div id="os-info"></div>
       <p id="os-goal"></p>
@@ -61,7 +61,7 @@ function createControls(panel){
     el('retry').hidden=state!=='pause';
     if(state==='play'){el('pause').focus({preventScroll:true});return}
     const end=state==='end';
-    el('title').textContent=end?g.result:state==='pause'?'挑戰暫停':'划水潛越出';
+    el('title').textContent=end?g.result:state==='pause'?'挑戰暫停':'來試試看划水到 Outside';
 
     el('instructions').hidden=end;
     el('goal').textContent=end?
@@ -156,6 +156,7 @@ function createControls(panel){
   return (date,hour,scene,f,refresh,restore)=>{
     person??=surfer(scene);
     sync=refresh;leave=restore;
+    el('place').textContent=panel.querySelector('.sea-label strong').textContent;
     f.origin=Number(panel.querySelector('#os-origin').value);
     const s=f.slot;
     el('date').textContent=date.slice(5).replace('-','/')+'　'+String(hour).padStart(2,'0')+':00';

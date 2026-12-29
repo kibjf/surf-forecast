@@ -1,31 +1,34 @@
 import {flowAt,groupPower,channel} from '../sea/surfFlow.js';
 import {conditions} from '../sea/config.js?v=scatter6';
 import {shoreProfile} from '../sea/shoaling.js';
-import {zhunanBeachZ} from '../sea/zhunan.js?v=scatter6';
+import {sites} from '../sea/sites.js';
+import {waterline,normalAt,diveLimit} from './beach.js';
 import {mulberry32} from '../sea/waves.js?v=scatter6';
 
 const {min,max,sin,cos,sqrt,abs,exp,PI}=Math;
 export const clamp=(x,a=0,b=1)=>min(b,max(a,x));
 const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
 const mix=(a,b,t)=>a+(b-a)*t;
-export function forecasts(data){
-  const spot=data.spots.find(s=>s.key==='竹南假日之森');
+export function forecasts(data,id='zhunan'){
+  const site=sites[id];
+  const key={zhunan:'竹南假日之森',wuwei:'無尾港',zhongjiao:'中角'}[id];
+  const spot=data.spots.find(s=>s.key===key);
   return spot.days.flatMap(({date,slots})=>{
     const events=spot.days.flatMap(day=>(day.tides||[]).map(e=>{
       const [h,m]=e.time.split(':').map(Number);
-      return {...e,hour:h+m/60+(Date.parse(day.date)-Date.parse(date))/86400000};
+      return {...e,hour:h+m/60+(Date.parse(day.date)-Date.parse(date))/3600000};
     })).filter(e=>Number.isFinite(e.height_cm)&&Number.isFinite(e.hour)).sort((a,b)=>a.hour-b.hour);
     return slots.filter(s=>[s.hour,s.wave_m,s.wave_per_s,s.wave_dir_deg,s.dir_deg,s.wspd_kt].every(Number.isFinite)&&s.wave_m>=0&&s.wave_per_s>0).map(slot=>{
-      const env=conditions(slot,date,events,parseFloat(spot.sst));
-      const profile=shoreProfile(env.waves.hs,env.waves.tp,env.waves.dirDeg);
-      return {date,slot,env,profile,key:date+'-'+slot.hour};
+      const env=conditions(slot,date,events,parseFloat(spot.sst),site);
+      const profile=shoreProfile(env.waves.hs,env.waves.tp,env.waves.dirDeg,site?.slope);
+      return {id,site,date,slot,env,profile,key:id+date+'-'+slot.hour};
     });
   });
 }
 
 // CPU counterpart of shoreBreak.js. Evaluate each packet on the same
 // local clock as the mesh, including lateral peel and the falling lip.
-export function surfAt(f,x,d,t){
+export function surfAt(f,x,d,t,visual=false){
   const {profile:p,env:{waves:{tp:T},local:{rough:r,phase:v,span,reach,foam}}}=f;
   const b=p.breaking;
   if(!b)return {y:0,fronts:[]};
@@ -34,7 +37,7 @@ export function surfAt(f,x,d,t){
   const plunge=smooth(.28,.70,p.similarity)*(1-smooth(2,3.3,p.similarity));
   const fronts=[];
   let y=0;
-  for(let n=Math.floor(clock/T)-1;n<=Math.floor(clock/T)+2;n++){
+  for(let n=Math.floor(clock/T)-(visual?2:1);n<=Math.floor(clock/T)+2;n++){
     const a=v+2.39996*n;
     let u=x*2*PI/clamp(b.length*(1.27-.62*r)*mix(.78,1.25,span),11,60);
     u+=.98*sin(.46*u+1.23*a)+.31*cos(1.09*u-.72*a);
@@ -55,6 +58,17 @@ export function surfAt(f,x,d,t){
     const crest=ridge*(.49+.27*rise)+tip*(.11*rise-plunge*clamp(4.905*max(0,age-.34)**2/H,0,.8));
     const wake=exp(-max(0,q)/((1.05+2.45*foam)*width))*smooth(-.6,.15,q/width);
     const bore=(.24*ridge+.22*wake)*mix(.58+.25*reach,1,smooth(0,12,center));
+    // Only the board, lens and floating foam sample this extended run-up.
+    // The four collision packets keep their original clock and energy.
+    if(visual){
+      const life=1-smooth(1.82,2.82,abs(age)/T);
+      const amount=mix(.24,1.1,strength)*mix(H,p.approach.height*ratio,outer)*smooth(-1.3-(1.3+1.9*reach)*H,1,center)*life;
+      const roller=exp(-((q/(width*mix(.31,.71,smooth(-.23,.34,q/width))))**2));
+      const size=smooth(.05,.73,strength)*smooth(0,8,center)*(1-smooth(1.58,2.28,age/T));
+      const wall=bore+size*(.32*roller-.11*wake-.085*exp(-(((q+.64*width)/(.43*width))**2)));
+      y+=amount*mix(crest-.16*exp(-(((q+1.6*width)/(1.55*width))**2)),wall,impact);
+      continue;
+    }
     y+=energy*mix(crest-.16*exp(-(((q+1.6*width)/(1.55*width))**2)),bore,impact);
     const lip=1.48*energy*strength*smooth(-.12,.9,stage)*(1-impact)*plunge*(1-.32*r);
     fronts.push({n,gap:center-d-lip,stage,energy,strength,speed:max(1.4,speed-accel*ta),plunge});
@@ -73,7 +87,7 @@ export class Run{
     this.f=f;
     this.start=clamp((f.profile.distance||10)*.35,3.6,7);
     this.target=Math.round(27+1.33*(f.profile.distance||7)+f.slot.wave_per_s*1.4);
-    this.t=0;this.d=this.start;this.x=f.origin??0;this.v=0;this.yaw=0;
+    this.t=0;this.d=this.start;this.x=f.origin??0;this.v=0;this.yaw=normalAt(f,this.x);
     this.stamina=100;this.air=100;this.depth=0;this.hold=0;
     this.strokes=0;this.dives=0;this.perfect=0;this.flips=0;
     this.lastStroke=-10;this.side=0;this.lastTap=-10;this.lastDive=-10;
@@ -84,7 +98,7 @@ export class Run{
     this.note='';this.until=0;this.result='';this.track={left:-10,right:-10};
   }
   get clock(){return (this.f.startClock??3)+this.t}
-  get z(){return zhunanBeachZ(2720+this.x)+this.f.env.local.shift+this.d}
+  get z(){return waterline(this.f,this.x)+this.d}
   get diving(){return this.t-this.lastDive<1.75+.13*this.taps}
   say(text,duration=1){this.note=text;this.until=this.t+duration}
   act(action){
@@ -152,13 +166,13 @@ export class Run{
     if(this.wash>0){
       this.wash=max(0,this.wash-dt);
       const p=1-this.wash/this.washMax;
-      this.roll=2*PI*smooth(0,1,p);this.depth=min(1.45,this.d*.09+.16)*sin(PI*p);
+      this.roll=2*PI*smooth(0,1,p);this.depth=min(1.45,diveLimit(this.f,this.d)+.02)*sin(PI*p);
       this.d-=this.push*dt/this.washMax;
     }else{
       this.roll=0;
       const age=this.t-this.lastDive;
       if(this.diving){
-        const limit=min(1.6,this.d*.09+.14);
+        const limit=diveLimit(this.f,this.d);
         const target=min(limit,.4*this.taps)*smooth(0,.57,age)*(1-smooth(.89+.13*this.taps,1.68+.13*this.taps,age));
         this.depth+=(target-this.depth)*(1-exp(-19*dt));
       }else{
@@ -171,9 +185,13 @@ export class Run{
       this.recoil-=pushed;
       this.d-=pushed;
       const forward=this.v*cos(this.yaw);
+      const oldX=this.x;
       this.v*=exp(-.74*dt);
       this.d+=dt*(forward+clamp(.028*env.wind*sin(wind),-.32,.25)-.045);
       this.x=clamp(this.x+dt*(-this.v*sin(this.yaw)+.031*env.wind*cos(wind)),-90,90);
+      // A sideways paddle changes clearance on a curved bay. The feeder
+      // above already follows the shoreline, so only correct board drift.
+      if(this.f.site)this.d+=waterline(this.f,oldX)-waterline(this.f,this.x);
     }
     this.d=max(1.65,this.d);
     this.lost+=max(0,previous-this.d);

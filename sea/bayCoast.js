@@ -316,5 +316,9 @@ export function createBayCoast(scene,id){
     root.add(m);
   }
   scene.add(root);
-  return {setVisible(v){root.visible=v},update(x,shift,dt,speed,level){root.position.set(2720+shift,-level,-600)}};
+  return {
+    ground:(x,z)=>height(x,edge(x)-z),
+    setVisible(v){root.visible=v},
+    update(x,shift,dt,speed,level){root.position.set(2720+shift,-level,-600)}
+  };
 }

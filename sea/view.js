@@ -1,11 +1,11 @@
-import {createRain,hourlyWeather} from './rain.js?v=eye4';
-import {daylight,describe} from './daylight.js';
+import {createRain,hourlyWeather} from './rain.js?v=rain2';
+import {daylight,describe} from './daylight.js?v=rain2';
 import {barriers} from './scattering.js?v=scatter6';
 import {sites} from './sites.js';
-import {createBayCoast} from './bayCoast.js?v=scatter6';
+import {createBayCoast} from './bayCoast.js?v=bays1';
 import * as THREE from './three.module.min.js';
 import { WaveField } from './waves.js?v=scatter6';
-import { createOceanModule } from './ocean.js?v=flow1';
+import { createOceanModule } from './ocean.js?v=roller1';
 import { createAtmosphere, createSkyModule } from './sky.js?v=light3';
 import { createZhunanCoastModule, evalZhunanWorldHeight } from './zhunanCoast.js?v=scatter6';
 import { createBreakingWaveModule } from './breakingWave.js?v=scatter6';
@@ -221,7 +221,7 @@ export function createView(panel, media = null) {
         sky.setMood(mood);
         renderer.toneMappingExposure=mood.exposure;
         haze.color.copy(mood.haze);haze.density=mood.fogDensity;
-        rain.set(w?.precipitation??0);
+        rain.set(mood.precipitation);
       }
       rainLabel.textContent=slot?'查詢逐時天氣…':'天氣資料不足';
       if(slot&&spot){
@@ -261,9 +261,9 @@ export function createView(panel, media = null) {
     sync();
   }
   update.join=make=>{
-    if(game||active!=='zhunan'||!field)return;
+    if(game||!field||media)return;
     const oldFov=camera.fov;
-    game=make(scene,{env:weather,profile:field.shoreProfile,slot:currentSlot,field,startClock:time+5},sync,()=>{
+    game=make(scene,{id:active,site:field.site,ground:coast.ground,env:weather,profile:field.shoreProfile,slot:currentSlot,field,startClock:time+5},sync,()=>{
       game=null;camera.near=.15;camera.fov=oldFov;camera.updateProjectionMatrix();sync();
     });
     sync();

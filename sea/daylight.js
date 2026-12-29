@@ -18,11 +18,20 @@ export function sunVector(spot,date,hour,site){
   const a=(site?site.bearing-90:alongshore)*rad;
   return new T.Vector3(north*Math.cos(a)+east*Math.sin(a),up,east*Math.cos(a)-north*Math.sin(a));
 }
+// Visual weights only. Amount sets streak length and opacity, while
+// probability scales density. Missing probability leaves the amount intact.
+export function rainProfile(w){
+  const mm=w?.precipitation,prob=w?.precipitation_probability;
+  const intensity=Number.isFinite(mm)&&mm>0?unit(Math.log1p(mm)/Math.log(11)):0;
+  const chance=Number.isFinite(prob)?unit(prob/100):1;
+  return {intensity,density:Math.sqrt(intensity)*chance};
+}
 export function daylight(spot,date,hour,site,w){
   const sunDir=sunVector(spot,date,hour,site);
   const daylight=unit((sunDir.y+.115)*3.4);
   const twilight=1-unit(Math.abs(sunDir.y-.03)*4.2);
-  const rain=w?.precipitation>0?Math.min(1,.32+.26*Math.log1p(w.precipitation)):0;
+  const precipitation=rainProfile(w);
+  const rain=precipitation.density;
   const cover=unit((w?.cloud_cover??32)/100);
   const grey=unit(.77*cover+.5*rain);
   const light=unit((w?.shortwave_radiation??Math.max(0,sunDir.y)*900)/760);
@@ -33,7 +42,7 @@ export function daylight(spot,date,hour,site,w){
     new T.Color(day).lerp(new T.Color(overcast),grey),daylight)
     .lerp(new T.Color(warm),twilight*(1-grey)*.74);
   const cloudLayers=['low','mid','high'].map((l,i)=>unit((w?.['cloud_cover_'+l]??[42,28,18][i])/100));
-  return {sunDir,fogDensity,cloudLayers,
+  return {sunDir,fogDensity,cloudLayers,precipitation,
     zenith:color(0x236cb2,0x475e72,0x061326,0x525576),
     horizon:color(0xbcdff6,0x94a6b3,0x20334a,0xff9754),
     haze:color(0xb7d9e9,0x81939f,0x152b41,0xf2a172),
@@ -46,7 +55,7 @@ export function daylight(spot,date,hour,site,w){
 export function describe(w){
   if(!w)return '此時段缺少天氣資料，僅估算日照';
   const fmt=(x,d=0)=>Number.isFinite(x)?x.toFixed(d):'—';
-  return ['降水 '+fmt(w.precipitation,1)+' mm','總雲量 '+fmt(w.cloud_cover)+'%',
+  return ['降雨機率 '+fmt(w.precipitation_probability)+'%','降水 '+fmt(w.precipitation,1)+' mm','總雲量 '+fmt(w.cloud_cover)+'%',
     '低／中／高雲 '+['low','mid','high'].map(l=>fmt(w['cloud_cover_'+l])).join('／')+'%',
     '能見度 '+fmt((w.visibility??NaN)/1000,1)+' km','短波輻射 '+fmt(w.shortwave_radiation)+' W/m²',
     '日出 '+(w.sunrise?.slice(11)||'—'),'日落 '+(w.sunset?.slice(11)||'—')].join(' · ');

@@ -1,7 +1,7 @@
 import {capacity} from './scattering.js?v=scatter6';
 import * as THREE from './three.module.min.js';
 import { MAX_WAVE_COMPONENTS, WAVE_SURFACE_GLSL, mulberry32 } from './waves.js?v=scatter6';
-import { SURFACE_GLSL, createShoreSpray } from './shoreBreak.js?v=flow1';
+import { SURFACE_GLSL, createShoreSpray } from './shoreBreak.js?v=roller1';
 import { SKY_COMMON_GLSL } from './sky.js';
 
 /**
@@ -349,7 +349,7 @@ export function createOceanModule(scene, atmos, quality = 'high') {
     fragmentShader: /* glsl */ `
       ${SKY_COMMON_GLSL}
       uniform float uTime;
-      uniform float uEyeDepth;
+      uniform float uEyeDepth,uGameFlow;
       varying vec4 vShore;
       uniform vec4 uSurf;
       uniform vec4 uLocal;
@@ -591,6 +591,16 @@ export function createOceanModule(scene, atmos, quality = 'high') {
         vec2 washUV = vec2(p.x-uSurf.w,vShore.w+2.1*t);
         float bubbles = texture2D(uOceanMap,washUV*0.12 + 0.04*m1.rg).b;
         float fleckMask = 0.52*bubbles+0.28*m2.b+0.2*m0.a;
+        // Project foam across the height of steep faces so the pattern
+        // doesn't stretch into vertical stripes as the roller overtakes us.
+        float churn=0.;
+        if(uGameFlow>.5 && vShore.x>.01){
+          vec2 wallUV=vec2(.77*washUV.x+.63*vShore.w,vWorldPos.y+.94*t);
+          float clumps=texture2D(uOceanMap,.24*wallUV+.055*m1.rg).b;
+          float grain=texture2D(uOceanMap,.91*wallUV-.083*m2.gr).b;
+          churn=smoothstep(.16,.76,vShore.y)*vShore.x;
+          fleckMask=mix(fleckMask,.63*clumps+.37*grain,churn*.84);
+        }
         float wash = smoothstep(0.22,0.79,vShore.y+(fleckMask-0.5)*(0.96+uLocal.y*0.8)+0.27*(uLocal.z-0.5));
         float edge = 1.0-smoothstep(0.0,0.18,abs(0.1*vShore.w+vWorldPos.y));
         float foam = max(vShore.z, max(wash, edge*(0.28+0.72*vShore.y)));
@@ -599,6 +609,7 @@ export function createOceanModule(scene, atmos, quality = 'high') {
         col *= 1.0-0.19*vShore.x*(1.0-wash);
         float totalFoam = clamp(whitecap + boatWakeFoam + windrows + wakeFoam, 0.0, 0.94);
         vec3 foamLit = uFoamColor * (0.50 + 0.38 * ndl);
+        foamLit=mix(foamLit,uFoamColor*(.52+.23*ndl+.35*fleckMask),churn);
         col = mix(col, foamLit, totalFoam);
 
         col = applyPacificHaze(col, dist);
