@@ -1,3 +1,4 @@
+import { localConditions } from './localConditions.js';
 export const GRAVITY = 9.81;
 export const KNOTS_PER_MPS = 1.943844;
 export const DEFAULT_WAVES = {
@@ -42,15 +43,18 @@ export function fromBearingToGame(from) {
 
 // Adapted from foilgame-zhunan-windguru's zhunanSurfWave and holidayForecast.
 // Preserve combined variance when splitting significant height into swell and chop.
-export function conditions(slot) {
+export function conditions(slot, date='', events=[], sst=null) {
   const { wave_m: hs, wave_per_s: tp, wave_dir_deg, dir_deg, wspd_kt: knots, gust_kt } = slot;
-  const chop = Math.min(hs * 0.45, Math.max(0, knots - 4) / 30);
+
   const windDirDeg = fromBearingToGame(dir_deg);
+  const local=localConditions(slot,windDirDeg,date,events,sst);
+  const chop=Math.min(hs*0.52,Math.max(0,knots-2)*(0.012+0.025*local.rough));
   return {
-    wind: knots / KNOTS_PER_MPS, windDirDeg, gustPeak: (gust_kt ?? knots) / KNOTS_PER_MPS,
+    local, wind: knots / KNOTS_PER_MPS, windDirDeg, gustPeak: (gust_kt ?? knots) / KNOTS_PER_MPS,
     waves: {
       ...DEFAULT_WAVES, coastZ: -590, shoreFadeStart: -250, shoreFadeWidth: 440, shoreScale: 0.24,
-      gamma: 5, spreadDeg: 34, sharpen: 1.38, skew: 1.25, setWaves: 2, setMod: 0.32,
+      seed:local.seed, gamma:5.5-2.3*local.rough, spreadDeg:17+32*local.rough,
+      sharpen:1.38, skew:1.25, setWaves:2.2+0.18*tp, setMod:0.41-0.20*local.rough,
       hs: Math.sqrt(hs * hs - chop * chop), tp, dirDeg: fromBearingToGame(wave_dir_deg),
       hs2: chop, tp2: 1.6 + 0.05 * knots, dir2Deg: windDirDeg, spread2Deg: 32, gamma2: 2.1,
     }

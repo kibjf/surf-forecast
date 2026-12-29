@@ -1,0 +1,156 @@
+import * as THREE from './three.module.min.js';
+import { mulberry32 } from './waves.js';
+
+// Local surf-zone approximation for Holiday Forest. A crest travels down a
+// sloping bed at sqrt(g h). Integrating this speed gives a quadratic trajectory,
+// with the same clock for the folding surface, advancing bore and impact spray.
+export const SHORE_GLSL = /* glsl */ `
+uniform vec4 uSurf; // breaking height, period, alongshore delay (s/m), ground shift
+uniform vec4 uBreaker; // distance, wavelength, shore-normal phase speed, surf similarity
+uniform vec4 uApproach; // relative height, wavelength, speed 20 m farther out, deceleration
+uniform vec4 uLocal; // shoreline shift, roughness, foam, seeded phase
+uniform float uReach;
+uniform float uTime;
+float beachLine(float x) {
+  // zhunanBeachZ in the Holiday Forest section, south of the harbor notch.
+  return uLocal.x - 550.0 - 45.0*sin(x*0.00085) - 22.0*cos(x*0.0021)
+         + 46.0*(1.0-smoothstep(1985.0,2705.0,x));
+}
+float shoreClock(float x) {
+  float s = x-2720.0;
+  float r = uLocal.y, phase = uLocal.w;
+  float along = s*(0.063+0.11*r);
+  // Modulate timing without changing the mean forecast period. Short wind
+  // waves interrupt long crests at different positions in successive sets.
+  float clock = uTime - s*uSurf.z - 4.0 + 0.20*uSurf.y*sin(phase);
+  return clock + (0.13+0.37*r)*sin(along+0.25*uTime+phase)
+         + (0.025+0.19*r)*sin(0.43*s-0.56*uTime+phase*2.5)
+         + 0.06*uSurf.y*sin(1.83*clock/uSurf.y+phase);
+}
+float breakerHeight(float x, float cycle) {
+  float r=uLocal.y, p=uLocal.w, s=x-2720.;
+  float set = 1.0 + (0.16-0.06*r)*cos((1.57+0.37*sin(p))*cycle+0.027*s+p)
+      + (0.022+0.064*r)*sin((0.105+0.17*r)*s+cycle*1.82+p)
+      + 0.06*r*sin(0.56*s-cycle*2.35+p*3.0);
+  return uSurf.x*set;
+}
+float travel(float age, float H) {
+  float ratio = H/max(0.0001,uSurf.x);
+  float speed = uBreaker.z*sqrt(ratio);
+  float accel = age<0.0 ? (uApproach.z*uApproach.z-uBreaker.z*uBreaker.z)/40.0 : uApproach.w;
+  // Integrate local celerity as the crest slows down, retaining a shallow bore
+  // at the shoreline instead of accelerating back out to sea.
+  float t = min(age,max(0.0,speed-1.4)/max(0.01,accel));
+  return uBreaker.x*ratio - speed*t + 0.5*accel*t*t - min(1.4,speed)*(age-t);
+}
+// Pitching starts before the lip free-falls through roughly 80% of H.
+float fallTime(float H) { return 0.34 + sqrt(2.0*0.80*H/9.81); }
+`;
+
+export const SURFACE_GLSL = /* glsl */ `
+${SHORE_GLSL}
+varying vec4 vShore; // blend, foam, curling lip, beach distance
+void shoalingWave(inout vec3 wp) {
+  float x = wp.x-uSurf.w;
+  float d = wp.z-beachLine(x);
+  float blend = (1.0-smoothstep(46.0,75.0,d)) *
+                (1.0-smoothstep(115.0,180.0,abs(x-2720.0)));
+  vShore = vec4(blend,0.,0.,d);
+  if (uSurf.x <= 0.001) { vShore.x=0.0; return; }
+  if (blend <= 0.0) return;
+  float plunge = smoothstep(0.28,0.70,uBreaker.w)*(1.0-smoothstep(2.0,3.3,uBreaker.w));
+  float clock = shoreClock(x);
+  float cycle = floor(clock/uSurf.y);
+  float elevation = 0.0, offset = 0.0;
+  // Retain adjacent sets across period boundaries, including the last run-up.
+  for (int i=-1; i<=2; i++) {
+    float n = cycle+float(i);
+    float age = clock-n*uSurf.y;
+    float H = breakerHeight(x,n);
+    float center = travel(age,H);
+    float q = d-center;
+    float outer = smoothstep(0.,20.,center-uBreaker.x);
+    float localLength = mix(uBreaker.y,uApproach.y,outer);
+    float width = max(0.65,localLength*mix(0.089,0.061,plunge));
+    float stage = age/fallTime(H);
+    float rise = smoothstep(-2.0,0.05,stage);
+    float roll = smoothstep(-0.12,0.90,stage);
+    float drop = clamp(4.905*pow(max(0.,age-0.34),2.)/max(H,0.001),0.0,0.8);
+    float impact = smoothstep(0.92,1.24,stage);
+    float wash = smoothstep(-1.3-(1.3+1.9*uReach)*H,1.0,center);
+    float energy = H * mix(1.0,uApproach.x,outer) * wash
+      * (1.0-smoothstep(1.65,2.0,abs(age)/uSurf.y));
+    // Steepen the shoreward face, then pitch a narrow section of the crest
+    // over it. The horizontal displacement folds the actual mesh back on
+    // itself. Its tip falls faster than the shoulder and merges into the bore.
+    float faceWidth = mix(1.8, mix(0.52,1.55,smoothstep(-0.35,0.55,q/width)),rise)*width;
+    float ridge = exp(-pow(abs(q)/faceWidth,2.0));
+    float tip = exp(-pow(abs(q)/(0.30*width),2.0));
+    float throwLip = roll*(1.0-impact)*plunge*(1.-0.32*uLocal.y);
+    float crest = ridge*(0.49+0.27*rise) + tip*(0.11*rise-plunge*drop);
+    float wake = exp(-max(0.0,q)/((1.05+2.45*uLocal.z)*width))*smoothstep(-0.6,0.15,q/width);
+    float trough = exp(-pow(abs(q+1.6*width)/(1.55*width),2.0));
+    float bore = (0.24*ridge+0.22*wake)*mix(0.58+0.25*uReach,1.0,smoothstep(0.0,12.0,center));
+    elevation += energy*mix(crest-0.16*trough,bore,impact);
+    offset -= 1.48*energy*tip*throwLip;
+    vShore.z = max(vShore.z,tip*(0.13*rise+0.75*throwLip)*wash);
+    float froth = max(ridge,0.87*wake)*smoothstep(mix(0.16,0.82,plunge),1.12,stage);
+    // Fade residual foam before retiring a crest from the rolling window.
+    froth *= 1.0-smoothstep(1.65,2.0,age/uSurf.y);
+    vShore.y = max(vShore.y,froth*wash);
+  }
+  float agitation = sin(3.7*x + d*4.7 - uTime*6.7)*sin(1.37*x-d*2.3+uTime*4.6);
+  // Retain directional wind chop from the spectral surface inside the surf zone.
+  float windSea = clamp(wp.y,-0.4,0.4)*smoothstep(0.0,9.0,d)*0.44*uLocal.y;
+  wp.y = mix(wp.y, elevation + windSea + min(0.12,uSurf.x*0.09)*agitation*vShore.y, blend);
+  wp.z += blend*offset;
+}
+`;
+
+// Seed spray along each pitching section, with separate lifetimes and launch
+// velocities. Analytic positions make pausing and switching views deterministic.
+export function createShoreSpray(scene, uniforms) {
+  const count = 4800;
+  const random = mulberry32(711);
+  const seeds = Float32Array.from({length:count*3},()=>random());
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.BufferAttribute(seeds,3));
+  const material = new THREE.ShaderMaterial({
+    uniforms, transparent:true, depthWrite:false,
+    vertexShader: /* glsl */ `
+      ${SHORE_GLSL}
+      varying float opacity;
+      void main() {
+        float x = 2720.0+(position.x-0.5)*150.0;
+        float clock = shoreClock(x);
+        float n = floor(clock/uSurf.y);
+        float H = breakerHeight(x,n);
+        float launch = fallTime(H)*(0.93+0.42*position.y);
+        float age = clock - n*uSurf.y - launch;
+        float life = (0.27+0.46*position.z)*sqrt(H)*mix(0.55,1.0,smoothstep(0.28,0.70,uBreaker.w));
+        if (age<0.0 || age>life || H<0.05) {
+          gl_Position=vec4(2.,2.,2.,1.); gl_PointSize=1.0; opacity=0.0; return;
+        }
+        float z = beachLine(x)+travel(launch,H)-H*(0.45+position.z*0.75);
+        z -= age*sqrt(H)*(1.4+position.y*2.0);
+        float y = H*0.31+4.905*age*(life-age);
+        vec3 world = vec3(x+uSurf.w+age*(position.y-0.5),y,z);
+        vec4 eye = viewMatrix*vec4(world,1.0);
+        gl_Position = projectionMatrix*eye;
+        gl_PointSize = clamp(260.0*projectionMatrix[1][1]*H*(0.05+position.y*0.23)/max(1.0,-eye.z),1.0,28.0);
+        opacity = (0.24+0.40*uLocal.z)*sin(3.14159*age/life);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      varying float opacity;
+      void main() {
+        float r = length(gl_PointCoord-0.5);
+        gl_FragColor = vec4(0.96,0.99,1.,opacity*(1.0-smoothstep(0.06,0.5,r)));
+      }
+    `
+  });
+  const spray = new THREE.Points(geometry,material);
+  spray.frustumCulled=false;
+  spray.renderOrder=2;
+  scene.add(spray);
+}

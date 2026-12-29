@@ -654,7 +654,9 @@ h2.section:before{width:4px;height:22px;box-shadow:none;border-radius:3px}
 .sea-views span{margin-left:6px}
 .sea-views button[aria-pressed=true],.sea-tools button[aria-pressed=true]{background:#095854;color:white}
 .sea-tools [data-wind]::before{content:'〰 ';font-weight:900}
-@media(max-width:660px){.sea-views button{flex:1;padding-inline:4px}.sea-views span{width:100%;margin:3px 0 0}}
+@media(max-width:660px){.sea-views button{flex:1;padding-inline:2px;font-size:13px}.sea-views span{width:100%;margin:3px 0 0}}
+.sea-local{margin:12px 0 0;color:#064e4b;font-size:14px;line-height:1.8;font-weight:650}
+.sea-estimate{color:#075952;font-size:14px;font-weight:600;margin-top:10px;line-height:1.7}
 .sea-preview figcaption{font-size:12px;color:#526d70;margin-top:6px}
 .sea-message{position:absolute;inset:0;place-content:center;text-align:center;background:#144f54}
 .sea-message:not([hidden]){display:grid}
@@ -1919,7 +1921,9 @@ window.__initTabs = function () {
     const now=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date());
     const options=dates.flatMap(date=>hoursFor(date).map(hour=>({date,hour})));
     const next=options.find(o=>o.hour>=5 && o.hour<=15 && o.date+' '+pad2(o.hour)+':00'>=now);
-    let {date,hour}=next || options[0] || {date:dates[0],hour:9};
+    const query=new URLSearchParams(location.search);
+    const requested=options.find(o=>o.date===query.get('date') && String(o.hour)===query.get('hour'));
+    let {date,hour}=requested || next || options[0] || {date:dates[0],hour:9};
     const pretty=d=>d===D.today?'今天':d===D.tomorrow?'明天':'週'+'日一二三四五六'[new Date(d+'T12:00:00Z').getUTCDay()];
     root.innerHTML=`
       <div class="compare-heading"><h2>同時段比浪</h2>
@@ -1938,10 +1942,14 @@ window.__initTabs = function () {
         <div class="sea-views" role="group" aria-label="浪況視角">
           <button data-view="coast" aria-pressed="true">看向岸邊</button>
           <button data-view="high" aria-pressed="false">俯瞰浪組</button>
-          <button data-view="sea" aria-pressed="false">望向外海</button>
+          <button data-view="sea" aria-pressed="false">海面視角</button>
+          <button data-view="beach" aria-pressed="false">岸邊看海</button>
           <span>左右拖曳環視 · 風線亮端指向下風處</span>
         </div>
-        <figcaption>依模式預報模擬，採固定日光。地形與碎浪位置僅供參考。海岸方位 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap 貢獻者</a></figcaption>
+        <a id="archive-comparison" hidden href="./compare.html" style="margin-top:12px;color:#076d6c;font-weight:700">實拍影片與 3D 預報對照 ↗</a>
+        <div class="sea-local" aria-live="polite"></div>
+        <div class="sea-estimate"></div>
+        <figcaption>竹南歷史影片校正白沫與浪面。潮位由滿乾潮內插，假設淺灘坡度 8.5%，採固定日光。碎浪位置為模擬值。海岸方位 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap 貢獻者</a></figcaption>
       </figure>
       <div class="tide-legend">細柱為浪高（m） · 箭頭指向風吹去的方向，下方為風速（kt）</div>
       <p class="compare-pick-note"><strong>首選</strong> 比較各浪點 05–15 時的玩浪評分。點時間標籤即可比浪，橘框表示所選時段。</p>
@@ -1955,10 +1963,15 @@ window.__initTabs = function () {
     let view, current;
     if(beach){
       panel.hidden=false;
+      if (['localhost','127.0.0.1'].includes(location.hostname)) {
+        const link=panel.querySelector('#archive-comparison');
+        link.hidden=false;
+        link.style.display='inline-block';
+      }
       const loader=new IntersectionObserver(([entry])=>{
         if(!entry.isIntersecting)return;
         loader.disconnect();
-        import('./sea/view.js').then(({createView})=>{
+        import('./sea/view.js?v=yaw2').then(({createView})=>{
           view=createView(panel);
           updateSea(current);
         }).catch(error=>{
@@ -1971,14 +1984,15 @@ window.__initTabs = function () {
     }
     function updateSea(s){
       current=s;
-      const valid=s && [s.wave_m,s.wave_per_s,s.wave_dir_deg,s.wspd_kt,s.dir_deg].every(Number.isFinite);
+      const valid=s && [s.wave_m,s.wave_per_s,s.wave_dir_deg,s.wspd_kt,s.dir_deg].every(Number.isFinite) && s.wave_m>=0 && s.wave_per_s>0;
       panel.querySelector('small').textContent='3D 預報 · '+date.slice(5).replace('-','/')+' '+pad2(hour)+':00';
       panel.querySelector('.sea-readings').innerHTML=valid?
         `<span>示性浪高<b>${s.wave_m.toFixed(1)} m</b></span><span>週期<b>${s.wave_per_s} s</b></span><span>浪來向<b>${esc(s.wave_dir_zh || s.wave_dir_deg+'°')}</b></span><span>${esc(s.dir_zh || s.dir_deg+'°')}風<b>${s.wspd_kt} kt</b></span>`:'';
       if(!view)return;
       message.hidden=!!valid;
       if(!valid)message.textContent='竹南假日之森 · 此時段預報資料不足';
-      view(valid?s:null);
+      const index=beach.days.findIndex(d=>d.date===date);
+      view(valid?s:null,date,index<0?[]:tideEvents(beach,index),parseFloat(beach.sst));
     }
     function draw(){
       root.querySelectorAll('[data-day]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.day===date));

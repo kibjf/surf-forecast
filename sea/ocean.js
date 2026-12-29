@@ -1,5 +1,6 @@
 import * as THREE from './three.module.min.js';
 import { MAX_WAVE_COMPONENTS, WAVE_SURFACE_GLSL, mulberry32 } from './waves.js';
+import { SURFACE_GLSL, createShoreSpray } from './shoreBreak.js?v=zhunan2';
 import { SKY_COMMON_GLSL } from './sky.js';
 
 /**
@@ -177,23 +178,17 @@ function buildAdaptiveOceanGeometry(quality = 'high') {
     cell[i] = Math.max(0.4, (next - prev) * 0.5);
   }
 
-  const positions = new Float32Array(N * N * 3);
-  const lodCells = new Float32Array(N * N);
-  let vi = 0;
-  for (let iz = 0; iz < N; iz++) {
-    for (let ix = 0; ix < N; ix++) {
-      positions[vi * 3] = axis[ix];
-      positions[vi * 3 + 1] = 0;
-      positions[vi * 3 + 2] = axis[iz];
-      lodCells[vi] = Math.max(cell[ix], cell[iz]);
-      vi++;
-    }
-  }
-
-  const idxCount = (N - 1) * (N - 1) * 6;
+  // Extra shore-normal rows resolve the overturning lip even from offshore.
+  const shoreRows = [];
+  const step = quality === 'low' ? 0.28 : 0.19;
+  for (let z = -642; z <= -529; z += step) shoreRows.push(z);
+  const rowCount = N + shoreRows.length;
+  const positions = new Float32Array(rowCount * N * 3);
+  const lodCells = new Float32Array(rowCount * N);
+  const idxCount = (N - 1) * (rowCount - 1) * 6;
   const indices = new Uint32Array(idxCount);
   let ii = 0;
-  for (let iz = 0; iz < N - 1; iz++) {
+  for (let iz = 0; iz < rowCount - 1; iz++) {
     for (let ix = 0; ix < N - 1; ix++) {
       const a = iz * N + ix;
       const b = a + 1;
@@ -212,6 +207,24 @@ function buildAdaptiveOceanGeometry(quality = 'high') {
   geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   geo.setAttribute('aCellSize', new THREE.BufferAttribute(lodCells, 1));
   geo.setIndex(new THREE.BufferAttribute(indices, 1));
+  let lastZ;
+  geo.userData.center = oz => {
+    if (oz === lastZ) return;
+    lastZ = oz;
+    const sorted = Array.from(axis);
+    for (const z of shoreRows) sorted.push(z-oz);
+    sorted.sort((a,b)=>a-b);
+    for (let iz=0; iz<sorted.length; iz++) {
+      const dz = Math.abs(sorted[iz+1] - sorted[iz]);
+      for (let ix=0; ix<N; ix++) {
+        const k=iz*N+ix;
+        positions[k*3]=axis[ix];
+        positions[k*3+2]=sorted[iz];
+        lodCells[k]=Math.max(cell[ix],dz || step);
+      }
+    }
+    geo.attributes.position.needsUpdate = geo.attributes.aCellSize.needsUpdate = true;
+  };
   geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), maxExtent * 1.5);
   return geo;
 }
@@ -228,6 +241,7 @@ export function createOceanModule(scene, atmos, quality = 'high') {
   const harmFlat = new Float32Array(MAX_WAVE_COMPONENTS * 2);
 
   const mat = new THREE.ShaderMaterial({
+    side: THREE.DoubleSide,
     uniforms: {
       ...atmos.uniforms,
       uWave: { value: waveVecs },
@@ -245,6 +259,11 @@ export function createOceanModule(scene, atmos, quality = 'high') {
       uForeWaveA: { value: new THREE.Vector4(0, 26, 66, 108) },
       uForeWaveB: { value: new THREE.Vector4(0, 0, 0, 0) },
       uForeWaveC: { value: new THREE.Vector4(8.2, 8.8, 9.4, 0) },
+      uLocal: { value: new THREE.Vector4() },
+      uReach: { value: 0 },
+      uSurf: { value: new THREE.Vector4() },
+      uBreaker: { value: new THREE.Vector4() },
+      uApproach: { value: new THREE.Vector4() },
       uCrestScale: { value: 1.0 },
       uOrigin: { value: new THREE.Vector2(0, 0) },
       uRiderPosDir: { value: new THREE.Vector4(0, 0, 1, 0) },
@@ -265,7 +284,7 @@ export function createOceanModule(scene, atmos, quality = 'high') {
       ${WAVE_SURFACE_GLSL}
       attribute float aCellSize;
       uniform vec2 uOrigin;
-      uniform float uTime;
+      ${SURFACE_GLSL}
 
       varying vec3 vWorldPos;
       varying vec2 vSlope;
@@ -295,6 +314,10 @@ export function createOceanModule(scene, atmos, quality = 'high') {
 
         float earthX = localXZ.x + uShelterB.x;
         float shoalCurl = evalShoreShoalCurl(worldPos.z, earthX);
+        // Avoid applying both the offshore curl and the beach lip to one crest.
+        float nearBeach = 1.0-smoothstep(46.0,75.0,wp.y-beachLine(earthX));
+        worldPos.xz = mix(worldPos.xz,wp,nearBeach*(1.0-smoothstep(115.0,180.0,abs(earthX-2720.0))));
+        shoalingWave(worldPos.xyz);
         vWorldPos = worldPos.xyz;
         // Steep hollow face shading boost where the 3D curling lip pitches forward
         vSlope = surf.yz * horizonAtten * (1.0 + 0.55 * shoalCurl * smoothstep(0.05, 0.85, surf.w));
@@ -316,6 +339,9 @@ export function createOceanModule(scene, atmos, quality = 'high') {
     fragmentShader: /* glsl */ `
       ${SKY_COMMON_GLSL}
       uniform float uTime;
+      varying vec4 vShore;
+      uniform vec4 uSurf;
+      uniform vec4 uLocal;
       uniform sampler2D uOceanMap;
       uniform vec4 uRiderPosDir;
       uniform float uRiderSpeed;
@@ -384,7 +410,7 @@ export function createOceanModule(scene, atmos, quality = 'high') {
         // Natural gustiness & inshore sheltering (gusts visibly roughen & shred patches of water!)
         float gust = 0.72 + 0.62 * m0.a;
         float roughness = vGustSpeed > 0.0 ? clamp(vGustSpeed / 11.5, 0.35, 1.7) : uWindVec.z;
-        float windAmp = roughness * gust * (0.64 + 0.36 * smoothstep(0.15, 0.65, vShoreDamp));
+        float windAmp = roughness * (0.58+0.87*uLocal.y) * gust * (0.64 + 0.36 * smoothstep(0.15, 0.65, vShoreDamp));
 
         // Crisp multi-scale wind-chop & capillary ripple slopes for vivid surface light-and-shadow texture
         vec2 s0w = (m0.rg - 0.5) * 1.35;
@@ -404,7 +430,9 @@ export function createOceanModule(scene, atmos, quality = 'high') {
         float breakEnergy = smoothstep(0.45, 1.02, vCrest + macroSlope * 1.35);
         vec2 breakJitter = (wDir * (m3.r - 0.5) + wPerp * (m3.g - 0.5)) * 0.95 * breakEnergy * nearFade;
 
-        vec2 totalSlope = vSlope + microWorld + breakJitter;
+        vec3 face = normalize(cross(dFdx(vWorldPos),dFdy(vWorldPos)));
+        vec2 localSlope = mix(vSlope,-face.xz/max(0.24,abs(face.y)),vShore.x);
+        vec2 totalSlope = localSlope + microWorld + breakJitter;
         vec3 N = normalize(vec3(-totalSlope.x, 1.0, -totalSlope.y));
 
         // Wind-roughened Fresnel: strong wind shreds mirror reflections into matte broken-up sky sheen
@@ -413,7 +441,7 @@ export function createOceanModule(scene, atmos, quality = 'high') {
         float fresnel = (0.02 + 0.98 * pow(1.0 - ndv, 5.0)) * roughDamp;
 
         // Macro wave-shape normal (separate from fine chop) for clear, unmistakable 3D wave shadows & troughs!
-        vec3 macroN = normalize(vec3(-vSlope.x, 1.0, -vSlope.y));
+        vec3 macroN = normalize(vec3(-localSlope.x, 1.0, -localSlope.y));
         float macroSun = max(dot(macroN, uSunDir), 0.0);
         // Deep shadow on the shaded/back face & lower trough of each wave so swells read effortlessly
         float faceShadow = mix(0.46, 1.08, smoothstep(0.18, 0.86, macroSun));
@@ -547,6 +575,17 @@ export function createOceanModule(scene, atmos, quality = 'high') {
           boatWakeFoam = max(boatWakeFoam, clamp(bowFoam * 0.85 + propCore * 0.88 + vFoam, 0.0, 0.95));
         }
 
+        // The bore leaves an aerated trail. Keep clear green water between
+        // fronts instead of whitening the whole shallows as depth tends to zero.
+        vec2 washUV = vec2(p.x-uSurf.w,vShore.w+2.1*t);
+        float bubbles = texture2D(uOceanMap,washUV*0.12 + 0.04*m1.rg).b;
+        float fleckMask = 0.52*bubbles+0.28*m2.b+0.2*m0.a;
+        float wash = smoothstep(0.22,0.79,vShore.y+(fleckMask-0.5)*(0.96+uLocal.y*0.8)+0.27*(uLocal.z-0.5));
+        float edge = 1.0-smoothstep(0.0,0.18,abs(0.1*vShore.w+vWorldPos.y));
+        float foam = max(vShore.z, max(wash, edge*(0.28+0.72*vShore.y)));
+        foam = max(foam*mix(0.66,1.1,uLocal.z),windBreak*lip*flecks*0.7);
+        whitecap = mix(whitecap, foam*(0.72+0.38*fleckMask)*smoothstep(0.0,0.2,uSurf.x),vShore.x);
+        col *= 1.0-0.19*vShore.x*(1.0-wash);
         float totalFoam = clamp(whitecap + boatWakeFoam + windrows + wakeFoam, 0.0, 0.94);
         vec3 foamLit = uFoamColor * (0.50 + 0.38 * ndl);
         col = mix(col, foamLit, totalFoam);
@@ -562,6 +601,7 @@ export function createOceanModule(scene, atmos, quality = 'high') {
   const mesh = new THREE.Mesh(geo, mat);
   mesh.frustumCulled = false;
   scene.add(mesh);
+  createShoreSpray(scene, mat.uniforms);
 
   return {
     setPalette(bodyHex, shallowHex, scatterHex) {
@@ -573,9 +613,20 @@ export function createOceanModule(scene, atmos, quality = 'high') {
       mat.uniforms.uMilkySea.value.set(earthX, worldZ, radius, strength);
     },
     update(riderPos, waves, t, windSpeed, windDirDeg) {
-      const ox = Math.round(riderPos.x / 2) * 2;
+      // Keep the fine shoreline grid fixed on the sand as the current moves.
+      const ox = riderPos.x;
       const oz = Math.round(riderPos.z / 2) * 2;
       mesh.position.set(ox, 0, oz);
+      geo.userData.center(oz);
+      const {breaking:b, approach, distance, acceleration, delay, similarity} = waves.shoreProfile;
+      const {shift,rough,foam,phase,reach}=waves.local;
+      mat.uniforms.uLocal.value.set(shift,rough,foam,phase);
+      mat.uniforms.uReach.value=reach;
+      mat.uniforms.uSurf.value.set(b?.height ?? 0, waves.params.tp, delay ?? 0, waves.groundShiftAt(t));
+      if (b) {
+        mat.uniforms.uBreaker.value.set(distance, b.length, b.normalSpeed, similarity);
+        mat.uniforms.uApproach.value.set(approach.height / b.height, approach.length, approach.normalSpeed, acceleration);
+      }
 
       waves.fillUniforms(ox, oz, t, waveFlat, harmFlat);
       for (let i = 0; i < MAX_WAVE_COMPONENTS; i++) {

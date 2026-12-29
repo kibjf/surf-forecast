@@ -52,8 +52,8 @@ export function evalZhunanWorldHeight(x, zWorld) {
 }
 
 function buildZhunanTerrainGeo() {
-  const segX = 160;
-  const segZ = 44;
+  const segX = 320;
+  const segZ = 110;
   const positions = [];
   const colors = [];
   const indices = [];
@@ -139,15 +139,17 @@ function createWindTurbine(isOffshore, towerH = 92, bladeLen = 46) {
   tower.position.y = towerStart + mastLen * 0.5;
   group.add(tower);
 
-  // Nacelle housing facing into the NE monsoon wind (-X)
+  // The hub faces local -X. Only the head turns around the tower axis.
   const nacelle = new THREE.Mesh(new THREE.BoxGeometry(10.5, 4.4, 4.4), whiteMat);
   nacelle.position.set(1.2, towerH + 1.4, 0);
-  group.add(nacelle);
+  const head = new THREE.Group();
+  group.add(head);
+  head.add(nacelle);
 
   // Rotating 3-blade rotor hub
   const rotor = new THREE.Group();
   rotor.position.set(-4.6, towerH + 1.4, 0);
-  group.add(rotor);
+  head.add(rotor);
 
   const noseCone = new THREE.Mesh(new THREE.ConeGeometry(2.2, 4.8, 10), whiteMat);
   noseCone.rotation.z = Math.PI / 2;
@@ -1363,7 +1365,7 @@ function createLongfengSouthTurbineSpot() {
     new THREE.Vector3(-3.0, 4.3, 2.4),
   ]);
   const stairMesh = new THREE.Mesh(new THREE.TubeGeometry(stairCurve, 14, 0.26, 6, false), steelMat);
-  // Streamlined Enercon egg-shaped nacelle + 3-blade rotor facing into NE monsoon (-X)
+  // Streamlined Enercon egg-shaped nacelle + 3-blade rotor facing local -X
   const nacelle = new THREE.Mesh(new THREE.SphereGeometry(3.8, 14, 10), whiteMat);
   nacelle.scale.set(1.65, 0.92, 0.92);
   nacelle.position.set(1.0, towerH + 1.2, 0);
@@ -1385,7 +1387,9 @@ function createLongfengSouthTurbineSpot() {
     arm.add(blade, tip);
     rotor.add(arm);
   }
-  turbGroup.add(tower, entryBox, upperHatch, stairMesh, nacelle, rotor);
+  const head = new THREE.Group();
+  head.add(nacelle, rotor);
+  turbGroup.add(tower, entryBox, upperHatch, stairMesh, head);
   g.add(turbGroup);
 
   // =========================================================================
@@ -1797,7 +1801,7 @@ export function createZhunanCoastModule(scene, atmos, quality = 'high') {
 
   const geo = buildZhunanTerrainGeo();
   const mat = new THREE.ShaderMaterial({
-    uniforms: { ...atmos.uniforms },
+    uniforms: { ...atmos.uniforms, uShift:{value:0} },
     vertexShader: /* glsl */ `
       attribute vec3 color;
       varying vec3 vColor;
@@ -1813,6 +1817,7 @@ export function createZhunanCoastModule(scene, atmos, quality = 'high') {
     `,
     fragmentShader: /* glsl */ `
       ${SKY_COMMON_GLSL}
+      uniform float uShift;
       varying vec3 vColor;
       varying vec3 vNormal;
       varying vec3 vWorldPos;
@@ -1821,6 +1826,13 @@ export function createZhunanCoastModule(scene, atmos, quality = 'high') {
         float ndl = max(dot(N, uSunDir), 0.0);
         float grain = 0.94 + 0.12 * sin(vWorldPos.x * 0.09 + vWorldPos.z * 0.07);
         vec3 albedo = vColor * grain;
+        // Damp sand at the waterline, dry grains higher on the berm.
+        if (vWorldPos.y < 3.6 && vWorldPos.z > -700.0) {
+          float flecks = fract(sin(dot(floor((vWorldPos.xz-vec2(uShift,0.0))*65.0),vec2(17.13,91.71)))*4312.7);
+          float dry = smoothstep(0.05,1.45,vWorldPos.y);
+          albedo = mix(vec3(0.113,0.085,0.054),vec3(0.31,0.247,0.16),dry)
+            * (0.77+0.46*flecks)*grain;
+        }
         vec3 ambient = mix(vec3(0.22, 0.25, 0.24), vec3(0.45, 0.56, 0.65), 0.5 + 0.5 * N.y);
         vec3 col = albedo * (ambient + uSunColor * ndl * 1.45);
         float dist = length(cameraPosition - vWorldPos);
@@ -1875,6 +1887,25 @@ export function createZhunanCoastModule(scene, atmos, quality = 'high') {
 
   // Giant Spinning Wind Turbines!
   const rotors = [];
+  // NREL 5 MW reference yaw rate (NREL/TP-500-38060). Ease in/out over ~1 s.
+  const yawLimit = THREE.MathUtils.degToRad(0.3);
+  let heading, yawRate = 0;
+  function turnIntoWind(target, dt) {
+    if (!Number.isFinite(target)) return;
+    if (heading === undefined) heading = target;
+    if (dt <= 0) return;
+    const error = Math.atan2(Math.sin(target - heading), Math.cos(target - heading));
+    const desired = Math.sign(error) * Math.min(yawLimit, Math.sqrt(2 * yawLimit * Math.abs(error)));
+    const next = yawRate + THREE.MathUtils.clamp(desired - yawRate, -yawLimit * dt, yawLimit * dt);
+    const step = (yawRate + next) * 0.5 * dt;
+    if (Math.abs(error) < 1e-9 || (step * error > 0 && Math.abs(step) >= Math.abs(error))) {
+      heading += error;
+      yawRate = 0;
+    } else {
+      heading += step;
+      yawRate = next;
+    }
+  }
 
   // Hero Photo-Accurate Green-Gradient Wind Turbine + Sheet-Pile Bluff + Camper Van Spot (right/south of Longfeng Harbor!)
   const lfSouthSpot = createLongfengSouthTurbineSpot();
@@ -1915,14 +1946,17 @@ export function createZhunanCoastModule(scene, atmos, quality = 'high') {
     setVisible(v) {
       root.visible = !!v;
     },
-    update(riderX, groundShift, dt, windSpeed) {
+    update(riderX, groundShift, dt, windSpeed, level=0, windTravelRad=0) {
       if (!root.visible) return;
       // Anchor to Earth frame (moves past moving water by groundShift)
-      root.position.set(groundShift, 0, 0);
+      root.position.set(groundShift, -level, 0);
+      mat.uniforms.uShift.value = groundShift;
 
-      // Spin all onshore & offshore wind turbine blades proportionally to NE monsoon wind speed!
+      // Three.js positive Y rotation takes +X toward -Z. Face the hub upwind.
+      turnIntoWind(-windTravelRad, dt);
       const omega = Math.max(0, windSpeed / 11.0);
       for (const item of rotors) {
+        item.rotor.parent.rotation.y = heading ?? 0;
         item.rotor.rotation.x += item.speed * omega * dt;
       }
     },

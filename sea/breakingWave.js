@@ -1,3 +1,4 @@
+import { zhunanBeachZ } from './zhunan.js';
 import * as THREE from './three.module.min.js';
 import { SKY_COMMON_GLSL } from './sky.js';
 import { createWaveSample, mulberry32 } from './waves.js';
@@ -394,6 +395,10 @@ export function createBreakingWaveModule(scene, atmos, quality = 'high') {
             eta = waves.height(wx, wz, t);
           }
 
+          // Near the beach the plunging mesh owns both foam and spray.
+          const shoreDistance = wz - zhunanBeachZ(wx-groundShift) - (waves.local?.shift ?? 0);
+          const offshore = Math.max(smoothstep(46,75,shoreDistance),smoothstep(115,180,Math.abs(wx-groundShift-2720)));
+          if (!offshore) { alphas[pi]=0; continue; }
           const info = waves.breakingInfo(wx, wz, t);
           // Tight, crisp actively-breaking curling pocket (0.06 < stage < 0.62)!
           // Everything ahead (stage <= 0.06) is pure green wall; everything behind (stage >= 0.62) is surface whitewater!
@@ -407,7 +412,7 @@ export function createBreakingWaveModule(scene, atmos, quality = 'high') {
           const stageOut = 1.0 - smoothstep(0.42, 0.62, stage);
           const shoreOut = 1.0 - smoothstep(0.84, 0.96, info.u);
           const edgeFade = 1.0 - smoothstep(halfSpan * 0.82, halfSpan, Math.abs(relX));
-          const vis = stageIn * stageOut * shoreOut * edgeFade * crestStr;
+          const vis = offshore * stageIn * stageOut * shoreOut * edgeFade * crestStr;
           if (vis <= 0.01) {
             alphas[pi] = 0;
             continue;
