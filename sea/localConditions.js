@@ -1,3 +1,5 @@
+import {fit as wuwei} from './wuweiFit.js';
+import {fit as zhongjiao} from './zhongjiaoFit.js';
 import { fit } from './zhunanFit.js';
 const unit = x => Math.max(0,Math.min(1,x));
 
@@ -22,7 +24,7 @@ function beachShift(level) {
   return 60-60*(lo+hi);
 }
 
-export function localConditions(slot,windDirDeg,date,events,sst) {
+export function localConditions(slot,windDirDeg,date,events,sst,site) {
   const {hour,wspd_kt:wind,wave_m:H,wave_per_s:T}=slot;
   const {level,state}=levelAt(events,hour);
   const off=wind*Math.sin(windDirDeg*Math.PI/180);
@@ -30,22 +32,28 @@ export function localConditions(slot,windDirDeg,date,events,sst) {
   // Forecast air temperature is not a measured land/sea temperature contrast.
   const dawn=unit(Math.min(hour-4,10-hour,(18-wind)/9,(off+4)/4));
   const input={H,T,wind,off,level,dawn};
+  const model=site?.id==='wuwei'?wuwei:site?.id==='zhongjiao'?zhongjiao:fit;
   function score(name) {
-    const {offset,weights,range:[lo,hi]}=fit[name];
+    const {offset,weights,range:[lo,hi]}=model[name];
     const value=Object.entries(weights).reduce((v,[k,w])=>v+w*input[k],offset);
     return unit(((name==='reach'?value:Math.expm1(value))-lo)/(hi-lo));
   }
-  const foam=score('foam'), reach=score('reach');
+  // Haze and panning limit the Wuwei signal. Use a small visual adjustment
+  // and a fixed training median for its span. Never infer depths from pixels.
+  const ww=model===wuwei;
+  const foam=ww ? .75*unit(.12+H*.24+wind/85)+.25*score('foam') : score('foam');
+  const span=ww ? .55814 : site ? score('span') : .5;
+  const reach=site ? unit(Math.sqrt(H)*T/16) : score('reach');
   const gust=Math.max(0,(slot.gust_kt??wind)-wind);
   const exposure=unit((wind-0.55*off+0.28*gust-2)/30);
   // A small, separate sensitivity term. The archive lacks paired land
   // temperatures, so only reinforce already-offshore, light morning winds.
   const cooler=Number.isFinite(sst)&&Number.isFinite(slot.tmp_c) ? unit((sst-slot.tmp_c)/5) : 0;
   const breeze=dawn*unit(off/2)*cooler*unit((12-wind)/6);
-  const rough=unit(0.52*score('rough')+0.48*exposure)*(1-0.12*breeze);
+  const rough=(ww ? exposure : unit(0.52*score('rough')+0.48*exposure))*(1-0.12*breeze);
   // Reproducible phase per forecast slot. Phase does not change forecast Hs or T.
   let seed=17;
   for(const ch of date+'T'+hour) seed=(Math.imul(seed,31)+ch.charCodeAt(0))>>>0;
   return {seed,phase:((Math.imul(seed,2654435761)>>>0)/4294967296)*6.283185,
-    off,dawn,breeze,rough,foam,reach,level,state,shift:beachShift(level)};
+    off,dawn,breeze,rough,foam,span,reach,level,state,shift:site ? -level/site.slope : beachShift(level)};
 }

@@ -5,7 +5,7 @@ const tau = 2 * Math.PI;
 export const beachSlope = 0.085; // planar approximation to the game's sandy foreshore
 const gamma = 0.78; // representative depth-limited breaker index
 
-export function shoreProfile(height, period, travelDeg) {
+export function shoreProfile(height, period, travelDeg, slope=beachSlope) {
   if (![height, period, travelDeg].every(Number.isFinite) || height < 0 || period <= 0)
     throw new RangeError('Invalid wave parameters');
   const omega = tau / period;
@@ -44,9 +44,9 @@ export function shoreProfile(height, period, travelDeg) {
     else hi = depth;
   }
   const breaking = atDepth(hi);
-  const distance = hi / beachSlope;
-  const approach = atDepth(hi + 20*beachSlope);
-  const similarity = beachSlope / Math.sqrt(steepness);
+  const distance = hi / slope;
+  const approach = atDepth(hi + 20*slope);
+  const similarity = slope / Math.sqrt(steepness);
   return {L0, steepness, breaking, distance, approach, similarity,
-    delay: along / c0, acceleration: g*beachSlope/2};
+    delay: along / c0, acceleration: g*slope/2};
 }

@@ -1,4 +1,4 @@
-import { localConditions } from './localConditions.js';
+import { localConditions } from './localConditions.js?v=scatter6';
 export const GRAVITY = 9.81;
 export const KNOTS_PER_MPS = 1.943844;
 export const DEFAULT_WAVES = {
@@ -36,27 +36,31 @@ const south = [24.6942809, 120.8519108];
 const east = (south[1] - north[1]) * Math.cos(24.6953 * Math.PI / 180);
 export const alongshore = 180 + Math.atan2(-east, north[0] - south[0]) * 180 / Math.PI;
 
-export function fromBearingToGame(from) {
+export function fromBearingToGame(from,site) {
   // Meteorological source -> travel bearing -> signed angle relative to +X.
-  return ((from + 180 - alongshore + 540) % 360) - 180;
+  return ((from + 180 - (site ? site.bearing-90 : alongshore) + 540) % 360) - 180;
 }
 
 // Adapted from foilgame-zhunan-windguru's zhunanSurfWave and holidayForecast.
 // Preserve combined variance when splitting significant height into swell and chop.
-export function conditions(slot, date='', events=[], sst=null) {
+export function conditions(slot, date='', events=[], sst=null, site=null) {
   const { wave_m: hs, wave_per_s: tp, wave_dir_deg, dir_deg, wspd_kt: knots, gust_kt } = slot;
 
-  const windDirDeg = fromBearingToGame(dir_deg);
-  const local=localConditions(slot,windDirDeg,date,events,sst);
-  const chop=Math.min(hs*0.52,Math.max(0,knots-2)*(0.012+0.025*local.rough));
+  const windDirDeg = fromBearingToGame(dir_deg,site);
+  const local=localConditions(slot,windDirDeg,date,events,sst,site);
+  // Estimate the local short-period band. Partition Hs² rather than adding
+  // another sea to a forecast that already includes wind waves.
+  const period=Math.min(.75*tp,1.55+.06*knots,3.7);
+  const estimated=Math.min(hs*.55,.16*period**2,Math.max(0,knots-2)*(.017+.024*local.rough));
+  const chop=period>=1.5 && estimated>.02 ? estimated : 0;
   return {
     local, wind: knots / KNOTS_PER_MPS, windDirDeg, gustPeak: (gust_kt ?? knots) / KNOTS_PER_MPS,
     waves: {
-      ...DEFAULT_WAVES, coastZ: -590, shoreFadeStart: -250, shoreFadeWidth: 440, shoreScale: 0.24,
+      ...DEFAULT_WAVES, coastZ: site ? -600 : -590, shoreFadeStart: -250, shoreFadeWidth: 440, shoreScale: 0.24,
       seed:local.seed, gamma:5.5-2.3*local.rough, spreadDeg:17+32*local.rough,
       sharpen:1.38, skew:1.25, setWaves:2.2+0.18*tp, setMod:0.41-0.20*local.rough,
-      hs: Math.sqrt(hs * hs - chop * chop), tp, dirDeg: fromBearingToGame(wave_dir_deg),
-      hs2: chop, tp2: 1.6 + 0.05 * knots, dir2Deg: windDirDeg, spread2Deg: 32, gamma2: 2.1,
+      hs: Math.sqrt(hs * hs - chop * chop), tp, dirDeg: fromBearingToGame(wave_dir_deg,site),
+      hs2: chop, tp2: period, dir2Deg: windDirDeg, spread2Deg: 32, gamma2: 2.1,
     }
   };
 }

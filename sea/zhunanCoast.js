@@ -1,7 +1,9 @@
-import { LONGFENG, zhunanBeachZ } from './zhunan.js';
+import {buildForest} from './holidayForest.js?v=scatter6';
+import {blocks} from './scattering.js?v=scatter6';
+import { jetties, zhunanBeachZ } from './zhunan.js?v=scatter6';
 import * as THREE from './three.module.min.js';
 import { SKY_COMMON_GLSL } from './sky.js';
-import { mulberry32 } from './waves.js';
+import { mulberry32 } from './waves.js?v=scatter6';
 
 /**
  * Authentic Taiwan West Coast (苗栗竹南：崎頂 ➔ 龍鳳漁港 ➔ 假日之森 ➔ 親子之森 ➔ 長青之森)
@@ -39,39 +41,37 @@ function evalZhunanHeight(x, zInland) {
     const qidingBluff = 28 * Math.exp(-(((x - 50) / 380) ** 2)) * Math.min(1, pastBeach / 180);
     baseH = dune + hills + qidingBluff;
   }
-  // Holiday Forest elevated coastal bluff terrace (x ~ 2665..2860): both entrance sand slope & white hall rise to ~12.5m!
-  const hfXMask = Math.exp(-Math.pow((x - 2762) / 96, 4));
-  const hfZClimb = Math.max(0, Math.min(1, (inland - 68) / 56));
-  const hfZSmooth = hfZClimb * hfZClimb * (3 - 2 * hfZClimb);
-  const holidayBluff = 7.4 * hfXMask * hfZSmooth;
-  return baseH + holidayBluff;
+  // Keep the tidal profile intact below the planted dune.
+  const bank=THREE.MathUtils.smoothstep(inland,56,76);
+  const terrace=1-THREE.MathUtils.smoothstep(Math.abs(x-2776),20,43);
+  const hollow=Math.exp(-((x-2737)**2)/56);
+  return baseH+bank*(1.25+1.5*terrace-1.1*hollow);
 }
 
 export function evalZhunanWorldHeight(x, zWorld) {
-  return evalZhunanHeight(x, Math.max(0, -460 - zWorld));
+  return evalZhunanHeight(x, -460 - zWorld);
 }
 
 function buildZhunanTerrainGeo() {
-  const segX = 320;
-  const segZ = 110;
+  const segX = 480;
+  const segZ = 165;
   const positions = [];
   const colors = [];
   const indices = [];
 
   for (let iz = 0; iz <= segZ; iz++) {
-    const v = iz / segZ;
-    const zInland = Math.pow(v, 1.45) * DEPTH_Z;
+    // Extend offshore beyond the north bank. Keep dense rows on the beach.
+    const zInland = iz<118 ? -197+iz*4 : 275+(DEPTH_Z-275)*((iz-118)/(segZ-118))**1.42;
     const zWorld = -460 - zInland;
 
     for (let ix = 0; ix <= segX; ix++) {
-      const u = ix / segX;
-      const x = START_X + u * ROUTE_LEN;
+      const x = ix<100 ? START_X+ix*2220/100 : ix<=395 ? 1220+(ix-100)*6 : 2990+(ix-395)*3410/85;
       const h = evalZhunanHeight(x, zInland);
       positions.push(x, h, zWorld);
 
       // Authentic Zhunan West Coast colors: warm grey-gold sandy beach -> dark green casuarina belt -> rural Miaoli hills
       let r, g, b;
-      const isHfSandEntry = x >= 2680 && x <= 2748 && zInland < 268;
+      const isHfSandEntry = x >= 2730 && x <= 2743 && zInland < 223;
       if (h < 3.6 || isHfSandEntry) {
         // Wide fine sandy beach (wet near water, lighter dry sand higher up, including elevated Holiday Forest sand entrance!)
         const dry = Math.max(0, Math.min(1, h / 3.6));
@@ -80,9 +80,9 @@ function buildZhunanTerrainGeo() {
         b = 0.34 + 0.12 * dry;
       } else if (zInland < 520) {
         // Dense Casuarina windbreak forest floor (木麻黃防風林)
-        r = 0.14;
-        g = 0.25;
-        b = 0.13;
+        r = 0.032;
+        g = 0.062;
+        b = 0.029;
       } else {
         // Miaoli coastal plain & low green hills
         const t = Math.min(1, h / 140);
@@ -318,7 +318,27 @@ function createHarborLighthouse(stripeMat, whiteMat, lampMat, darkMat) {
  */
 function createLongfengHarbor() {
   const harbor = new THREE.Group();
-  harbor.position.set(LONGFENG.x, 0, LONGFENG.z);
+  // Anchor the two prefab arms separately so the angular opening and
+  // scattering faces use identical endpoints. The later quay stays rigid.
+  const port=new THREE.Group();
+  port.position.set(2720,0,-600);
+  const arm=jetties.map(([x,z,X,Z],i)=>{
+    const frame=new THREE.Group(), parts=new THREE.Group();
+    frame.position.set(x,0,z);
+    frame.rotation.y=Math.atan2(X-x,Z-z);
+    frame.scale.z=Math.hypot(X-x,Z-z)/(i?255:405);
+    parts.position.set(i?-122:122,0,150);
+    frame.add(parts);
+    port.add(frame);
+    return {frame,parts};
+  });
+  const quay=new THREE.Group();
+  quay.position.set(-774,0,-27);
+  quay.rotation.y=.21;
+  quay.scale.x=.89;
+  harbor.position.set(122,0,150);
+  quay.add(harbor);
+  port.add(quay);
 
   const concreteMat = new THREE.MeshStandardMaterial({ color: 0xb0b8bd, roughness: 0.82 });
   const wetConcMat = new THREE.MeshStandardMaterial({ color: 0x626b70, roughness: 0.92 });
@@ -369,7 +389,7 @@ function createLongfengHarbor() {
   // North Inner Finger Pier (北內突堤) jutting southward into the harbor basin
   const northInnerPier = new THREE.Mesh(new THREE.BoxGeometry(72, 8.0, 14), concreteMat);
   northInnerPier.position.set(-76, 1.9, -58);
-  harbor.add(northSkirt, northJetty, northRoad, northParapet, northMidPlatform, northInnerPier);
+  arm[0].parts.add(northSkirt, northJetty, northRoad, northParapet, northMidPlatform, northInnerPier);
 
   // South Breakwater (南側海堤, +X = South): SHORTER straight arm ending 150m closer to shore (z = -150..+105, 255m!)
   const southLen = 255;
@@ -385,7 +405,7 @@ function createLongfengHarbor() {
   // South Inner Baffle Pier (南內突堤) sheltering the inner mooring basin!
   const southInnerPier = new THREE.Mesh(new THREE.BoxGeometry(62, 8.0, 14), concreteMat);
   southInnerPier.position.set(81, 1.9, -18);
-  harbor.add(southSkirt, southJetty, southRoad, southParapet, southInnerPier);
+  arm[1].parts.add(southSkirt, southJetty, southRoad, southParapet, southInnerPier);
 
   // Dense 3D Tetrapod Wave Armor (消波塊) lining the long North Breakwater outer flank & shorter South Breakwater!
   const tetraGeo = createTetrapodGeometry(2.4, 0.95, 0.56);
@@ -414,19 +434,22 @@ function createLongfengHarbor() {
       dummy.rotation.set(rand() * Math.PI * 2, rand() * Math.PI * 2, rand() * Math.PI * 2);
       dummy.scale.setScalar(0.88 + rand() * 0.4);
       dummy.updateMatrix();
-      tetras.setMatrixAt(ti++, dummy.matrix);
+      const {frame,parts}=arm[bx<0?0:1];
+      frame.updateMatrix();parts.updateMatrix();
+      tetras.setMatrixAt(ti++,dummy.matrix.premultiply(parts.matrix).premultiply(frame.matrix));
     }
   }
   tetras.count = ti;
   tetras.instanceMatrix.needsUpdate = true;
-  harbor.add(tetras);
+  port.add(tetras);
 
   // Striped Red-and-White (far outer North tip) & Green-and-White (shorter South tip) Harbor Lighthouses!
   const redLighthouse = createHarborLighthouse(redMat, whiteMat, lampGlowMat, darkSteelMat);
   redLighthouse.position.set(-122, 6.4, 248);
   const greenLighthouse = createHarborLighthouse(greenMat, whiteMat, lampGlowMat, darkSteelMat);
   greenLighthouse.position.set(122, 6.4, 98);
-  harbor.add(redLighthouse, greenLighthouse);
+  arm[0].parts.add(redLighthouse);
+  arm[1].parts.add(greenLighthouse);
 
   // Breakwater promenade streetlamps & mooring bollards matched to each jetty's true length
   for (let lz = -90; lz <= 235; lz += 38) {
@@ -436,7 +459,7 @@ function createLongfengHarbor() {
     bulbN.position.set(-115, 13.4, lz);
     const bolN = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 0.9, 8), darkSteelMat);
     bolN.position.set(-113, 6.9, lz + 12);
-    harbor.add(poleN, bulbN, bolN);
+    arm[0].parts.add(poleN, bulbN, bolN);
   }
   for (let lz = -90; lz <= 88; lz += 36) {
     const poleS = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 6.8, 6), darkSteelMat);
@@ -445,7 +468,7 @@ function createLongfengHarbor() {
     bulbS.position.set(115, 13.4, lz);
     const bolS = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 0.9, 8), darkSteelMat);
     bolS.position.set(113, 6.9, lz + 12);
-    harbor.add(poleS, bulbS, bolS);
+    arm[1].parts.add(poleS, bulbS, bolS);
   }
 
   // =========================================================================
@@ -592,6 +615,9 @@ function createLongfengHarbor() {
     globe.position.set(lp.x, lp.y + 4.9, lp.z + 3.9);
     bridgeGroup.add(pole, globe);
   }
+  // Fit the pedestrian span to the narrower gap between the two arms.
+  bridgeGroup.scale.x=.79;
+  bridgeGroup.position.set(7,0,-19);
   harbor.add(bridgeGroup);
 
   // =========================================================================
@@ -777,7 +803,7 @@ function createLongfengHarbor() {
   }
   harbor.add(deckGroup);
 
-  return harbor;
+  return port;
 }
 
 /**
@@ -824,261 +850,12 @@ function createFlatTopArmorBlockGeometry() {
   return merged;
 }
 
-function createWhiteHallFacadeTex() {
-  const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = 256;
-  const ctx = c.getContext('2d');
-  // Clean off-white / coastal sunlit concrete plaster
-  ctx.fillStyle = '#f2f0ea';
-  ctx.fillRect(0, 0, 512, 256);
-  // Subtle architectural expansion joint grid
-  ctx.strokeStyle = 'rgba(120, 125, 130, 0.16)';
-  ctx.lineWidth = 2;
-  for (let x = 0; x < 512; x += 64) {
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, 256);
-    ctx.stroke();
-  }
-  // Upper parapet & crisp horizontal shadow cornice
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, 512, 24);
-  ctx.fillStyle = 'rgba(55, 65, 81, 0.2)';
-  ctx.fillRect(0, 24, 512, 6);
-  // 2 stories of horizontal shaded coastal glass ribbon windows & recessed veranda bays
-  const bandYs = [44, 148];
-  for (const by of bandYs) {
-    ctx.fillStyle = '#d6d3cb';
-    ctx.fillRect(16, by - 4, 480, 68);
-    for (let col = 0; col < 8; col++) {
-      const wx = 22 + col * 59;
-      ctx.fillStyle = '#243b4e';
-      ctx.fillRect(wx, by + 2, 48, 56);
-      ctx.fillStyle = 'rgba(186, 230, 253, 0.24)';
-      ctx.fillRect(wx + 2, by + 4, 20, 48);
-      // White vertical sun louver / window mullion
-      ctx.fillStyle = '#ebe8e0';
-      ctx.fillRect(wx + 23, by + 2, 3, 56);
-    }
-    // Horizontal concrete sun-shade ledge
-    ctx.fillStyle = '#f8f7f3';
-    ctx.fillRect(0, by + 64, 512, 10);
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.ClampToEdgeWrapping;
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-/**
- * Photo-Accurate Holiday Forest Beach (竹南假日之森沙灘 — 依衛星圖＋兩張現場實拍完全還原!):
- *  Facing shore from the ocean (looking -Z):
- *   - RIGHT (+X, x = 2750..2842): Elevated coastal green-vine bluff (馬鞍藤綠坡) -> Weathered concrete retaining wall
- *     at y ≈ +12.5m -> Iconic White Terrace Complex & Cream-White Lookout Cabin with glass windows & timber side balcony!
- *     Fronted right on the beach by a 2-TIER STACKED WALL of 4-post flat-topped H-frame armor blocks!
- *   - LEFT (-X, x = 2680..2748, immediately left of white building from offshore):
- *     Open TREELESS elevated sandy beach entrance ramp climbing smoothly from the beach up to the EXACT SAME ~12.5m height
- *     as the white building! Fronted across the foot of the entrance by the thick row of flat-topped armor blocks!
- */
 function createHolidayForestBeach() {
-  const g = new THREE.Group();
-  const centerX = 2750;
-  const rand = mulberry32(88652);
-
-  const whiteWallMat = new THREE.MeshStandardMaterial({ color: 0xf4f1e8, roughness: 0.48 });
-  const weatheredWallMat = new THREE.MeshStandardMaterial({ color: 0xb9bec2, roughness: 0.86 });
-  const retainWallMat = new THREE.MeshStandardMaterial({ color: 0x9fa5a8, roughness: 0.9 });
-  const whiteFacadeTex = createWhiteHallFacadeTex();
-  whiteFacadeTex.repeat.set(1.6, 1);
-  const whiteFacadeMat = new THREE.MeshStandardMaterial({ map: whiteFacadeTex, roughness: 0.44 });
-  const roofDeckMat = new THREE.MeshStandardMaterial({ color: 0x6f757a, roughness: 0.85 });
-  const roofUnitMat = new THREE.MeshStandardMaterial({ color: 0xd8dce0, roughness: 0.65 });
-  const timberMat = new THREE.MeshStandardMaterial({ color: 0xa47449, roughness: 0.78 });
+  const g=new THREE.Group(),rand=mulberry32(88652);
+  buildForest(g,evalZhunanWorldHeight,rand);
   const blockMat = new THREE.MeshStandardMaterial({ color: 0x868b88, roughness: 0.9 });
   const wetBlockMat = new THREE.MeshStandardMaterial({ color: 0x6b716e, roughness: 0.94 });
-  const vineSlopeMat = new THREE.MeshStandardMaterial({ color: 0x457d36, roughness: 0.9 });
-  const entrySandMat = new THREE.MeshStandardMaterial({ color: 0x9e9580, roughness: 0.94 });
-  const bushMat1 = new THREE.MeshStandardMaterial({ color: 0x265432, roughness: 0.88 });
-  const bushMat2 = new THREE.MeshStandardMaterial({ color: 0x1e472b, roughness: 0.9 });
   const driftWoodMat = new THREE.MeshStandardMaterial({ color: 0x7a6a58, roughness: 0.92 });
-  const darkGlassMat = new THREE.MeshStandardMaterial({ color: 0x1e3448, roughness: 0.16, metalness: 0.52 });
-  const steelMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.45, metalness: 0.5 });
-
-  // =========================================================================
-  // 1. ELEVATED SANDY ENTRANCE RAMP (LEFT, TREELESS) + GREEN VINE SLOPE (RIGHT)
-  // =========================================================================
-  // Smooth high-res sandy ramp on the LEFT of the white building (x = 2684..2748), climbing from beach (+2.8m) up to +12.6m!
-  const buildSlopedStrip = (x0, x1, zFront, zBack, yFront, yBack, mat) => {
-    const segX = 12;
-    const segZ = 10;
-    const pos = [];
-    const idx = [];
-    for (let iz = 0; iz <= segZ; iz++) {
-      const v = iz / segZ;
-      const z = zFront + (zBack - zFront) * v;
-      const s = v * v * (3 - 2 * v);
-      const y = yFront + (yBack - yFront) * s;
-      for (let ix = 0; ix <= segX; ix++) {
-        const u = ix / segX;
-        const x = x0 + (x1 - x0) * u;
-        pos.push(x, y, z);
-      }
-    }
-    const cols = segX + 1;
-    for (let iz = 0; iz < segZ; iz++) {
-      for (let ix = 0; ix < segX; ix++) {
-        const a = iz * cols + ix;
-        const b = a + 1;
-        const c = a + cols;
-        const d = c + 1;
-        idx.push(a, c, b, b, c, d);
-      }
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    geo.setIndex(idx);
-    geo.computeVertexNormals();
-    return new THREE.Mesh(geo, mat);
-  };
-
-  // Left side (from sea): Open, treeless sandy entrance climbing up to the exact same +12.6m crest as the white building!
-  const sandyEntranceRamp = buildSlopedStrip(2684, 2748, -628, -692, 2.5, 12.6, entrySandMat);
-  const sandyTopPlateau = new THREE.Mesh(new THREE.BoxGeometry(64, 1.4, 28), entrySandMat);
-  sandyTopPlateau.position.set(2716, 12.0, -705);
-  g.add(sandyEntranceRamp, sandyTopPlateau);
-
-  // Right side (from sea): Lush bright-green coastal vine slope (馬鞍藤綠坡) climbing behind the 2-tier armor blocks!
-  const greenVineSlope = buildSlopedStrip(2748, 2844, -634, -680, 3.2, 11.4, vineSlopeMat);
-  g.add(greenVineSlope);
-
-  // =========================================================================
-  // 2. ELEVATED CONCRETE RETAINING WALL + ICONIC WHITE BUILDING & LOOKOUT CABIN (Photo 1!)
-  // =========================================================================
-  const hallX = 2794;
-  const hallZ = -696;
-  const terraceY = 12.6; // Exact same elevated height as the top of the sandy entrance ramp!
-
-  const hall = new THREE.Group();
-  hall.position.set(hallX, terraceY, hallZ);
-  hall.rotation.y = -0.10;
-
-  // Weathered white/grey concrete retaining bluff wall & parapet supporting the high terrace (Photo 1!)
-  const retainMain = new THREE.Mesh(new THREE.BoxGeometry(88, 6.2, 42), retainWallMat);
-  retainMain.position.set(0, -1.6, 1.5);
-  const retainParapet = new THREE.Mesh(new THREE.BoxGeometry(90, 2.2, 2.4), weatheredWallMat);
-  retainParapet.position.set(0, 2.1, 21.6);
-  // Concrete buttress slab peeking out halfway down the green vine slope (visible in Photo 1!)
-  const slopeButtress = new THREE.Mesh(new THREE.BoxGeometry(22, 3.6, 5.5), retainWallMat);
-  slopeButtress.position.set(16, -3.8, 25.5);
-  // Thin vertical concrete utility pole on top of the right retaining terrace (visible in Photo 1!)
-  const utilPole = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.28, 7.5, 6), weatheredWallMat);
-  utilPole.position.set(18, 6.2, 19.5);
-  hall.add(retainMain, retainParapet, slopeButtress, utilPole);
-
-  // Main stepped white terrace deck & recessed slate-grey rooftop deck (Photo 1 satellite + side elevation!)
-  const hMats = [whiteWallMat, whiteWallMat, whiteWallMat, whiteWallMat, whiteFacadeMat, whiteFacadeMat];
-  const hBase = new THREE.Mesh(new THREE.BoxGeometry(64, 5.2, 34), hMats);
-  hBase.position.set(2, 2.6, -2);
-  const roofRecess = new THREE.Mesh(new THREE.BoxGeometry(46, 0.6, 22), roofDeckMat);
-  roofRecess.position.set(6, 5.35, -3);
-  const roofWestSlab = new THREE.Mesh(new THREE.BoxGeometry(18, 1.6, 35), whiteWallMat);
-  roofWestSlab.position.set(-22, 5.9, -2);
-  const roofFrontParapet = new THREE.Mesh(new THREE.BoxGeometry(65, 1.5, 2.8), whiteWallMat);
-  roofFrontParapet.position.set(2, 5.9, 14.2);
-  hall.add(hBase, roofRecess, roofWestSlab, roofFrontParapet);
-
-  // Signature Photo 1 Cream-White Elevated Lookout Cabin perched right atop the terrace!
-  // Features overhanging flat white roof, panoramic corner dark-glass windows & warm wooden side balcony railing!
-  const cabin = new THREE.Group();
-  cabin.position.set(-14, 6.4, 7.5);
-  const cabBody = new THREE.Mesh(new THREE.BoxGeometry(16.5, 4.4, 12.5), whiteWallMat);
-  cabBody.position.y = 2.2;
-  // Wide corner panoramic windows facing seaward (+Z) and north (-X)
-  const cabFrontWin = new THREE.Mesh(new THREE.BoxGeometry(12.8, 2.2, 0.5), darkGlassMat);
-  cabFrontWin.position.set(0.8, 2.6, 6.18);
-  const cabSideWin = new THREE.Mesh(new THREE.BoxGeometry(0.5, 2.2, 7.4), darkGlassMat);
-  cabSideWin.position.set(-8.15, 2.6, 1.4);
-  // Crisp thin overhanging flat white roof slab with subtle fascia
-  const cabRoof = new THREE.Mesh(new THREE.BoxGeometry(19.2, 0.65, 15.2), whiteWallMat);
-  cabRoof.position.y = 4.65;
-  // Cantilevered warm wooden balcony deck & vertical timber railing on the sea/north edge (exact Photo 1 detail!)
-  const balcFloor = new THREE.Mesh(new THREE.BoxGeometry(11.5, 0.35, 4.2), timberMat);
-  balcFloor.position.set(-3.2, 0.35, 7.8);
-  const balcFrontRail = new THREE.Mesh(new THREE.BoxGeometry(11.5, 1.35, 0.25), timberMat);
-  balcFrontRail.position.set(-3.2, 1.15, 9.75);
-  const balcSideRail = new THREE.Mesh(new THREE.BoxGeometry(0.25, 1.35, 4.2), timberMat);
-  balcSideRail.position.set(-8.85, 1.15, 7.8);
-  cabin.add(cabBody, cabFrontWin, cabSideWin, cabRoof, balcFloor, balcFrontRail, balcSideRail);
-  hall.add(cabin);
-
-  // Rooftop HVAC units in recessed terrace deck
-  for (let ai = 0; ai < 3; ai++) {
-    const hvac = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.6, 2.6), roofUnitMat);
-    hvac.position.set(4 + ai * 7.5, 6.2, -5);
-    hall.add(hvac);
-  }
-  g.add(hall);
-
-  // =========================================================================
-  // 3. DENSE COASTAL FOREST ON FLANKS & BEHIND BLUFF — ZERO TREES ON ENTRANCE!
-  // =========================================================================
-  const bushGeo = new THREE.DodecahedronGeometry(1.0, 1);
-  const bushCount = 110;
-  const bushes = new THREE.InstancedMesh(bushGeo, bushMat1, bushCount);
-  const bDummy = new THREE.Object3D();
-  let bi = 0;
-  for (let i = 0; i < 190 && bi < bushCount; i++) {
-    const bx = centerX - 165 + rand() * 340;
-    // STRICTLY NO TREES/BUSHES on the open sandy entrance slope (x = 2680..2750, z > -718)!
-    if (bx >= 2678 && bx <= 2750) continue;
-    // Also keep the bright-green vine slope & front of white building clear, lush bushes on right/south flank & rear!
-    const inFrontOfHall = bx > 2748 && bx < 2844;
-    const bz = inFrontOfHall
-      ? -722 - rand() * 34 // Thick canopy directly behind the white building
-      : -658 - rand() * 58; // Lush coastal bushes along far north & far south flanks (right edge of Photo 1!)
-    const by = evalZhunanWorldHeight(bx, bz);
-    const sx = 4.2 + rand() * 5.6;
-    const sy = 3.2 + rand() * 5.0;
-    const sz = 4.2 + rand() * 5.4;
-    bDummy.position.set(bx, by + sy * 0.42, bz);
-    bDummy.rotation.set(rand() * 0.4, rand() * Math.PI * 2, rand() * 0.4);
-    bDummy.scale.set(sx, sy, sz);
-    bDummy.updateMatrix();
-    bushes.setMatrixAt(bi++, bDummy.matrix);
-  }
-  bushes.count = bi;
-  bushes.instanceMatrix.needsUpdate = true;
-  g.add(bushes);
-
-  const pineGeo = new THREE.ConeGeometry(6.4, 21, 6);
-  pineGeo.translate(0, 10.5, 0);
-  const pines = new THREE.InstancedMesh(pineGeo, bushMat2, 70);
-  let pi = 0;
-  for (let i = 0; i < 130 && pi < 70; i++) {
-    const px = centerX - 165 + rand() * 340;
-    // Strictly ZERO pine trees on the sandy entrance (x = 2678..2752) or blocking the white building!
-    if (px >= 2676 && px <= 2752) continue;
-    const pz = -674 - rand() * 75;
-    if (px > 2748 && px < 2844 && pz > -718) continue;
-    const py = evalZhunanWorldHeight(px, pz);
-    const sc = 0.72 + rand() * 0.75;
-    bDummy.position.set(px, py - 1.0, pz);
-    bDummy.rotation.set(0, rand() * Math.PI * 2, 0);
-    bDummy.scale.set(sc, sc * (0.9 + rand() * 0.35), sc);
-    bDummy.updateMatrix();
-    pines.setMatrixAt(pi++, bDummy.matrix);
-  }
-  pines.count = pi;
-  pines.instanceMatrix.needsUpdate = true;
-  g.add(pines);
-
-  // =========================================================================
-  // 4. PHOTO 1 & PHOTO 2 ARMOR BLOCKS (消波塊):
-  //    4A. 2-TIER STACKED H-FRAME WALL IN FRONT OF WHITE BUILDING & GREEN VINE SLOPE (Photo 1!)
-  //    4B. ENTRANCE DOUBLE/TRIPLE-WIDE FLAT-TOPPED ROW AT FOOT OF SANDY RAMP (Photo 2!)
-  // =========================================================================
   const armorGeo = createFlatTopArmorBlockGeometry();
   const dryBlocks = new THREE.InstancedMesh(armorGeo, blockMat, 220);
   const wetBlocks = new THREE.InstancedMesh(armorGeo, wetBlockMat, 120);
@@ -1086,10 +863,10 @@ function createHolidayForestBeach() {
   let di = 0;
   let wi = 0;
 
-  // 4A. 2-Tier Stacked Armor Block Wall right in front of the white building & green vine slope (x = 2746..2844, z = -633)!
-  const wallX0 = 2746;
-  const wallX1 = 2844;
-  const wallZ = -633;
+  // Double row at the foot of the seafront office.
+  const wallX0 = 2752;
+  const wallX1 = 2800;
+  const wallZ = -624;
   const wallCount = Math.round((wallX1 - wallX0) / 2.45);
   for (let k = 0; k < wallCount && di < 216; k++) {
     const bx = wallX0 + k * 2.45;
@@ -1110,10 +887,10 @@ function createHolidayForestBeach() {
     dryBlocks.setMatrixAt(di++, aDummy.matrix);
   }
 
-  // 4B. Iconic Entrance Armor Block Row across the foot of the sandy entrance ramp (Photo 2: x = 2682..2744, z = -618..-626!)
+  // Leave the path to the beach open between the two rows.
   // Leaves a clear walking passage at the left/north end (x < 2682) just like Photo 2!
   const entX0 = 2686;
-  const entX1 = 2744;
+  const entX1 = 2732;
   const entCount = Math.round((entX1 - entX0) / 2.4);
   for (let k = 0; k < entCount && di < 218; k++) {
     const bx = entX0 + k * 2.4;
@@ -1135,11 +912,8 @@ function createHolidayForestBeach() {
   g.add(dryBlocks);
 
   // 4C. Lower Seaward Foreshore Armor Block Segments at the waterline (Photo 1 satellite!)
-  const foreshoreSegs = [
-    { x0: 2620, z0: -606, x1: 2678, z1: -610 },
-    { x0: 2744, z0: -612, x1: 2826, z1: -615 },
-  ];
-  for (const seg of foreshoreSegs) {
+  for (const [x0,z0,x1,z1] of blocks) {
+    const seg={x0:x0+2720,z0:z0-600,x1:x1+2720,z1:z1-600};
     const len = Math.hypot(seg.x1 - seg.x0, seg.z1 - seg.z0);
     const steps = Math.max(8, Math.round(len / 2.8));
     for (let k = 0; k < steps && wi < 120; k++) {
@@ -1200,7 +974,7 @@ function createHolidayForestBeach() {
   const skinMat = new THREE.MeshStandardMaterial({ color: 0xe6b89c, roughness: 0.7 });
   const shirtColors = [0xf8fafc, 0x38bdf8, 0x1e293b, 0xf97316];
   for (let si = 0; si < 4; si++) {
-    const sx = 2694 + si * 12;
+    const sx = 2694 + si * 10;
     const sz = -623 - si * 1.1;
     const sy = evalZhunanWorldHeight(sx, sz) + 1.92;
     const person = new THREE.Group();
@@ -1849,8 +1623,8 @@ export function createZhunanCoastModule(scene, atmos, quality = 'high') {
 
   // Dense Casuarina windbreak forest (木麻黃防風林: 假日之森 -> 親子之森 -> 長青之森)
   const treeCount = quality === 'low' ? 350 : quality === 'mid' ? 750 : 1200;
-  const treeGeo = new THREE.ConeGeometry(6.8, 20, 5);
-  treeGeo.translate(0, 10, 0);
+  const treeGeo = new THREE.IcosahedronGeometry(8,0);
+  treeGeo.translate(0, 7, 0);
   const treeMat = new THREE.MeshLambertMaterial({ color: 0x1e4c2b });
   const trees = new THREE.InstancedMesh(treeGeo, treeMat, treeCount);
   const rand = mulberry32(88637);
@@ -1861,12 +1635,8 @@ export function createZhunanCoastModule(scene, atmos, quality = 'high') {
   while (placed < treeCount && attempts < treeCount * 6) {
     attempts++;
     const x = START_X + rand() * ROUTE_LEN;
-    // Skip right inside Longfeng Harbor basin
-    if (Math.abs(x - 1800) < 190) continue;
     const zInland = 185 + Math.pow(rand(), 1.1) * 520;
-    // Keep the open treeless Holiday Forest sandy entrance (x = 2678..2752), white hall & Longfeng south camper bluff open!
-    if (x >= 2676 && x <= 2844 && zInland < 275) continue;
-    if (x >= 2030 && x <= 2205 && zInland < 215) continue;
+    if (x>1880 && x<3260 && zInland<430) continue;
     const h = evalZhunanHeight(x, zInland);
     if (h < 3.8) continue;
     dummy.position.set(x, h - 1.5, -460 - zInland);
@@ -1909,15 +1679,16 @@ export function createZhunanCoastModule(scene, atmos, quality = 'high') {
 
   // Hero Photo-Accurate Green-Gradient Wind Turbine + Sheet-Pile Bluff + Camper Van Spot (right/south of Longfeng Harbor!)
   const lfSouthSpot = createLongfengSouthTurbineSpot();
+  lfSouthSpot.group.position.set(241,0,37);
   root.add(lfSouthSpot.group);
   rotors.push({ rotor: lfSouthSpot.rotor, speed: 1.0 });
 
   // 1. Onshore Zhunan Coastal Wind Turbines (一字排開的竹南岸邊大風車)
   for (let i = 0; i < 14; i++) {
     const tx = -400 + i * 440;
-    if (Math.abs(tx - 1800) < 220) continue; // Keep clear of harbor entrance
-    if (Math.abs(tx - 2200) < 160) continue; // Replaced by detailed photo-accurate green-gradient turbine at x = 2165
-    if (Math.abs(tx - 2740) < 160) continue; // Keep Holiday Forest entrance & white hall clear of turbines
+    if (tx>=1460 && tx<=3220) continue; // Keep clear of harbor entrance
+    if (Math.abs(tx - 1359)<180) continue;
+
     const zInland = 230 + (i % 3) * 45;
     const h = evalZhunanHeight(tx, zInland);
     const turb = createWindTurbine(false, 78, 38);
@@ -1927,6 +1698,12 @@ export function createZhunanCoastModule(scene, atmos, quality = 'high') {
     rotors.push({ rotor: turb.rotor, speed: 0.9 + rand() * 0.25 });
   }
 
+  for(const [x,z] of [[1713,-531],[1359,-394]]){
+    const turb=createWindTurbine(false,78,38);
+    turb.group.position.set(x,evalZhunanWorldHeight(x,z)-.5,z);
+    root.add(turb.group);
+    rotors.push({rotor:turb.rotor,speed:1});
+  }
   // 2. Formosa Offshore Wind Farm (海洋竹南離岸風力發電場 —矗立在台灣海峽外海的黃座白風車!)
   const offshoreCoords = [
     [350, 620], [1050, 680], [1750, 740], [2450, 650], [3150, 710], [3850, 660], [4550, 720], [5250, 680],

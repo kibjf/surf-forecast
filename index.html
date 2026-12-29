@@ -638,6 +638,7 @@ h2.section:before{width:4px;height:22px;box-shadow:none;border-radius:3px}
 }
 #compare{scroll-margin-top:110px;margin:8px 0 34px;font-variant-numeric:tabular-nums}
 .sea-preview{margin:0 0 18px}
+.sea-views.sea-spots button{white-space:nowrap;flex-basis:auto}
 .sea-stage{position:relative;border-radius:16px;overflow:hidden;background:#144f54;color:white}
 .sea-stage canvas{display:block;width:100%;height:clamp(300px,35vw,430px);touch-action:pan-y;cursor:grab}
 .sea-stage canvas:active{cursor:grabbing}
@@ -654,7 +655,7 @@ h2.section:before{width:4px;height:22px;box-shadow:none;border-radius:3px}
 .sea-views span{margin-left:6px}
 .sea-views button[aria-pressed=true],.sea-tools button[aria-pressed=true]{background:#095854;color:white}
 .sea-tools [data-wind]::before{content:'〰 ';font-weight:900}
-@media(max-width:660px){.sea-views button{flex:1;padding-inline:2px;font-size:13px}.sea-views span{width:100%;margin:3px 0 0}}
+@media(max-width:660px){.sea-views button{flex:1 0 24%;padding-inline:2px;font-size:13px}.sea-views span{width:100%;margin:3px 0 0}}
 .sea-local{margin:12px 0 0;color:#064e4b;font-size:14px;line-height:1.8;font-weight:650}
 .sea-estimate{color:#075952;font-size:14px;font-weight:600;margin-top:10px;line-height:1.7}
 .sea-preview figcaption{font-size:12px;color:#526d70;margin-top:6px}
@@ -1932,24 +1933,32 @@ window.__initTabs = function () {
       <div class="compare-days" role="group" aria-label="比較日期">${dates.map(d=>`<button data-day="${esc(d)}">${pretty(d)} <small>${esc(d.slice(5).replace('-','/'))}</small></button>`).join('')}</div>
       <div class="compare-hours" role="group" aria-label="比較時間"></div>
       <figure class="sea-preview" hidden>
+        <div class="sea-views sea-spots" role="group" aria-label="3D 浪點" style="margin:0 0 10px">
+          <button data-spot3d="zhunan">竹南假日之森</button>
+          <button data-spot3d="wuwei">無尾港</button>
+          <button data-spot3d="zhongjiao">中角灣</button>
+        </div>
         <div class="sea-stage">
           <canvas tabindex="0" aria-label="竹南假日之森 3D 浪況，左右拖曳或按方向鍵轉動視角"></canvas>
-          <div class="sea-label">竹南假日之森 <small></small></div>
+          <div class="sea-label"><strong>竹南假日之森</strong> <small></small></div>
           <div class="sea-tools"><button data-wind aria-pressed="true">風線</button><button data-play>Ⅱ 暫停</button></div>
           <div class="sea-readings" aria-live="polite"></div>
           <div class="sea-message">載入 3D 浪況中…</div>
         </div>
         <div class="sea-views" role="group" aria-label="浪況視角">
           <button data-view="coast" aria-pressed="true">看向岸邊</button>
+          <button data-view="landmark" hidden aria-pressed="false">中角突堤</button>
+          <button data-view="base" hidden aria-pressed="false">基地近看</button>
           <button data-view="high" aria-pressed="false">俯瞰浪組</button>
           <button data-view="sea" aria-pressed="false">海面視角</button>
           <button data-view="beach" aria-pressed="false">岸邊看海</button>
+          <button data-scattering aria-pressed="true" title="暫停後可比較同一瞬間的浪面，係數為估計值">堤防反射與繞射</button>
           <span>左右拖曳環視 · 風線亮端指向下風處</span>
         </div>
         <a id="archive-comparison" hidden href="./compare.html" style="margin-top:12px;color:#076d6c;font-weight:700">實拍影片與 3D 預報對照 ↗</a>
         <div class="sea-local" aria-live="polite"></div>
         <div class="sea-estimate"></div>
-        <figcaption>竹南歷史影片校正白沫與浪面。潮位由滿乾潮內插，假設淺灘坡度 8.5%，採固定日光。碎浪位置為模擬值。海岸方位 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap 貢獻者</a></figcaption>
+        <figcaption><span></span>潮位由滿乾潮內插，採固定日光。碎浪位置為模擬值。海岸方位 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap 貢獻者</a></figcaption>
       </figure>
       <div class="tide-legend">細柱為浪高（m） · 箭頭指向風吹去的方向，下方為風速（kt）</div>
       <p class="compare-pick-note"><strong>首選</strong> 比較各浪點 05–15 時的玩浪評分。點時間標籤即可比浪，橘框表示所選時段。</p>
@@ -1957,21 +1966,50 @@ window.__initTabs = function () {
       <p class="compare-help">點細柱或箭頭切換時間 · 點浪點看當天曲線 · 潮勢供對照，未納入玩浪評分</p>`;
     const sort=root.querySelector('select');
     const times=root.querySelector('.compare-hours');
-    const beach=spots.find(sp=>sp.key==='竹南假日之森');
+    const models=[
+      ['zhunan','竹南假日之森','假日之森沙徑、林帶與龍鳳漁港為概略重建。竹南歷史影片校正白沫與浪面。假設淺灘坡度 8.5%。'],
+      ['wuwei','無尾港','無尾港礫灘、港邊聚落與澳仔角舊海防據點。假設淺灘坡度 7.2%。'],
+      ['zhongjiao','中角','採中角預報，含衝浪基地和中角灣突堤。假設淺灘坡度 5.5%。']
+    ].map(([id,key,note])=>({id,sp:spots.find(sp=>sp.key===key),note}));
     const panel=root.querySelector('.sea-preview');
     const message=panel.querySelector('.sea-message');
-    let view, current;
-    if(beach){
+    const buttons=panel.querySelectorAll('[data-spot3d]');
+    let beach,model,view,current;
+    function choose(m){
+      model=m;
+      beach=m.sp;
+      buttons.forEach(b=>b.setAttribute('aria-pressed',b.dataset.spot3d===m.id));
+      const base=panel.querySelector('[data-view="base"]'), landmark=panel.querySelector('[data-view="landmark"]');
+      landmark.hidden=false;
+      base.hidden=false;
+      base.textContent=m.id==='wuwei'?'港邊聚落':m.id==='zhunan'?'浪村俯瞰':'基地近看';
+      landmark.textContent=m.id==='wuwei'?'海防據點':m.id==='zhunan'?'龍鳳漁港':'中角突堤';
+      const name=m.id==='zhongjiao'?'中角灣':beach.key;
+      panel.querySelector('.sea-label strong').textContent=name;
+      panel.querySelector('canvas').setAttribute('aria-label',name+' 3D 浪況，左右拖曳或按方向鍵轉動視角');
+      panel.querySelector('figcaption span').textContent=m.note+(m.id==='zhunan'?'':'岸景為概略重建，白沫參考當地歷史影片校正。');
+      const archive=panel.querySelector('#archive-comparison');
+      archive.hidden=!['localhost','127.0.0.1'].includes(location.hostname);
+      archive.href='./compare.html?spot='+m.id;
+    }
+    const initial=models.find(m=>m.sp && m.id===query.get('spot')) || models.find(m=>m.sp);
+    if(initial){
+      choose(initial);
       panel.hidden=false;
-      if (['localhost','127.0.0.1'].includes(location.hostname)) {
-        const link=panel.querySelector('#archive-comparison');
-        link.hidden=false;
-        link.style.display='inline-block';
-      }
+      buttons.forEach((button,i)=>{
+        button.hidden=!models[i].sp;
+        button.onclick=()=>{
+          choose(models[i]);
+          const url=new URL(location.href);
+          url.searchParams.set('spot',model.id);
+          history.replaceState(history.state,'',url);
+          draw();
+        };
+      });
       const loader=new IntersectionObserver(([entry])=>{
         if(!entry.isIntersecting)return;
         loader.disconnect();
-        import('./sea/view.js?v=yaw2').then(({createView})=>{
+        import('./sea/view.js?v=scatter6').then(({createView})=>{
           view=createView(panel);
           updateSea(current);
         }).catch(error=>{
@@ -1990,9 +2028,9 @@ window.__initTabs = function () {
         `<span>示性浪高<b>${s.wave_m.toFixed(1)} m</b></span><span>週期<b>${s.wave_per_s} s</b></span><span>浪來向<b>${esc(s.wave_dir_zh || s.wave_dir_deg+'°')}</b></span><span>${esc(s.dir_zh || s.dir_deg+'°')}風<b>${s.wspd_kt} kt</b></span>`:'';
       if(!view)return;
       message.hidden=!!valid;
-      if(!valid)message.textContent='竹南假日之森 · 此時段預報資料不足';
+      if(!valid)message.textContent=beach.key+' · 此時段預報資料不足';
       const index=beach.days.findIndex(d=>d.date===date);
-      view(valid?s:null,date,index<0?[]:tideEvents(beach,index),parseFloat(beach.sst));
+      view(valid?s:null,date,index<0?[]:tideEvents(beach,index),parseFloat(beach.sst),model.id);
     }
     function draw(){
       root.querySelectorAll('[data-day]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.day===date));

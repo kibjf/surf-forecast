@@ -1,12 +1,15 @@
+import {barriers} from './scattering.js?v=scatter6';
+import {sites} from './sites.js';
+import {createBayCoast} from './bayCoast.js?v=scatter6';
 import * as THREE from './three.module.min.js';
-import { WaveField } from './waves.js';
-import { createOceanModule } from './ocean.js?v=zhunan2';
+import { WaveField } from './waves.js?v=scatter6';
+import { createOceanModule } from './ocean.js?v=scatter6';
 import { createAtmosphere, createSkyModule } from './sky.js';
-import { createZhunanCoastModule, evalZhunanWorldHeight } from './zhunanCoast.js?v=yaw2';
-import { createBreakingWaveModule } from './breakingWave.js?v=zhunan2';
-import { createWindFlow } from './windFlow.js';
+import { createZhunanCoastModule, evalZhunanWorldHeight } from './zhunanCoast.js?v=scatter6';
+import { createBreakingWaveModule } from './breakingWave.js?v=scatter6';
+import { createWindFlow } from './windFlow.js?v=scatter6';
 import { shoreProfile } from './shoaling.js';
-import { conditions } from './config.js?v=zhunan2';
+import { conditions } from './config.js?v=scatter6';
 
 export function createView(panel, media = null) {
   const canvas = panel.querySelector('canvas');
@@ -23,18 +26,23 @@ export function createView(panel, media = null) {
   const ocean = createOceanModule(scene, atmos, quality);
   ocean.setPalette(0x457f6c, 0x699472, 0x6cb086);
 
-  const coast = createZhunanCoastModule(scene, atmos, quality);
-  coast.setVisible(true);
-  const breakers = createBreakingWaveModule(scene, atmos, quality);
+  const coasts = new Map();
+  let coast, active;
+  const haze=new THREE.FogExp2(0xb7cfd9,.00065);
+  const breakers = createBreakingWaveModule(scene, atmos, quality, ocean.uniforms);
   breakers.setPalette(0x457f6c);
   const wind = createWindFlow(scene, quality);
   const estimate = panel.querySelector('.sea-estimate');
   const play = panel.querySelector('[data-play]');
   const windButton = panel.querySelector('[data-wind]');
+  const scatterButton=panel.querySelector('[data-scattering]');
+  let scatterOn=true;
   const views = panel.querySelectorAll('[data-view]');
   // Stand on the open sand in front of the entrance blocks.
   const beachX = 2720, beachZ = -620;
   const presets = {
+    landmark: {},
+    base: {x:49,yaw:Math.PI+.23,z:-565,height:40,tilt:.47,fov:42},
     camera: {yaw: 0.07, z: -645, height: 15.5, tilt: 0.335, fov: 54},
     beach: {yaw: 0.13, z: beachZ, height: evalZhunanWorldHeight(beachX, beachZ) + 1.65, tilt: 0.08, fov: 24},
     coast: {yaw: Math.PI, z: -380, height: 6, tilt: 0.145},
@@ -53,7 +61,7 @@ export function createView(panel, media = null) {
     const shift = field.groundShiftAt(time);
     const local=weather.local;
     const height = preset===presets.camera ? preset.height-local.level : preset===presets.beach ? Math.max(1.55,preset.height-local.level) : preset === presets.sea ? Math.max(preset.height, field.hsTotal * 1.1) : preset.height;
-    camera.position.set(beachX + shift, height, preset.z);
+    camera.position.set(beachX + (preset.x??0) + shift, height, preset.z);
     const tilt=preset===presets.beach ? Math.min(0.115,0.055+0.38*height/Math.max(8,20+local.shift+(field.shoreProfile.distance||12))) : preset.tilt;
     camera.lookAt(camera.position.x - Math.sin(yaw), camera.position.y - tilt, preset.z + Math.cos(yaw));
     const speed = field.windAt(camera.position.x, preset.z, time, weather.wind);
@@ -115,6 +123,12 @@ export function createView(panel, media = null) {
     windButton.setAttribute('aria-pressed', String(windOn));
     render();
   };
+  if(scatterButton)scatterButton.onclick=()=>{
+    scatterOn=!scatterOn;
+    scatterButton.setAttribute('aria-pressed',String(scatterOn));
+    if(field)field.walls=scatterOn?field.barriers:null;
+    render();
+  };
   for (const button of views) button.onclick = () => {
     preset = presets[button.dataset.view];
     camera.fov = preset.fov ?? 48;
@@ -123,8 +137,8 @@ export function createView(panel, media = null) {
     for (const other of views) other.setAttribute('aria-pressed', String(other === button));
     render();
   };
-  if (!media && new URLSearchParams(location.search).get('view') === 'beach')
-    panel.querySelector('[data-view="beach"]').click();
+  const requestedView=new URLSearchParams(location.search).get('view');
+  if(!media)for(const button of views)if(button.dataset.view===requestedView)button.click();
   let start;
   canvas.onpointerdown = e => {
     canvas.setPointerCapture(e.pointerId);
@@ -146,12 +160,47 @@ export function createView(panel, media = null) {
   };
   resize();
   const summary=panel.querySelector('.sea-local');
-  return (slot,date,events,sst) => {
+  return (slot,date,events,sst,id='zhunan',initialYaw) => {
+    const site=sites[id];
+    if(active!==id){
+      coast?.setVisible(false);
+      if(!coasts.has(id))coasts.set(id,site?createBayCoast(scene,id):createZhunanCoastModule(scene,atmos,quality));
+      coast=coasts.get(id);
+      coast.setVisible(true);
+      scene.fog=site?haze:null;
+      active=id;
+      const bay=id==='zhongjiao';
+      Object.assign(presets.landmark,bay ?
+        {x:-360,yaw:Math.PI-.71,z:-372,height:78,tilt:.68,fov:46} :
+        site ? {x:-350,yaw:Math.PI+.69,z:-457,height:24,tilt:.23,fov:39} :
+        {x:-286,yaw:Math.PI-.83,z:-118,height:216,tilt:.54,fov:46});
+      Object.assign(presets.base,bay ?
+        {x:49,yaw:Math.PI+.23,z:-565,height:40,tilt:.47,fov:42} :
+        site?{x:-69,yaw:Math.PI+.28,z:-513,height:148,tilt:.82,fov:55}:
+        {x:-21,yaw:Math.PI+.39,z:-508,height:127,tilt:.94,fov:52});
+      if(site)Object.assign(presets.camera,bay?
+        {yaw:.11,z:-625,height:6.3,tilt:.18,fov:42}:
+        {yaw:-.08,z:-641,height:10.6,tilt:.17,fov:43});
+      Object.assign(presets.beach,site ? {yaw:bay ? .52 : -.085,height:20*site.slope+2.35, fov:34}
+        : {yaw:.13,height:evalZhunanWorldHeight(beachX,beachZ)+1.65,fov:24});
+      Object.assign(presets.coast,bay ? {yaw:Math.PI+.54,z:-460,height:11,tilt:.085,fov:36} : site ? {yaw:Math.PI+(bay ? .04 : -.24),z:-467,height:10,tilt:.06,fov:42}
+        : {yaw:Math.PI+.05,z:-467,height:9,tilt:.094,fov:38});
+      Object.assign(presets.high,bay ? {yaw:Math.PI+.47,z:-429,height:112,tilt:.49,fov:49} : site?{yaw:Math.PI-.55,z:-404,height:149,tilt:.66,fov:59}
+        :{yaw:Math.PI-.48,z:-365,height:38,tilt:.85,fov:48});
+      yaw=preset.yaw;
+      camera.fov=preset.fov??48;
+      camera.updateProjectionMatrix();
+      ocean.setPalette(...(bay?[0x155867,0x669c90]:site?[0x1f5265,0x688e8a]:[0x457f6c,0x699472]));
+    }
+    if(media && site){
+      presets.camera.yaw=initialYaw??(id==='wuwei'?-.08:.11);
+      if(preset===presets.camera)yaw=presets.camera.yaw;
+    }
     summary.textContent='';
     field = null;
     estimate.textContent = '';
     if (slot) {
-      weather = conditions(slot,date,events,sst);
+      weather = conditions(slot,date,events,sst,site);
       const {level,state,off,rough,foam,breeze}=weather.local;
       const tide=state.includes('缺')?state:state+' '+(level>0?'+':'')+level.toFixed(2)+' m';
       const wind=slot.wspd_kt<2?'微風':Math.abs(off)<0.25*slot.wspd_kt?'側岸風':off>0?'偏離岸風':'偏向岸風';
@@ -161,15 +210,19 @@ export function createView(panel, media = null) {
       if(breeze>0.1)
         summary.textContent+='　·　清晨弱風修正（預報氣溫 '+slot.tmp_c+'°C，參考海溫 '+sst+'°C）';
       field = new WaveField(weather.waves);
-      const profile = shoreProfile(slot.wave_m, slot.wave_per_s, weather.waves.dirDeg);
+      const profile = shoreProfile(weather.waves.hs, slot.wave_per_s, weather.waves.dirDeg,site?.slope);
+      field.site=site;
+      field.barriers=barriers(id,level,slot.wave_m);
+      field.walls=scatterOn?field.barriers:null;
       field.local = weather.local;
       field.shoreProfile = profile;
       const b = profile.breaking;
       estimate.textContent = b
         ? `近岸推估　波長 ${profile.L0.toFixed(0)} m（深水）→ ${b.length.toFixed(0)} m（碎浪處） · 碎浪高約 ${b.height.toFixed(1)} m · 水深約 ${b.depth.toFixed(1)} m · 距當時水線約 ${profile.distance.toFixed(0)} m`
         : '此時段主浪未朝岸傳播，無近岸碎浪估值。';
+      if(weather.waves.hs2>0) estimate.textContent+='　·　風浪推估 '+weather.waves.hs2.toFixed(2)+' m／'+weather.waves.tp2.toFixed(1)+' s（已含於總浪高）';
       field.setWindSea(weather);
-      field.setSandbar({x0: 1940, x1: 2950, zPush: 120});
+      if(!site)field.setSandbar({x0: 1940, x1: 2950, zPush: 120});
     }
     sync();
   };

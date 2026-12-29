@@ -1,5 +1,5 @@
 import * as THREE from './three.module.min.js';
-import { mulberry32 } from './waves.js';
+import { mulberry32 } from './waves.js?v=scatter6';
 
 // One instanced draw. The camera only selects which copy of a repeating
 // world-space tile to show. Turning or overtaking the wind never steers it.

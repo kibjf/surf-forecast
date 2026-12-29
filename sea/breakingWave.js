@@ -1,7 +1,8 @@
-import { zhunanBeachZ } from './zhunan.js';
+import { shoreline } from './sites.js';
+import { zhunanBeachZ } from './zhunan.js?v=scatter6';
 import * as THREE from './three.module.min.js';
 import { SKY_COMMON_GLSL } from './sky.js';
-import { createWaveSample, mulberry32 } from './waves.js';
+import { WAVE_SURFACE_GLSL, createWaveSample, mulberry32 } from './waves.js?v=scatter6';
 
 const MAX_CRESTS = 4;
 const CREST_SAMPLES = 36;
@@ -83,7 +84,7 @@ function createFoamPuffTexture(size = 128) {
  * along active shallow-water breaking crests (McCowan H/h >= 0.78) so individual sprites
  * merge into a continuous, churning, billowing 3D wall of breaking surf!
  */
-export function createBreakingWaveModule(scene, atmos, quality = 'high') {
+export function createBreakingWaveModule(scene, atmos, quality = 'high', oceanUniforms) {
   // Focused strictly on the actively breaking pocket (collapsed zone is rendered cheaply on the ocean shader!)
   const puffsPerCrest = quality === 'low' ? 280 : quality === 'mid' ? 560 : 920;
   const crestCount = MAX_CRESTS * puffsPerCrest;
@@ -130,12 +131,15 @@ export function createBreakingWaveModule(scene, atmos, quality = 'high') {
   const mat = new THREE.ShaderMaterial({
     uniforms: {
       ...atmos.uniforms,
+      ...oceanUniforms,
       uMap: { value: puffTex },
       uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
       uBodyColor: { value: new THREE.Color(0x1a6178) },
       uFoamColor: { value: new THREE.Color(0xf6faff) },
     },
     vertexShader: /* glsl */ `
+      ${WAVE_SURFACE_GLSL}
+      uniform vec2 uOrigin;
       attribute float aSize;
       attribute float aAlpha;
       attribute float aRot;
@@ -158,7 +162,17 @@ export function createBreakingWaveModule(scene, atmos, quality = 'high') {
           vDist = 1000.0;
           return;
         }
-        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        vec3 particle=position;
+        if(uWallCount>0){
+          // CPU trajectories follow the incident train. Share the ocean's
+          // spectral correction for the spray and fade foam in the lee.
+          vec2 curl,scattered;
+          float gust,wind;
+          evalOceanSurface(position.xz-uOrigin,0.,curl,gust,wind,scattered);
+          particle.y+=scattered.x-max(0.,particle.y)*scattered.y;
+          vAlpha*=pow(1.-scattered.y,2.);
+        }
+        vec4 mvPos = modelViewMatrix * vec4(particle, 1.0);
         float dist = max(1.0, -mvPos.z);
         vDist = dist;
         gl_PointSize = clamp((aSize * 560.0 * uPixelRatio) / dist, 1.0, 240.0);
@@ -396,8 +410,9 @@ export function createBreakingWaveModule(scene, atmos, quality = 'high') {
           }
 
           // Near the beach the plunging mesh owns both foam and spray.
-          const shoreDistance = wz - zhunanBeachZ(wx-groundShift) - (waves.local?.shift ?? 0);
-          const offshore = Math.max(smoothstep(46,75,shoreDistance),smoothstep(115,180,Math.abs(wx-groundShift-2720)));
+          const shoreDistance = wz - (waves.site ? shoreline(waves.site,wx-groundShift-2720)-600 : zhunanBeachZ(wx-groundShift)) - (waves.local?.shift ?? 0);
+          const start=Math.max(46,1.22*(waves.shoreProfile?.distance??0));
+          const offshore = Math.max(smoothstep(start,start+29,shoreDistance),smoothstep(115,180,Math.abs(wx-groundShift-2720)));
           if (!offshore) { alphas[pi]=0; continue; }
           const info = waves.breakingInfo(wx, wz, t);
           // Tight, crisp actively-breaking curling pocket (0.06 < stage < 0.62)!

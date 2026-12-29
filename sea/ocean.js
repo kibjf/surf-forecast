@@ -1,6 +1,7 @@
+import {capacity} from './scattering.js?v=scatter6';
 import * as THREE from './three.module.min.js';
-import { MAX_WAVE_COMPONENTS, WAVE_SURFACE_GLSL, mulberry32 } from './waves.js';
-import { SURFACE_GLSL, createShoreSpray } from './shoreBreak.js?v=zhunan2';
+import { MAX_WAVE_COMPONENTS, WAVE_SURFACE_GLSL, mulberry32 } from './waves.js?v=scatter6';
+import { SURFACE_GLSL, createShoreSpray } from './shoreBreak.js?v=scatter6';
 import { SKY_COMMON_GLSL } from './sky.js';
 
 /**
@@ -259,8 +260,13 @@ export function createOceanModule(scene, atmos, quality = 'high') {
       uForeWaveA: { value: new THREE.Vector4(0, 26, 66, 108) },
       uForeWaveB: { value: new THREE.Vector4(0, 0, 0, 0) },
       uForeWaveC: { value: new THREE.Vector4(8.2, 8.8, 9.4, 0) },
+      uWalls:{value:Array.from({length:capacity},()=>new THREE.Vector4())},
+      uArmor:{value:Array.from({length:capacity},()=>new THREE.Vector4())},
+      uWallCount:{value:0},
       uLocal: { value: new THREE.Vector4() },
       uReach: { value: 0 },
+      uSpan: { value: .5 },
+      uCoastCurve: { value: new THREE.Vector2() },
       uSurf: { value: new THREE.Vector4() },
       uBreaker: { value: new THREE.Vector4() },
       uApproach: { value: new THREE.Vector4() },
@@ -298,7 +304,9 @@ export function createOceanModule(scene, atmos, quality = 'high') {
       void main() {
         vec2 localXZ = position.xz;
         vec2 curlXZ;
-        vec4 surf = evalOceanSurface(localXZ, aCellSize, curlXZ, vGustSpeed);
+        float windEta;
+        vec2 scattered;
+        vec4 surf = evalOceanSurface(localXZ, aCellSize, curlXZ, vGustSpeed, windEta, scattered);
         float dist = length(localXZ);
         float horizonAtten = 1.0 - smoothstep(1400.0, 3900.0, dist);
         float eta = surf.x * horizonAtten;
@@ -315,9 +323,9 @@ export function createOceanModule(scene, atmos, quality = 'high') {
         float earthX = localXZ.x + uShelterB.x;
         float shoalCurl = evalShoreShoalCurl(worldPos.z, earthX);
         // Avoid applying both the offshore curl and the beach lip to one crest.
-        float nearBeach = 1.0-smoothstep(46.0,75.0,wp.y-beachLine(earthX));
+        float nearBeach = surfBlend(wp.y-beachLine(earthX));
         worldPos.xz = mix(worldPos.xz,wp,nearBeach*(1.0-smoothstep(115.0,180.0,abs(earthX-2720.0))));
-        shoalingWave(worldPos.xyz);
+        shoalingWave(worldPos.xyz,windEta,scattered);
         vWorldPos = worldPos.xyz;
         // Steep hollow face shading boost where the 3D curling lip pitches forward
         vSlope = surf.yz * horizonAtten * (1.0 + 0.55 * shoalCurl * smoothstep(0.05, 0.85, surf.w));
@@ -604,6 +612,7 @@ export function createOceanModule(scene, atmos, quality = 'high') {
   createShoreSpray(scene, mat.uniforms);
 
   return {
+    uniforms:mat.uniforms,
     setPalette(bodyHex, shallowHex, scatterHex) {
       mat.uniforms.uBodyColor.value.setHex(bodyHex);
       mat.uniforms.uShallowColor.value.setHex(shallowHex);
@@ -620,8 +629,16 @@ export function createOceanModule(scene, atmos, quality = 'high') {
       geo.userData.center(oz);
       const {breaking:b, approach, distance, acceleration, delay, similarity} = waves.shoreProfile;
       const {shift,rough,foam,phase,reach}=waves.local;
+      const walls=waves.walls;
+      mat.uniforms.uWallCount.value=walls?.length??0;
+      if(walls)walls.forEach(({line,props},i)=>{
+        mat.uniforms.uWalls.value[i].fromArray(line);
+        mat.uniforms.uArmor.value[i].fromArray(props);
+      });
       mat.uniforms.uLocal.value.set(shift,rough,foam,phase);
       mat.uniforms.uReach.value=reach;
+      mat.uniforms.uSpan.value=waves.local.span ?? .5;
+      mat.uniforms.uCoastCurve.value.set(waves.site?.curvature ?? 0,waves.site?.skew ?? 0);
       mat.uniforms.uSurf.value.set(b?.height ?? 0, waves.params.tp, delay ?? 0, waves.groundShiftAt(t));
       if (b) {
         mat.uniforms.uBreaker.value.set(distance, b.length, b.normalSpeed, similarity);
