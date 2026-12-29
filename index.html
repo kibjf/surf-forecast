@@ -2064,7 +2064,7 @@ window.__initTabs = function () {
       const loader=new IntersectionObserver(([entry])=>{
         if(!entry.isIntersecting)return;
         loader.disconnect();
-        import('./sea/view.js?v=share1').then(({createView})=>{
+        import('./sea/view.js?v=windSmooth1').then(({createView})=>{
           view=createView(panel);
           updateSea(current);
         }).catch(error=>{

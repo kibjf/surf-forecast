@@ -7,7 +7,7 @@ import { createOceanModule } from './ocean.js?v=scatter6';
 import { createAtmosphere, createSkyModule } from './sky.js';
 import { createZhunanCoastModule, evalZhunanWorldHeight } from './zhunanCoast.js?v=scatter6';
 import { createBreakingWaveModule } from './breakingWave.js?v=scatter6';
-import { createWindFlow } from './windFlow.js?v=scatter6';
+import { createWindFlow } from './windFlow.js?v=windSmooth1';
 import { shoreProfile } from './shoaling.js';
 import { conditions } from './config.js?v=scatter6';
 

@@ -4,7 +4,7 @@ import { mulberry32 } from './waves.js?v=scatter6';
 // One instanced draw. The camera only selects which copy of a repeating
 // world-space tile to show. Turning or overtaking the wind never steers it.
 function makeRibbons(count) {
-  const strip = new THREE.PlaneGeometry(1, 2, 12, 1);
+  const strip = new THREE.PlaneGeometry(1, 2, 28, 1);
   const geometry = new THREE.InstancedBufferGeometry();
   geometry.setIndex(strip.index);
   geometry.setAttribute('position', strip.attributes.position);
@@ -41,25 +41,35 @@ function makeRibbons(count) {
         vec4 eye = viewMatrix * vec4(xz.x, y, xz.y, 1.0);
         vec4 clip = projectionMatrix * eye;
         // Extrude perpendicular to the projected wind for a thin, stable stroke.
-        vec4 axis = projectionMatrix * viewMatrix * vec4(direction.x, 0.0, direction.y, 0.0);
+        vec2 dxz = direction + across * (.0765 * cos(phase + along * .85));
+        float dy = .084 * cos(phase + along * .7);
+        vec4 axis = projectionMatrix * viewMatrix * vec4(dxz.x, dy, dxz.y, 0.0);
         vec2 tangent = (axis.xy * clip.w - clip.xy * axis.w) * viewport;
         vec2 normal = vec2(-tangent.y, tangent.x) / max(length(tangent), 0.001);
-        clip.xy += normal * position.y * 3.5 * clip.w / viewport;
+        clip.xy += normal * position.y * 5.0 * clip.w / viewport;
         gl_Position = clip;
         fade *= smoothstep(2.5, 7.5, length(eye.xyz));
         fade *= 0.77 + 0.23 * sin(phase);
-        flow = vec3(position.x + 0.5, position.y, fade);
+        flow = vec3(position.x + 0.5, position.y * (5.0 / 3.5), fade);
       }`,
     fragmentShader: `
       varying vec3 flow;
       void main() {
         // Long faint tail and a short bright leading tip indicate downwind.
         float tip = smoothstep(0.0, 0.88, flow.x) * (1.0 - smoothstep(0.88, 1.0, flow.x));
-        float edge = 1.0 - smoothstep(0.12, 1.0, abs(flow.y));
-        // A fine teal border keeps the wind readable against breaking foam.
-        vec3 color = mix(vec3(0.005, 0.17, 0.21), vec3(0.82, 1.0, 1.0), smoothstep(0.60, 0.94, edge));
-        gl_FragColor = vec4(color, tip * edge * flow.z);
-        #include <colorspace_fragment>
+        // Integrate the pale core and dark rim over a pixel in screen
+        // space. Filter premultiplied colours to avoid a dashed outline.
+        float footprint = clamp(fwidth(flow.y), .36, .9);
+        vec4 sum = vec4(0.);
+        for(int i=-3;i<=3;i++){
+          float d = abs(flow.y + float(i)*footprint/7.);
+          float coverage = 1.-smoothstep(.12,1.,d);
+          float core = 1.-smoothstep(.10,.57,d);
+          vec3 ink = mix(vec3(.026,.323,.366),vec3(.916,1.,1.),core);
+          sum += vec4(ink,1.)*coverage;
+        }
+        // The screen palette above is already sRGB, like the canvas.
+        gl_FragColor=vec4(sum.rgb/max(.0001,sum.a),min(1.,1.18*tip*flow.z*sum.a/7.));
       }`,
   });
   material.forceSinglePass = true;
