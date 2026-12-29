@@ -1,0 +1,197 @@
+import {flowAt,groupPower,channel} from '../sea/surfFlow.js';
+import {conditions} from '../sea/config.js?v=scatter6';
+import {shoreProfile} from '../sea/shoaling.js';
+import {zhunanBeachZ} from '../sea/zhunan.js?v=scatter6';
+import {mulberry32} from '../sea/waves.js?v=scatter6';
+
+const {min,max,sin,cos,sqrt,abs,exp,PI}=Math;
+export const clamp=(x,a=0,b=1)=>min(b,max(a,x));
+const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
+const mix=(a,b,t)=>a+(b-a)*t;
+export function forecasts(data){
+  const spot=data.spots.find(s=>s.key==='竹南假日之森');
+  return spot.days.flatMap(({date,slots})=>{
+    const events=spot.days.flatMap(day=>(day.tides||[]).map(e=>{
+      const [h,m]=e.time.split(':').map(Number);
+      return {...e,hour:h+m/60+(Date.parse(day.date)-Date.parse(date))/86400000};
+    })).filter(e=>Number.isFinite(e.height_cm)&&Number.isFinite(e.hour)).sort((a,b)=>a.hour-b.hour);
+    return slots.filter(s=>[s.hour,s.wave_m,s.wave_per_s,s.wave_dir_deg,s.dir_deg,s.wspd_kt].every(Number.isFinite)&&s.wave_m>=0&&s.wave_per_s>0).map(slot=>{
+      const env=conditions(slot,date,events,parseFloat(spot.sst));
+      const profile=shoreProfile(env.waves.hs,env.waves.tp,env.waves.dirDeg);
+      return {date,slot,env,profile,key:date+'-'+slot.hour};
+    });
+  });
+}
+
+// CPU counterpart of shoreBreak.js. Evaluate each packet on the same
+// local clock as the mesh, including lateral peel and the falling lip.
+export function surfAt(f,x,d,t){
+  const {profile:p,env:{waves:{tp:T},local:{rough:r,phase:v,span,reach,foam}}}=f;
+  const b=p.breaking;
+  if(!b)return {y:0,fronts:[]};
+  const clock0=t-x*p.delay-4+.20*T*sin(v);
+  const clock=clock0+(.13+.37*r)*sin(x*(.063+.11*r)+.25*t+v)+(.025+.19*r)*sin(.43*x-.56*t+2.5*v)+.06*T*sin(1.83*clock0/T+v);
+  const plunge=smooth(.28,.70,p.similarity)*(1-smooth(2,3.3,p.similarity));
+  const fronts=[];
+  let y=0;
+  for(let n=Math.floor(clock/T)-1;n<=Math.floor(clock/T)+2;n++){
+    const a=v+2.39996*n;
+    let u=x*2*PI/clamp(b.length*(1.27-.62*r)*mix(.78,1.25,span),11,60);
+    u+=.98*sin(.46*u+1.23*a)+.31*cos(1.09*u-.72*a);
+    const strength=smooth(-.60,.46,.41*cos(u+a)+.28*sin(1.61*u-1.73*a)+.31*cos(.43*u+2.17*a)+.24*(span-.5)+.13*sin(.18*u-.87*a));
+    const age=clock-n*T-(1-strength)*min(1.2,.16*T);
+    const ratio=(1+(.16-.06*r)*cos((1.57+.37*sin(v))*n+.027*x+v)+(.022+.064*r)*sin((.105+.17*r)*x+n*1.82+v)+.06*r*sin(.56*x-n*2.35+3*v))*groupPower(n,x,v)*(1-.38*channel(x,v,f.env.local.shift).core);
+    const H=b.height*ratio,speed=b.normalSpeed*sqrt(ratio);
+    const accel=age<0?(p.approach.normalSpeed**2-b.normalSpeed**2)/40:p.acceleration;
+    const ta=min(age,max(0,speed-1.4)/max(.01,accel));
+    const center=p.distance*ratio-speed*ta+.5*accel*ta*ta-min(1.4,speed)*(age-ta);
+    const q=d-center,outer=smooth(0,20,center-p.distance);
+    const width=max(.65,mix(b.length,p.approach.length,outer)*mix(.089,.061,plunge));
+    const stage=age/(.34+sqrt(1.6*H/9.81));
+    const rise=smooth(-2,.05,stage),impact=smooth(.92,1.24,stage);
+    const energy=mix(.24,1.1,strength)*mix(H,p.approach.height*ratio,outer)*smooth(-1.3-(1.3+1.9*reach)*H,1,center)*(1-smooth(1.65,2,abs(age)/T));
+    const ridge=exp(-((q/(width*mix(1.8,mix(.52,1.55,smooth(-.35,.55,q/width)),rise)))**2));
+    const tip=exp(-((q/(width*.30))**2));
+    const crest=ridge*(.49+.27*rise)+tip*(.11*rise-plunge*clamp(4.905*max(0,age-.34)**2/H,0,.8));
+    const wake=exp(-max(0,q)/((1.05+2.45*foam)*width))*smooth(-.6,.15,q/width);
+    const bore=(.24*ridge+.22*wake)*mix(.58+.25*reach,1,smooth(0,12,center));
+    y+=energy*mix(crest-.16*exp(-(((q+1.6*width)/(1.55*width))**2)),bore,impact);
+    const lip=1.48*energy*strength*smooth(-.12,.9,stage)*(1-impact)*plunge*(1-.32*r);
+    fronts.push({n,gap:center-d-lip,stage,energy,strength,speed:max(1.4,speed-accel*ta),plunge});
+  }
+  return {y,fronts};
+}
+
+export function danger(w){
+  if(w.stage< -1.1)return {label:'湧浪',risk:.02};
+  const curl=w.stage<1.22 && w.strength>.43;
+  const risk=curl ? .52+.25*w.plunge+.17*smooth(.4,1.9,w.energy) : .08+.48*smooth(.22,1.6,w.energy);
+  return {label:curl?'捲浪':w.stage<0?'隆起':w.energy>.82?'厚白花':'白花',risk:risk*smooth(-1.3,-.22,w.stage)};
+}
+export class Run{
+  constructor(f){
+    this.f=f;
+    this.start=clamp((f.profile.distance||10)*.35,3.6,7);
+    this.target=Math.round(27+1.33*(f.profile.distance||7)+f.slot.wave_per_s*1.4);
+    this.t=0;this.d=this.start;this.x=f.origin??0;this.v=0;this.yaw=0;
+    this.stamina=100;this.air=100;this.depth=0;this.hold=0;
+    this.strokes=0;this.dives=0;this.perfect=0;this.flips=0;
+    this.lastStroke=-10;this.side=0;this.lastTap=-10;this.lastDive=-10;
+    this.turn=0;this.recoil=0;this.lost=0;this.roll=0;this.wash=0;this.impact=0;this.taps=0;this.hit=new Set();
+    this.flow=flowAt(f,this.x,this.d,this.clock);
+    this.glance=0;this.look=0;this.lift=0;this.tilt=0;
+    this.pulls=[];
+    this.note='';this.until=0;this.result='';this.track={left:-10,right:-10};
+  }
+  get clock(){return (this.f.startClock??3)+this.t}
+  get z(){return zhunanBeachZ(2720+this.x)+this.f.env.local.shift+this.d}
+  get diving(){return this.t-this.lastDive<1.75+.13*this.taps}
+  say(text,duration=1){this.note=text;this.until=this.t+duration}
+  act(action){
+    if(this.result||this.wash>0)return;
+    if(action==='dive'){
+      const first=!this.diving;
+      if(!first&&(this.t-this.lastDive>.84||this.t-this.lastTap>.37||this.taps>=4))return;
+      const cost=first?4:2.5;
+      if(this.stamina<cost||this.air<20){this.say('先浮起換氣，休息一下');return}
+      if(first){this.pulls.length=0;this.lastDive=this.t;this.taps=0;this.dives++;this.v+=.27}
+      this.stamina-=cost;this.taps++;this.lastTap=this.t;
+      return;
+    }
+    if(this.diving||this.t-this.lastStroke<.16||this.t-this.track[action]<.32)return;
+    const side=action==='left'?1:-1,dt=this.t-this.lastStroke;
+    const alternate=side!==this.side,steady=alternate&&dt>=.235&&dt<.68;
+    this.strokes++;this.track[action]=this.t;this.lastStroke=this.t;this.side=side;
+    this.pulls.push({start:this.t,side,power:(steady?.57:alternate?.37:.27)*(.38+.62*clamp(this.stamina/28)),torque:alternate?.42:.72});
+    // The pull builds angular velocity. Drag damps rotation, not the heading.
+
+    this.yaw=clamp(this.yaw+side*.009,-1.32,1.32);
+    this.stamina=max(0,this.stamina-(steady?.74:1.16));
+    if(this.stamina<6)this.say('放慢划頻，恢復體力',.8);
+  }
+  encounter(w){
+    const {label,risk}=danger(w);
+    if(w.stage< -1.1||w.energy<.19)return;
+    const need=clamp(.19+.48*w.energy+.44*risk,.28,1.56);
+    const cover=clamp(this.depth/need);
+    if(this.diving&&cover>.88&&risk>.06){
+      this.perfect++;this.say('完美潛越  ·  PERFECT',1.2);this.v+=.28;return;
+    }
+    const chance=clamp(risk*(1+.37*abs(this.yaw)+.25*(1-this.stamina/100))*(1-.96*cover),0,.96);
+    const roll=mulberry32(this.f.env.local.seed^Math.imul(w.n+71,7919))();
+    if(roll<chance){
+      this.pulls.length=0;this.flips++;this.wash=this.washMax=2.25+min(2.2,w.energy);
+      this.push=clamp(2.7+3*w.energy,3,16);this.lastDive=-10;this.taps=0;
+      this.turn=0;this.recoil=0;this.stamina=max(0,this.stamina-9);this.v=0;this.say(label+'翻板  ·  等待浮出',this.wash);
+    }else if(risk>.04||w.stage>=1.22){
+      const loss=(1-cover)*clamp(w.energy*.84,0,1);
+      this.pulls.length=0;this.v*=.18*(1-loss);this.impact=loss;
+      this.recoil=(1-cover)*clamp(.52+1.85*w.energy,.55,4.6);
+      this.say(this.diving?'潛越稍淺':label+'  ·  往岸推退',.9);
+    }
+  }
+  step(dt){
+    if(this.result)return;
+    const previous=this.d;
+    this.t+=dt;
+    this.look+=(this.glance-this.look)*(1-exp(-10*dt));
+    this.tilt+=(this.lift-this.tilt)*(1-exp(-10*dt));
+    this.flow=flowAt(this.f,this.x,this.d,this.clock);
+    this.x=clamp(this.x+dt*this.flow.along,-90,90);
+    this.d+=dt*this.flow.out;
+    for(const pull of this.pulls){
+      const age=this.t-pull.start;
+      const impulse=smooth(.12,.42,age)-smooth(.12,.42,age-dt);
+      this.v=min(2.65,this.v+impulse*pull.power);
+      this.turn=clamp(this.turn+impulse*pull.side*pull.torque,-1.35,1.35);
+    }
+    while(this.pulls.length&&this.t-this.pulls[0].start>.43)this.pulls.shift();
+    const {env,profile}=this.f;
+    const wind=env.windDirDeg*PI/180;
+    this.impact=max(0,this.impact-1.7*dt);
+    if(this.wash>0){
+      this.wash=max(0,this.wash-dt);
+      const p=1-this.wash/this.washMax;
+      this.roll=2*PI*smooth(0,1,p);this.depth=min(1.45,this.d*.09+.16)*sin(PI*p);
+      this.d-=this.push*dt/this.washMax;
+    }else{
+      this.roll=0;
+      const age=this.t-this.lastDive;
+      if(this.diving){
+        const limit=min(1.6,this.d*.09+.14);
+        const target=min(limit,.4*this.taps)*smooth(0,.57,age)*(1-smooth(.89+.13*this.taps,1.68+.13*this.taps,age));
+        this.depth+=(target-this.depth)*(1-exp(-19*dt));
+      }else{
+        this.depth=0;
+        this.stamina=min(100,this.stamina+dt*(this.t-this.lastStroke>.65?6.2:.86));
+      }
+      this.yaw=clamp(this.yaw+this.turn*dt,-1.32,1.32);
+      this.turn*=exp(-5.4*dt);
+      const pushed=this.recoil*(1-exp(-3.35*dt));
+      this.recoil-=pushed;
+      this.d-=pushed;
+      const forward=this.v*cos(this.yaw);
+      this.v*=exp(-.74*dt);
+      this.d+=dt*(forward+clamp(.028*env.wind*sin(wind),-.32,.25)-.045);
+      this.x=clamp(this.x+dt*(-this.v*sin(this.yaw)+.031*env.wind*cos(wind)),-90,90);
+    }
+    this.d=max(1.65,this.d);
+    this.lost+=max(0,previous-this.d);
+    this.air=clamp(this.air+(this.depth>.13||this.wash>0?-16:30)*dt,0,100);
+    if(!this.air){this.result='氧氣耗盡';return}
+    const {fronts}=surfAt(this.f,this.x,this.d,this.clock);
+    this.next=null;
+    for(const w of fronts){
+      if(this.hit.has(w.n))continue;
+      if(w.gap<=0){
+        this.hit.add(w.n);
+        if(!this.wash&&w.gap> -1.6)this.encounter(w);
+      }else if(!this.next&&w.stage> -3.5&&w.energy>.22&&w.gap<22&&this.d<profile.distance*1.35+7){
+        this.next={...w,eta:w.gap/max(1,w.speed+this.v)};
+      }
+    }
+    this.hold=this.d>=this.target&&!this.wash&&!this.diving?this.hold+dt:0;
+    if(this.hold>=5)this.result='成功出 Outside';
+    else if(this.t>=240)this.result='挑戰時間到';
+  }
+}

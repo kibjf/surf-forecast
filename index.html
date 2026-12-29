@@ -6,6 +6,7 @@
 <link rel="icon" href="data:,"/>
 <title>衝浪預報對照 · 後龍／假日之森／松柏港／中角／翡翠灣／石門婚紗／無尾港／烏石</title>
 <meta name="description" content="台灣八個浪點 Windguru GFS + 氣象署潮汐／浮標對照"/>
+<link rel="stylesheet" href="./outside/style.css?v=flow2"/>
 <style>
  :root {
  --bg:#f7f8f4; --text:#12383d; --muted:#566e71; --card:white; --card2:#f2f7f5;
@@ -1955,6 +1956,14 @@ window.__initTabs = function () {
           <div class="sea-readings" aria-live="polite"></div>
           <div class="sea-message">載入 3D 浪況中…</div>
         </div>
+        <div class="outside-launch" hidden>
+          <label>下水點 <select aria-label="下水點" id="os-origin">
+            <option value="50">左側 50 m</option><option value="25">左側 25 m</option>
+            <option value="0" selected>正前方</option>
+            <option value="-25">右側 25 m</option><option value="-50">右側 50 m</option>
+          </select></label>
+          <button id="play-outside" type="button">▶　划水潛越出 Outside <span>抱板下水</span></button>
+        </div>
         <div class="sea-views" role="group" aria-label="浪況視角">
           <button data-view="coast" aria-pressed="false">看向岸邊</button>
           <button data-view="landmark" hidden aria-pressed="false">中角突堤</button>
@@ -1968,7 +1977,8 @@ window.__initTabs = function () {
         <a id="archive-comparison" hidden href="./compare.html" style="margin-top:12px;color:#076d6c;font-weight:700">實拍影片與 3D 預報對照 ↗</a>
         <div class="sea-local" aria-live="polite"></div>
         <div class="sea-estimate"></div>
-        <figcaption><span></span>潮位由滿乾潮內插，採固定日光。碎浪位置為模擬值。海岸方位 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap 貢獻者</a></figcaption>
+        <div class="sea-estimate"><span data-rain></span> · 天氣資料 <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></div>
+        <figcaption><span></span>潮位由滿乾潮內插，依時段估算日照。碎浪位置為模擬值。海岸方位 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap 貢獻者</a></figcaption>
       </figure>
       <div class="tide-legend">細柱為浪高（m） · 箭頭指向風吹去的方向，下方為風速（kt）</div>
       <p class="compare-pick-note"><strong>首選</strong> 比較各浪點 05–15 時的玩浪評分。點時間標籤即可比浪，橘框表示所選時段。</p>
@@ -1986,6 +1996,17 @@ window.__initTabs = function () {
     const buttons=panel.querySelectorAll('[data-spot3d]');
     let beach,model,view,current;
     const share=panel.querySelector('.share-sea');
+    const launch=panel.querySelector('#play-outside');
+    launch.onclick=async()=>{
+      launch.disabled=true;
+      try {
+        const {openGame}=await import('./outside/game.js?v=flow2');
+        openGame(panel,view,date,hour);
+      } catch(error){
+        console.error(error);
+        notice.textContent='遊戲載入失敗，請確認瀏覽器支援 WebGL 2。';
+      } finally {launch.disabled=false}
+    };
     const notice=panel.querySelector('.share-note');
     const cameras=[...panel.querySelectorAll('[data-view]')];
     if(cameras.some(b=>b.dataset.view===query.get('view'))){
@@ -2064,7 +2085,7 @@ window.__initTabs = function () {
       const loader=new IntersectionObserver(([entry])=>{
         if(!entry.isIntersecting)return;
         loader.disconnect();
-        import('./sea/view.js?v=windSmooth1').then(({createView})=>{
+        import('./sea/view.js?v=flow2').then(({createView})=>{
           view=createView(panel);
           updateSea(current);
         }).catch(error=>{
@@ -2079,6 +2100,7 @@ window.__initTabs = function () {
       current=s;
       const valid=s && [s.wave_m,s.wave_per_s,s.wave_dir_deg,s.wspd_kt,s.dir_deg].every(Number.isFinite) && s.wave_m>=0 && s.wave_per_s>0;
       share.disabled=!valid;
+      launch.parentElement.hidden=!view||!valid||model.id!=='zhunan';
       panel.querySelector('small').textContent='3D 預報 · '+date.slice(5).replace('-','/')+' '+pad2(hour)+':00';
       panel.querySelector('.sea-readings').innerHTML=valid?
         `<span>示性浪高<b>${s.wave_m.toFixed(1)} m</b></span><span>週期<b>${s.wave_per_s} s</b></span><span>浪來向<b>${esc(s.wave_dir_zh || s.wave_dir_deg+'°')}</b></span><span>${esc(s.dir_zh || s.dir_deg+'°')}風<b>${s.wspd_kt} kt</b></span>`:'';
@@ -2086,7 +2108,7 @@ window.__initTabs = function () {
       message.hidden=!!valid;
       if(!valid)message.textContent=beach.key+' · 此時段預報資料不足';
       const index=beach.days.findIndex(d=>d.date===date);
-      view(valid?s:null,date,index<0?[]:tideEvents(beach,index),parseFloat(beach.sst),model.id);
+      view(valid?s:null,date,index<0?[]:tideEvents(beach,index),parseFloat(beach.sst),model.id,undefined,beach);
     }
     function draw(){
       root.querySelectorAll('[data-day]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.day===date));

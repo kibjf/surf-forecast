@@ -1,7 +1,7 @@
 import {capacity} from './scattering.js?v=scatter6';
 import * as THREE from './three.module.min.js';
 import { MAX_WAVE_COMPONENTS, WAVE_SURFACE_GLSL, mulberry32 } from './waves.js?v=scatter6';
-import { SURFACE_GLSL, createShoreSpray } from './shoreBreak.js?v=scatter6';
+import { SURFACE_GLSL, createShoreSpray } from './shoreBreak.js?v=flow1';
 import { SKY_COMMON_GLSL } from './sky.js';
 
 /**
@@ -245,6 +245,8 @@ export function createOceanModule(scene, atmos, quality = 'high') {
     side: THREE.DoubleSide,
     uniforms: {
       ...atmos.uniforms,
+      uGameFlow:{value:0},
+      uEyeDepth:{value:-1},
       uWave: { value: waveVecs },
       uWaveHarm: { value: harmVecs },
       uWaveCount: { value: 18 },
@@ -347,6 +349,7 @@ export function createOceanModule(scene, atmos, quality = 'high') {
     fragmentShader: /* glsl */ `
       ${SKY_COMMON_GLSL}
       uniform float uTime;
+      uniform float uEyeDepth;
       varying vec4 vShore;
       uniform vec4 uSurf;
       uniform vec4 uLocal;
@@ -599,6 +602,12 @@ export function createOceanModule(scene, atmos, quality = 'high') {
         col = mix(col, foamLit, totalFoam);
 
         col = applyPacificHaze(col, dist);
+        if(uEyeDepth>0.){
+          float windowLight=smoothstep(.45,.92,-V.y+.13*N.y);
+          vec3 below=mix(vec3(.012,.075,.083),uSkyHorizon*.85,windowLight);
+          below+=vec3(.36,.54,.50)*totalFoam;
+          col=mix(col,below,smoothstep(0.,.11,uEyeDepth));
+        }
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

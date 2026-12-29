@@ -1,10 +1,12 @@
+import {createRain,hourlyWeather} from './rain.js?v=eye4';
+import {daylight,describe} from './daylight.js';
 import {barriers} from './scattering.js?v=scatter6';
 import {sites} from './sites.js';
 import {createBayCoast} from './bayCoast.js?v=scatter6';
 import * as THREE from './three.module.min.js';
 import { WaveField } from './waves.js?v=scatter6';
-import { createOceanModule } from './ocean.js?v=scatter6';
-import { createAtmosphere, createSkyModule } from './sky.js';
+import { createOceanModule } from './ocean.js?v=flow1';
+import { createAtmosphere, createSkyModule } from './sky.js?v=light3';
 import { createZhunanCoastModule, evalZhunanWorldHeight } from './zhunanCoast.js?v=scatter6';
 import { createBreakingWaveModule } from './breakingWave.js?v=scatter6';
 import { createWindFlow } from './windFlow.js?v=windSmooth1';
@@ -22,6 +24,9 @@ export function createView(panel, media = null) {
   const sky = createSkyModule(scene, atmos);
   sky.applyLocation({sunDir: [-0.36, 0.56, 0.75], skyZenith: 0x326c9e,
     skyHorizon: 0xd0e1e8, hazeColor: 0xc2d4dc});
+  const rainLabel=panel.querySelector('[data-rain]');
+  const rain=rainLabel?createRain(scene):null;
+  let rainRequest=0;
   const quality = canvas.clientWidth < 600 ? 'low' : 'mid';
   const ocean = createOceanModule(scene, atmos, quality);
   ocean.setPalette(0x457f6c, 0x699472, 0x6cb086);
@@ -54,21 +59,27 @@ export function createView(panel, media = null) {
   camera.fov = preset.fov ?? 48;
   let paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let visible = false, frame = 0, last = 0, time = 4;
-  let field, weather, yaw = preset.yaw;
+  let currentSlot,field, weather, yaw = preset.yaw, game;
+  const playing=()=>game && game.running();
 
   function render(dt = 0) {
     if (!field || !visible || document.hidden) return;
+    if(game)time=game.advance(dt);
     const shift = field.groundShiftAt(time);
     const local=weather.local;
     const height = preset===presets.camera ? preset.height-local.level : preset===presets.beach ? Math.max(1.55,preset.height-local.level) : preset === presets.sea ? Math.max(preset.height, field.hsTotal * 1.1) : preset.height;
     camera.position.set(beachX + (preset.x??0) + shift, height, preset.z);
     const tilt=preset===presets.beach ? Math.min(0.115,0.055+0.38*height/Math.max(8,20+local.shift+(field.shoreProfile.distance||12))) : preset.tilt;
     camera.lookAt(camera.position.x - Math.sin(yaw), camera.position.y - tilt, preset.z + Math.cos(yaw));
-    const speed = field.windAt(camera.position.x, preset.z, time, weather.wind);
+    const underwater=game?game.pose(camera,shift): -1;
+    ocean.uniforms.uGameFlow.value=game?1:0;
+    ocean.uniforms.uEyeDepth.value=underwater;
+    const speed = field.windAt(camera.position.x, camera.position.z, time, weather.wind);
     const direction = THREE.MathUtils.degToRad(weather.windDirDeg);
     coast.update(camera.position.x, shift, dt, speed, local.level, direction);
     breakers.update(camera.position, field, time, dt, speed * Math.cos(direction), speed * Math.sin(direction));
-    wind.update(time, shift, weather, canvas.clientWidth, canvas.clientHeight, speed, windOn, preset.height);
+    wind.update(time, shift, weather, canvas.clientWidth, canvas.clientHeight, speed, windOn && !game, preset.height);
+    rain?.update(camera,time,speed,direction,underwater);
     sky.update(camera.position, time);
     ocean.update(camera.position, field, time, weather.wind, weather.windDirDeg);
     renderer.render(scene, camera);
@@ -88,7 +99,7 @@ export function createView(panel, media = null) {
       if (media) followClip();
       else { time += dt; render(dt); }
     }
-    frame = requestAnimationFrame(tick);
+    if(!game||playing())frame = requestAnimationFrame(tick);
   }
   function sync() {
     cancelAnimationFrame(frame);
@@ -98,8 +109,9 @@ export function createView(panel, media = null) {
 
     if (!visible || document.hidden || !field) return;
     if (media) followClip(); else render();
-    if (!paused) frame = requestAnimationFrame(tick);
+    if (game?playing():!paused) frame = requestAnimationFrame(tick);
   }
+
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
@@ -112,6 +124,7 @@ export function createView(panel, media = null) {
   new ResizeObserver(resize).observe(canvas);
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
+    if(!visible)game?.pause();
     sync();
   }).observe(canvas);
   document.addEventListener('visibilitychange', sync);
@@ -130,6 +143,7 @@ export function createView(panel, media = null) {
     render();
   };
   for (const button of views) button.onclick = () => {
+    game?.exit();
     preset = presets[button.dataset.view];
     camera.fov = preset.fov ?? 48;
     camera.updateProjectionMatrix();
@@ -159,7 +173,8 @@ export function createView(panel, media = null) {
   };
   resize();
   const summary=panel.querySelector('.sea-local');
-  return (slot,date,events,sst,id='zhunan',initialYaw) => {
+  function update(slot,date,events,sst,id='zhunan',initialYaw,spot) {
+    game?.exit();
     const site=sites[id];
     if(active!==id){
       coast?.setVisible(false);
@@ -198,6 +213,26 @@ export function createView(panel, media = null) {
     summary.textContent='';
     field = null;
     estimate.textContent = '';
+    currentSlot=slot;
+    if(rain){
+      const request=++rainRequest;
+      function apply(w){
+        const mood=daylight(spot,date,slot.hour,site,w);
+        sky.setMood(mood);
+        renderer.toneMappingExposure=mood.exposure;
+        haze.color.copy(mood.haze);haze.density=mood.fogDensity;
+        rain.set(w?.precipitation??0);
+      }
+      rainLabel.textContent=slot?'查詢逐時天氣…':'天氣資料不足';
+      if(slot&&spot){
+        apply(null);
+        hourlyWeather(spot,date,slot.hour).then(w=>{
+          if(request!==rainRequest)return;
+          rainLabel.textContent=describe(w);
+          apply(w);render();
+        });
+      }
+    }
     if (slot) {
       weather = conditions(slot,date,events,sst,site);
       const {level,state,off,rough,foam,breeze}=weather.local;
@@ -224,5 +259,14 @@ export function createView(panel, media = null) {
       if(!site)field.setSandbar({x0: 1940, x1: 2950, zPush: 120});
     }
     sync();
+  }
+  update.join=make=>{
+    if(game||active!=='zhunan'||!field)return;
+    const oldFov=camera.fov;
+    game=make(scene,{env:weather,profile:field.shoreProfile,slot:currentSlot,field,startClock:time+5},sync,()=>{
+      game=null;camera.near=.15;camera.fov=oldFov;camera.updateProjectionMatrix();sync();
+    });
+    sync();
   };
+  return update;
 }

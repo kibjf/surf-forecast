@@ -1,3 +1,4 @@
+import {FLOW_GLSL} from './surfFlow.js';
 import * as THREE from './three.module.min.js';
 import { mulberry32 } from './waves.js?v=scatter6';
 
@@ -5,6 +6,8 @@ import { mulberry32 } from './waves.js?v=scatter6';
 // sloping bed at sqrt(g h). Integrating this speed gives a quadratic trajectory,
 // with the same clock for the folding surface, advancing bore and impact spray.
 export const SHORE_GLSL = /* glsl */ `
+${FLOW_GLSL}
+uniform float uGameFlow;
 uniform vec4 uSurf; // breaking height, period, alongshore delay (s/m), ground shift
 uniform vec4 uBreaker; // distance, wavelength, shore-normal phase speed, surf similarity
 uniform vec4 uApproach; // relative height, wavelength, speed 20 m farther out, deceleration
@@ -54,6 +57,7 @@ float breakerHeight(float x, float cycle) {
   float set = 1.0 + (0.16-0.06*r)*cos((1.57+0.37*sin(p))*cycle+0.027*s+p)
       + (0.022+0.064*r)*sin((0.105+0.17*r)*s+cycle*1.82+p)
       + 0.06*r*sin(0.56*s-cycle*2.35+p*3.0);
+  if(uGameFlow>.5)set*=groupPower(cycle,s,p)*(1.-.38*jetCore(s,p,uLocal.x));
   return uSurf.x*set;
 }
 float travel(float age, float H) {
@@ -121,6 +125,10 @@ void shoalingWave(inout vec3 wp,float windEta,vec2 scattered) {
     // Fade residual foam before retiring a crest from the rolling window.
     froth *= 1.0-smoothstep(1.65,2.0,age/uSurf.y);
     vShore.y = max(vShore.y,froth*wash*smoothstep(.08,.71,strength));
+  }
+  if(uGameFlow>.5){
+    float lane=jetCore(x-2720.,uLocal.w,uLocal.x);
+    vShore.y*=1.-.65*lane;
   }
   float agitation = sin(3.7*x + d*4.7 - uTime*6.7)*sin(1.37*x-d*2.3+uTime*4.6);
   // Retain directional wind chop from the spectral surface inside the surf zone.

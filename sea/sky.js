@@ -24,6 +24,7 @@ export function createAtmosphere() {
       uSkyHorizon: { value: skyHorizon },
       uHazeColor: { value: hazeColor },
       uFogDensity: { value: 0.00018 },
+      uLayers: {value:new THREE.Vector3(-1,0,0)},
       uCloudLit: { value: cloudLit },
       uCloudShade: { value: cloudShade },
       uTime: { value: 0 },
@@ -75,6 +76,7 @@ export function createSkyModule(scene, atmos) {
     `,
     fragmentShader: /* glsl */ `
       ${SKY_COMMON_GLSL}
+      uniform vec3 uLayers;
       uniform vec3 uCloudLit;
       uniform vec3 uCloudShade;
       uniform float uTime;
@@ -120,8 +122,13 @@ export function createSkyModule(scene, atmos) {
           // Slightly thicker orographic clouds hugging the western Coastal Range (-Z)
           float mountainCloud = smoothstep(-0.1, -0.75, d.z) * smoothstep(0.03, 0.14, d.y) * (1.0 - smoothstep(0.18, 0.36, d.y));
           cloudMask = clamp(cloudMask + mountainCloud * smoothstep(0.36, 0.68, n) * 0.55, 0.0, 0.92);
+          if(uLayers.x>=0.0){
+            vec3 noiseLayers=vec3(n,fbm(uv*.57+vec2(8.0,uTime*.006)),fbm(uv*vec2(.2,.79)-uTime*.01));
+            vec3 masks=smoothstep(vec3(.54),vec3(.82),noiseLayers+uLayers*.52)*min(vec3(1.),uLayers*5.);
+            cloudMask=(1.-(1.-masks.x)*(1.-.83*masks.y)*(1.-.66*masks.z))*smoothstep(.015,.12,d.y);
+          }
           float sunSide = 0.5 + 0.5 * dot(d, uSunDir);
-          vec3 cloudCol = mix(uCloudShade, uCloudLit, 0.45 + 0.55 * sunSide);
+          vec3 cloudCol = mix(uCloudShade, uCloudLit, 0.22 + 0.34 * sunSide + .40*n);
           col = mix(col, cloudCol, cloudMask * 0.78);
         }
 
@@ -165,7 +172,8 @@ export function createSkyModule(scene, atmos) {
       hemiLight.intensity = 1.15;
       sunLight.position.copy(atmos.sunDir).multiplyScalar(500);
     },
-    setMood({ zenith, horizon, haze, sunColor, cloudLit, cloudShade, fogDensity, sunIntensity, hemiIntensity, sunDir }) {
+    setMood({ cloudLayers, zenith, horizon, haze, sunColor, cloudLit, cloudShade, fogDensity, sunIntensity, hemiIntensity, sunDir }) {
+      if(cloudLayers)atmos.uniforms.uLayers.value.fromArray(cloudLayers);
       if (zenith) atmos.skyZenith.copy(zenith);
       if (horizon) atmos.skyHorizon.copy(horizon);
       if (haze) atmos.hazeColor.copy(haze);
