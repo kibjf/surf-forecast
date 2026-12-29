@@ -1,0 +1,652 @@
+import * as THREE from './three.module.min.js';
+import { MAX_WAVE_COMPONENTS, WAVE_SURFACE_GLSL, mulberry32 } from './waves.js';
+import { SKY_COMMON_GLSL } from './sky.js';
+
+/**
+ * Generates a tileable 256x256 anisotropic gradient-noise & domain-warped fBM ocean map:
+ *   R, G : Wind-aligned anisotropic Perlin gradient-noise micro-wave slopes (sx, sz)
+ *   B    : Domain-warped multi-octave ragged sea-foam lace (zero geometric/honeycomb artifacts)
+ *   A    : Irregular wind-sheared Langmuir streak & gust density
+ */
+function createNaturalOceanTexture(size = 256, seed = 88421) {
+  const rng = mulberry32(seed);
+
+  // Tileable 2D Perlin gradient noise layer with independent X/Y periods (for wind anisotropy!)
+  const makeGradLayer = (px, py) => {
+    const gx = new Float32Array(px * py);
+    const gy = new Float32Array(px * py);
+    for (let i = 0; i < px * py; i++) {
+      const a = rng() * Math.PI * 2;
+      gx[i] = Math.cos(a);
+      gy[i] = Math.sin(a);
+    }
+    return { px, py, gx, gy };
+  };
+
+  const evalGrad = (L, u, v) => {
+    const { px, py, gx, gy } = L;
+    const x = (((u % 1) + 1) % 1) * px;
+    const y = (((v % 1) + 1) % 1) * py;
+    const x0 = Math.floor(x) % px;
+    const y0 = Math.floor(y) % py;
+    const x1 = (x0 + 1) % px;
+    const y1 = (y0 + 1) % py;
+    const fx = x - Math.floor(x);
+    const fy = y - Math.floor(y);
+    // Quintic C2 fade curve (completely eliminates grid-axis creases!)
+    const sx = fx * fx * fx * (fx * (fx * 6 - 15) + 10);
+    const sy = fy * fy * fy * (fy * (fy * 6 - 15) + 10);
+
+    const i00 = y0 * px + x0;
+    const i10 = y0 * px + x1;
+    const i01 = y1 * px + x0;
+    const i11 = y1 * px + x1;
+
+    const n00 = gx[i00] * fx + gy[i00] * fy;
+    const n10 = gx[i10] * (fx - 1) + gy[i10] * fy;
+    const n01 = gx[i01] * fx + gy[i01] * (fy - 1);
+    const n11 = gx[i11] * (fx - 1) + gy[i11] * (fy - 1);
+
+    const nx0 = n00 + (n10 - n00) * sx;
+    const nx1 = n01 + (n11 - n01) * sx;
+    return nx0 + (nx1 - nx0) * sy;
+  };
+
+  // Anisotropic wind-chop octaves: higher frequency along wind (u), wider crests across wind (v)
+  const chopLayers = [
+    { L: makeGradLayer(7, 4), w: 0.44 },
+    { L: makeGradLayer(14, 8), w: 0.30 },
+    { L: makeGradLayer(26, 15), w: 0.16 },
+    { L: makeGradLayer(48, 30), w: 0.10 },
+  ];
+
+  // Domain-warped fBM layers for natural organic ragged sea-foam lace
+  const warpX = makeGradLayer(6, 6);
+  const warpY = makeGradLayer(6, 6);
+  const foamOcts = [
+    { L: makeGradLayer(8, 8), w: 0.46 },
+    { L: makeGradLayer(17, 17), w: 0.30 },
+    { L: makeGradLayer(34, 34), w: 0.16 },
+    { L: makeGradLayer(64, 64), w: 0.08 },
+  ];
+
+  // Wind-sheared Langmuir streak layers (stretched 1:5 along wind axis)
+  const streakA = makeGradLayer(3, 14);
+  const streakB = makeGradLayer(5, 26);
+
+  const hBuf = new Float32Array(size * size);
+  for (let y = 0; y < size; y++) {
+    const v = y / size;
+    for (let x = 0; x < size; x++) {
+      const u = x / size;
+      let h = 0;
+      for (const c of chopLayers) h += c.w * evalGrad(c.L, u, v);
+      // Natural sharp-crested, rounded-trough capillary wave profile
+      hBuf[y * size + x] = h + 0.42 * (h * h - 0.12);
+    }
+  }
+
+  // RMS-normalize central-difference slopes for crisp physical normal perturbation
+  const sxBuf = new Float32Array(size * size);
+  const szBuf = new Float32Array(size * size);
+  let sumSq = 0;
+  for (let y = 0; y < size; y++) {
+    const yUp = ((y + 1) % size) * size;
+    const yDn = ((y + size - 1) % size) * size;
+    const row = y * size;
+    for (let x = 0; x < size; x++) {
+      const xR = (x + 1) % size;
+      const xL = (x + size - 1) % size;
+      const idx = row + x;
+      const dx = hBuf[row + xR] - hBuf[row + xL];
+      const dz = hBuf[yUp + x] - hBuf[yDn + x];
+      sxBuf[idx] = dx;
+      szBuf[idx] = dz;
+      sumSq += dx * dx + dz * dz;
+    }
+  }
+  const rms = Math.sqrt(sumSq / (size * size)) || 1;
+  const normGain = 0.22 / rms;
+
+  const rgba = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    const v = y / size;
+    const row = y * size;
+    for (let x = 0; x < size; x++) {
+      const u = x / size;
+      const idx = row + x;
+
+      const sx = Math.max(-0.5, Math.min(0.5, sxBuf[idx] * normGain));
+      const sz = Math.max(-0.5, Math.min(0.5, szBuf[idx] * normGain));
+
+      // Organic domain-warped sea-foam lace: fibrous filaments + irregular frothy patches
+      const wu = u + evalGrad(warpX, u, v) * 0.085;
+      const wv = v + evalGrad(warpY, u, v) * 0.085;
+      let fbm = 0;
+      let ridge = 0;
+      for (const fo of foamOcts) {
+        const val = evalGrad(fo.L, wu, wv);
+        fbm += fo.w * val;
+        // Ridged filaments around zero crossings -> delicate webbed foam lace
+        ridge += fo.w * Math.pow(Math.max(0, 1.0 - Math.abs(val) * 3.4), 2.0);
+      }
+      const patch = Math.max(0, Math.min(1, 0.5 + fbm * 1.65));
+      const foamLace = Math.max(0, Math.min(1, patch * 0.55 + ridge * 0.62));
+
+      // Irregular wind-sheared Langmuir streaks (zero periodic sine banding)
+      const st = 0.65 * evalGrad(streakA, u, v + evalGrad(warpY, u, v) * 0.03) + 0.35 * evalGrad(streakB, u, v);
+      const streak = Math.max(0, Math.min(1, 0.5 + st * 1.4));
+
+      const p = idx * 4;
+      rgba[p] = Math.round((0.5 + sx) * 255);
+      rgba[p + 1] = Math.round((0.5 + sz) * 255);
+      rgba[p + 2] = Math.round(foamLace * 255);
+      rgba[p + 3] = Math.round(streak * 255);
+    }
+  }
+
+  const tex = new THREE.DataTexture(rgba, size, size, THREE.RGBAFormat);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.generateMipmaps = true;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * Builds a single-draw-call multi-resolution square-grid ocean mesh centered on the rider.
+ */
+function buildAdaptiveOceanGeometry(quality = 'high') {
+  const halfSteps = quality === 'low' ? 68 : quality === 'mid' ? 92 : 116;
+  const maxExtent = 4200;
+  const N = halfSteps * 2 + 1;
+
+  const axis = new Float32Array(N);
+  const cell = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    const u = (i - halfSteps) / halfSteps;
+    const s = Math.sign(u);
+    const a = Math.abs(u);
+    axis[i] = s * (a * 34 + Math.pow(a, 3.6) * (maxExtent - 34));
+  }
+  for (let i = 0; i < N; i++) {
+    const prev = i > 0 ? axis[i - 1] : axis[i];
+    const next = i < N - 1 ? axis[i + 1] : axis[i];
+    cell[i] = Math.max(0.4, (next - prev) * 0.5);
+  }
+
+  const positions = new Float32Array(N * N * 3);
+  const lodCells = new Float32Array(N * N);
+  let vi = 0;
+  for (let iz = 0; iz < N; iz++) {
+    for (let ix = 0; ix < N; ix++) {
+      positions[vi * 3] = axis[ix];
+      positions[vi * 3 + 1] = 0;
+      positions[vi * 3 + 2] = axis[iz];
+      lodCells[vi] = Math.max(cell[ix], cell[iz]);
+      vi++;
+    }
+  }
+
+  const idxCount = (N - 1) * (N - 1) * 6;
+  const indices = new Uint32Array(idxCount);
+  let ii = 0;
+  for (let iz = 0; iz < N - 1; iz++) {
+    for (let ix = 0; ix < N - 1; ix++) {
+      const a = iz * N + ix;
+      const b = a + 1;
+      const c = a + N;
+      const d = c + 1;
+      indices[ii++] = a;
+      indices[ii++] = c;
+      indices[ii++] = b;
+      indices[ii++] = b;
+      indices[ii++] = c;
+      indices[ii++] = d;
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('aCellSize', new THREE.BufferAttribute(lodCells, 1));
+  geo.setIndex(new THREE.BufferAttribute(indices, 1));
+  geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), maxExtent * 1.5);
+  return geo;
+}
+
+export function createOceanModule(scene, atmos, quality = 'high') {
+  const geo = buildAdaptiveOceanGeometry(quality);
+  const oceanMap = createNaturalOceanTexture(256, 88421);
+
+  const waveVecs = Array.from({ length: MAX_WAVE_COMPONENTS }, () => new THREE.Vector4());
+  const harmVecs = Array.from({ length: MAX_WAVE_COMPONENTS }, () => new THREE.Vector2());
+  const boatWakePosVecs = [new THREE.Vector4(0, 0, 0, 1), new THREE.Vector4(0, 0, 0, 1)];
+  const boatWakeInfoVecs = [new THREE.Vector4(0, 0, 0, 0), new THREE.Vector4(0, 0, 0, 0)];
+  const waveFlat = new Float32Array(MAX_WAVE_COMPONENTS * 4);
+  const harmFlat = new Float32Array(MAX_WAVE_COMPONENTS * 2);
+
+  const mat = new THREE.ShaderMaterial({
+    uniforms: {
+      ...atmos.uniforms,
+      uWave: { value: waveVecs },
+      uWaveHarm: { value: harmVecs },
+      uWaveCount: { value: 18 },
+      uShoreParams: { value: new THREE.Vector4(-340, 260, 0.35, 0) },
+      uShelterA: { value: new THREE.Vector4(0, 0, 0, 0) },
+      uShelterB: { value: new THREE.Vector4(0, 90, 1.0, 0) },
+      uSandbar: { value: new THREE.Vector4(0, 1, 0, 0) },
+      uReefShoal: { value: new THREE.Vector4(0, 0, 320, 0) },
+      uReefShoalB: { value: new THREE.Vector4(1, 0, 155, 0) },
+      uSetGroup: { value: new THREE.Vector4(0, 0, 0, 0) },
+      uBoatWakePos: { value: boatWakePosVecs },
+      uBoatWakeInfo: { value: boatWakeInfoVecs },
+      uForeWaveA: { value: new THREE.Vector4(0, 26, 66, 108) },
+      uForeWaveB: { value: new THREE.Vector4(0, 0, 0, 0) },
+      uForeWaveC: { value: new THREE.Vector4(8.2, 8.8, 9.4, 0) },
+      uCrestScale: { value: 1.0 },
+      uOrigin: { value: new THREE.Vector2(0, 0) },
+      uRiderPosDir: { value: new THREE.Vector4(0, 0, 1, 0) },
+      uRiderSpeed: { value: 0 },
+      uWakeStrength: { value: 0.14 },
+      uOceanMap: { value: oceanMap },
+      uGust: { value: new THREE.Vector4() },
+      uWindTravel: { value: 0 },
+      uPrimaryCount: { value: 0 },
+      uWindVec: { value: new THREE.Vector3(1, 0, 1) },
+      uBodyColor: { value: new THREE.Color(0x1c4e68) },
+      uShallowColor: { value: new THREE.Color(0x256d7c) },
+      uScatterColor: { value: new THREE.Color(0x248c8c) },
+      uFoamColor: { value: new THREE.Color(0xf2f7fa) },
+      uMilkySea: { value: new THREE.Vector4(0, 0, 320, 0) }, // x: earthX, y: worldZ, z: radius, w: strength
+    },
+    vertexShader: /* glsl */ `
+      ${WAVE_SURFACE_GLSL}
+      attribute float aCellSize;
+      uniform vec2 uOrigin;
+      uniform float uTime;
+
+      varying vec3 vWorldPos;
+      varying vec2 vSlope;
+      varying float vCrest;
+      varying float vDist;
+      varying float vShoreDamp;
+      varying float vShoalCurl;
+      varying float vBreakStage;
+      varying float vGustSpeed;
+
+      void main() {
+        vec2 localXZ = position.xz;
+        vec2 curlXZ;
+        vec4 surf = evalOceanSurface(localXZ, aCellSize, curlXZ, vGustSpeed);
+        float dist = length(localXZ);
+        float horizonAtten = 1.0 - smoothstep(1400.0, 3900.0, dist);
+        float eta = surf.x * horizonAtten;
+
+        // Subtle organic 3D surface roughness on steep breaking lips
+        float slopeMag = length(surf.yz);
+        float breakMask = smoothstep(0.62, 1.15, surf.w + slopeMag * 1.35) * (1.0 - smoothstep(110.0, 380.0, dist));
+        vec2 wp = uOrigin + localXZ;
+        float lipRough = (sin(wp.x * 1.17 - uTime * 5.8 + wp.y * 0.73) * cos(wp.y * 1.43 + uTime * 4.4 - wp.x * 0.61)) * 0.095 * breakMask;
+
+        vec3 displaced = vec3(localXZ.x + curlXZ.x * horizonAtten, eta + lipRough, localXZ.y + curlXZ.y * horizonAtten);
+        vec4 worldPos = modelMatrix * vec4(displaced, 1.0);
+
+        float earthX = localXZ.x + uShelterB.x;
+        float shoalCurl = evalShoreShoalCurl(worldPos.z, earthX);
+        vWorldPos = worldPos.xyz;
+        // Steep hollow face shading boost where the 3D curling lip pitches forward
+        vSlope = surf.yz * horizonAtten * (1.0 + 0.55 * shoalCurl * smoothstep(0.05, 0.85, surf.w));
+        vCrest = surf.w * horizonAtten;
+        vDist = dist;
+        vShoreDamp = evalShoreDamp(worldPos.z, earthX);
+        vShoalCurl = shoalCurl;
+        float vSetF = 1.0;
+        if (uSetGroup.w > 0.0001) {
+          float gPh = dot(uSetGroup.xy, localXZ) + uSetGroup.z;
+          float w01 = 0.5 + 0.5 * cos(gPh);
+          vSetF = (1.0 - uSetGroup.w) + (1.28 * uSetGroup.w) * pow(max(1e-5, w01), 0.9);
+        }
+        vBreakStage = evalBreakStage(worldPos.z, earthX, vShoreDamp, vSetF);
+
+        gl_Position = projectionMatrix * viewMatrix * worldPos;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      ${SKY_COMMON_GLSL}
+      uniform float uTime;
+      uniform sampler2D uOceanMap;
+      uniform vec4 uRiderPosDir;
+      uniform float uRiderSpeed;
+      uniform float uWakeStrength;
+      uniform vec3 uWindVec;
+      uniform vec3 uBodyColor;
+      uniform vec3 uShallowColor;
+      uniform vec3 uScatterColor;
+      uniform vec3 uFoamColor;
+      uniform vec4 uMilkySea;
+      uniform vec4 uShelterB;
+      uniform vec2 uOrigin;
+      uniform vec4 uBoatWakePos[2];
+      uniform vec4 uBoatWakeInfo[2];
+
+      varying vec3 vWorldPos;
+      varying vec2 vSlope;
+      varying float vCrest;
+      varying float vDist;
+      varying float vShoreDamp;
+      varying float vShoalCurl;
+      varying float vBreakStage;
+      varying float vGustSpeed;
+
+      float ggxNDF(float ndh, float alpha) {
+        float a2 = alpha * alpha;
+        float d = ndh * ndh * (a2 - 1.0) + 1.0;
+        return a2 / max(3.14159265 * d * d, 1e-5);
+      }
+
+      void main() {
+        vec2 p = vWorldPos.xz;
+        vec3 toCam = cameraPosition - vWorldPos;
+        float dist = length(toCam);
+        vec3 V = toCam / max(dist, 1e-4);
+
+        // Screen-space pixel footprint (meters) for natural photographic mip roughness & zero aliasing
+        vec2 dpx = dFdx(p);
+        vec2 dpy = dFdy(p);
+        float footprint = max(length(dpx), length(dpy));
+        float farRoughBoost = clamp(log2(max(footprint, 0.08) / 0.08) * 0.022, 0.0, 0.16);
+
+        float midFade = 1.0 - smoothstep(220.0, 2100.0, dist);
+        float nearFade = 1.0 - smoothstep(70.0, 520.0, dist);
+
+        // Wind-aligned coordinate basis so ripples & streaks naturally follow the real wind direction
+        vec2 wDir = uWindVec.xy;
+        vec2 wPerp = vec2(-wDir.y, wDir.x);
+        vec2 pw = vec2(dot(p, wDir), dot(p, wPerp));
+        float t = uTime;
+
+        // 4 non-harmonic rotated octaves of wind-shredded chop & fine light-catching ripples
+        vec2 uv0 = pw * 0.034 - vec2(t * 0.068, t * 0.012);
+        vec2 r1 = vec2(pw.x * 0.92 - pw.y * 0.39, pw.x * 0.39 + pw.y * 0.92);
+        vec2 uv1 = r1 * 0.115 - vec2(t * 0.15, -t * 0.04);
+        vec2 r2 = vec2(pw.x * 0.78 + pw.y * 0.62, -pw.x * 0.62 + pw.y * 0.78);
+        vec2 uv2 = r2 * 0.32 - vec2(t * 0.24, t * 0.072);
+        vec2 r3 = vec2(pw.x * 0.45 - pw.y * 0.89, pw.x * 0.89 + pw.y * 0.45);
+        vec2 uv3 = r3 * 0.82 - vec2(t * 0.36, -t * 0.13);
+
+        vec4 m0 = texture2D(uOceanMap, uv0);
+        vec4 m1 = texture2D(uOceanMap, uv1);
+        vec4 m2 = texture2D(uOceanMap, uv2);
+        vec4 m3 = texture2D(uOceanMap, uv3);
+
+        // Natural gustiness & inshore sheltering (gusts visibly roughen & shred patches of water!)
+        float gust = 0.72 + 0.62 * m0.a;
+        float roughness = vGustSpeed > 0.0 ? clamp(vGustSpeed / 11.5, 0.35, 1.7) : uWindVec.z;
+        float windAmp = roughness * gust * (0.64 + 0.36 * smoothstep(0.15, 0.65, vShoreDamp));
+
+        // Crisp multi-scale wind-chop & capillary ripple slopes for vivid surface light-and-shadow texture
+        vec2 s0w = (m0.rg - 0.5) * 1.35;
+        vec2 s1r = (m1.rg - 0.5) * 1.65;
+        vec2 s1w = vec2(s1r.x * 0.92 + s1r.y * 0.39, -s1r.x * 0.39 + s1r.y * 0.92);
+        vec2 s2r = (m2.rg - 0.5) * 1.55 * midFade;
+        vec2 s2w = vec2(s2r.x * 0.78 - s2r.y * 0.62, s2r.x * 0.62 + s2r.y * 0.78);
+        vec2 s3r = (m3.rg - 0.5) * 1.18 * nearFade;
+        vec2 s3w = vec2(s3r.x * 0.45 + s3r.y * 0.89, -s3r.x * 0.89 + s3r.y * 0.45);
+
+        vec2 microWindSlope = (s0w + s1w + s2w + s3w) * windAmp;
+        // Convert wind-space slope back to world XZ
+        vec2 microWorld = wDir * microWindSlope.x + wPerp * microWindSlope.y;
+
+        // Extra turbulent fine chop on steep breaking wave lips (noise-driven, zero sine striping!)
+        float macroSlope = length(vSlope);
+        float breakEnergy = smoothstep(0.45, 1.02, vCrest + macroSlope * 1.35);
+        vec2 breakJitter = (wDir * (m3.r - 0.5) + wPerp * (m3.g - 0.5)) * 0.95 * breakEnergy * nearFade;
+
+        vec2 totalSlope = vSlope + microWorld + breakJitter;
+        vec3 N = normalize(vec3(-totalSlope.x, 1.0, -totalSlope.y));
+
+        // Wind-roughened Fresnel: strong wind shreds mirror reflections into matte broken-up sky sheen
+        float ndv = max(dot(N, V), 0.02);
+        float roughDamp = clamp(1.0 - 0.24 * windAmp, 0.55, 0.86);
+        float fresnel = (0.02 + 0.98 * pow(1.0 - ndv, 5.0)) * roughDamp;
+
+        // Macro wave-shape normal (separate from fine chop) for clear, unmistakable 3D wave shadows & troughs!
+        vec3 macroN = normalize(vec3(-vSlope.x, 1.0, -vSlope.y));
+        float macroSun = max(dot(macroN, uSunDir), 0.0);
+        // Deep shadow on the shaded/back face & lower trough of each wave so swells read effortlessly
+        float faceShadow = mix(0.46, 1.08, smoothstep(0.18, 0.86, macroSun));
+        float troughOcc = mix(0.62, 1.06, smoothstep(-0.82, 0.55, vCrest));
+        float macroAO = faceShadow * troughOcc;
+
+        vec3 R = reflect(-V, N);
+        R.y = max(R.y, 0.02);
+        // Wave troughs & shaded backs self-occlude low-horizon sky glare, keeping shadows rich and deep
+        vec3 skyAvg = mix(uSkyZenith, uSkyHorizon, 0.45);
+        vec3 skyRefl = mix(evalSky(R), skyAvg, clamp(0.16 + 0.18 * windAmp + farRoughBoost, 0.16, 0.50))
+                     * (0.48 + 0.30 * macroAO);
+
+        // Vibrant, opaque daytime Taiwan Strait seawater with crisp ripple & macro wave shadow contrast
+        float shallowMask = 1.0 - smoothstep(0.32, 0.92, vShoreDamp);
+        float ndl = max(dot(N, uSunDir), 0.0);
+        float rippleShade = 0.72 + 0.46 * ndl;
+        vec3 waterCol = mix(uBodyColor, uShallowColor, shallowMask * 0.62) * macroAO * rippleShade * 1.18;
+
+        // Authentic Turtle Island Milky Sea (牛奶海): marbled, streaky Tiffany-blue & creamy-white hydrothermal currents!
+        if (uMilkySea.w > 0.01) {
+          float earthXFrag = vWorldPos.x - uOrigin.x + uShelterB.x;
+          vec2 mp = (vec2(earthXFrag, vWorldPos.z) - uMilkySea.xy) / max(1.0, uMilkySea.z);
+          // Stretch plume along coastal current & swirl with multi-octave ocean texture
+          mp.x *= 0.72;
+          float mr = length(mp);
+          if (mr < 1.35) {
+            vec2 mUv1 = mp * 0.65 + vec2(t * 0.004, -t * 0.006);
+            vec2 mUv2 = mp * 1.85 - vec2(t * 0.007, t * 0.005);
+            float streak1 = texture2D(uOceanMap, mUv1 + (m0.rg - 0.5) * 0.18).b;
+            float streak2 = texture2D(uOceanMap, mUv2 + (m1.rg - 0.5) * 0.22).a;
+            float marble = clamp(streak1 * 0.62 + streak2 * 0.52, 0.0, 1.0);
+            float outerMask = smoothstep(1.22, 0.18, mr + (marble - 0.5) * 0.42);
+            float creamCore = smoothstep(0.78, 0.12, mr + (streak2 - 0.5) * 0.35) * smoothstep(0.28, 0.78, marble);
+            vec3 tiffanyBlue = vec3(0.26, 0.78, 0.86) * (0.78 + 0.32 * ndl);
+            vec3 creamyMilk = vec3(0.84, 0.96, 0.98) * (0.84 + 0.22 * ndl);
+            vec3 milkyCol = mix(tiffanyBlue, creamyMilk, clamp(creamCore * 0.92 + marble * 0.32, 0.0, 1.0));
+            waterCol = mix(waterCol, milkyCol * (0.78 + 0.28 * macroAO), clamp(outerMask * uMilkySea.w, 0.0, 0.94));
+          }
+        }
+
+        // Subtle backlit turquoise tint on upper wave crests
+        float sunForward = pow(max(dot(V, -uSunDir), 0.0), 4.0);
+        float crestThin = smoothstep(0.45, 1.15, vCrest + macroSlope * 0.65);
+        waterCol += uScatterColor * crestThin * (0.14 + 0.86 * sunForward) * 0.18;
+
+        // Subtle aerated subsurface churn strictly beneath breaking whitecaps
+        float subBubble = smoothstep(0.65, 1.12, vCrest + macroSlope * 1.1) * m1.b;
+        waterCol = mix(waterCol, mix(uScatterColor, uFoamColor, 0.28), subBubble * 0.18 * midFade);
+
+        // Combine deep seawater and crisp wind-rippled sky reflection
+        vec3 col = mix(waterCol, skyRefl, clamp(fresnel * (0.42 + 0.22 * macroAO), 0.02, 0.56));
+
+        // Darker wind patches travel with the same front felt by the rider.
+        col *= 1.0 - 0.16 * smoothstep(9.0, 16.5, vGustSpeed) * midFade;
+
+        // Lively wind-chopped sun ripple shimmer (stronger on sunlit crests, subdued in wave shadows)
+        vec3 H = normalize(V + uSunDir);
+        float ndh = max(dot(N, H), 0.0);
+        float roughTight = clamp(0.038 + 0.026 * windAmp + farRoughBoost * 0.75, 0.035, 0.17);
+        float roughBroad = clamp(0.16 + 0.08 * windAmp + farRoughBoost, 0.14, 0.38);
+        float glitter = ggxNDF(ndh, roughTight) * 0.038 + ggxNDF(ndh, roughBroad) * 0.009;
+        col += uSunColor * min(glitter * (0.30 + 0.70 * fresnel) * (0.35 + 0.65 * faceShadow), 1.15);
+
+        // --- Photographic Sea Foam: Organic Ragged Lace + Wispy Windrows + Foil/Hull Wake ---
+        float lace = clamp(m0.b * 0.45 + m1.b * 0.58 + m2.b * 0.38 * midFade + m3.b * 0.18 * nearFade, 0.0, 1.0);
+
+        // 1. Surface whitewater ONLY for already-collapsed waves (vBreakStage >= 0.44) — crisp handoff from the curling pocket!
+        float collapsed = smoothstep(0.42, 0.62, vBreakStage);
+        float boreBand = smoothstep(0.05, 0.72, vCrest + macroSlope * 0.85 + (m0.a - 0.5) * 0.25);
+        float boreCore = smoothstep(0.32, 0.88, vCrest + macroSlope * 0.65) * (0.65 + 0.35 * m2.b);
+        float trailWash = smoothstep(0.58, 0.92, vBreakStage) * smoothstep(0.38, 0.82, lace) * 0.38;
+        float whitecap = collapsed * clamp(boreBand * smoothstep(0.22, 0.72, lace) * 0.88 + boreCore * 0.72 + trailWash, 0.0, 0.92);
+
+        // Spilling offshore crests. Existing texture channels break up the
+        // leading edge without an extra texture fetch on mobile.
+        float windBreak = smoothstep(6.0, 16.0, vGustSpeed);
+        float lip = smoothstep(0.48, 1.18, vCrest + macroSlope * 1.6);
+        float flecks = smoothstep(0.46, 0.82, lace * 0.7 + m0.a * 0.3 + windBreak * 0.13);
+        whitecap = max(whitecap, windBreak * lip * flecks * 0.86 * midFade);
+
+        // 2. Natural irregular Langmuir windrows (noise-only, zero regular stripes)
+        float windStreakTex = texture2D(uOceanMap, vec2(pw.x * 0.008 - t * 0.015, pw.y * 0.028) + (m0.rg - 0.5) * 0.12).a;
+        float windrows = smoothstep(0.66, 0.92, windStreakTex) * smoothstep(0.35, 0.78, lace)
+                       * smoothstep(0.8, 1.4, roughness) * 0.24 * midFade;
+
+        // 3. Rider wake: razor-thin hairline on foil (0.14), full frothy V-wake on water (0.92)
+        vec2 relR = p - uRiderPosDir.xy;
+        vec2 rFwd = uRiderPosDir.zw;
+        vec2 rSide = vec2(-rFwd.y, rFwd.x);
+        float behind = -dot(relR, rFwd);
+        float lateral = abs(dot(relR, rSide));
+        float wakeFoam = 0.0;
+        if (behind > -0.8 && behind < 26.0 && lateral < 6.5) {
+          float speedK = smoothstep(1.5, 7.5, uRiderSpeed);
+          float fadeLen = exp(-max(0.0, behind) * (uWakeStrength < 0.4 ? 0.26 : 0.11));
+          float halfW = uWakeStrength < 0.4 ? (0.14 + max(0.0, behind) * 0.022) : (0.40 + max(0.0, behind) * 0.13);
+          float core = exp(-pow(lateral / max(0.08, halfW), 2.0));
+          wakeFoam = core * fadeLen * speedK * uWakeStrength * (0.55 + 0.45 * m2.b);
+        }
+
+        // 1b. Frothy whitewater foam on cruising yacht wakes (prop-wash centerline + curling near-stern V-wake crests!)
+        float boatWakeFoam = 0.0;
+        for (int b = 0; b < 2; b++) {
+          float bAmp = uBoatWakeInfo[b].y;
+          if (bAmp <= 0.01) continue;
+          vec2 relB = (vWorldPos.xz - uOrigin) - uBoatWakePos[b].xy;
+          vec2 bDir = uBoatWakePos[b].zw;
+          float along = -(relB.x * bDir.x + relB.y * bDir.y);
+          if (along < -9.5 || along > 95.0) continue;
+          float across = -relB.x * bDir.y + relB.y * bDir.x;
+          float absAcc = abs(across);
+
+          // A. Bright frothy bow & waterline splash hugging the yacht hull (-9..+6m)
+          float hullZone = smoothstep(-9.5, -5.0, along) * (1.0 - smoothstep(1.5, 9.0, along));
+          float hullSide = exp(-pow((absAcc - 2.9) / 1.15, 2.0));
+          float bowFoam = hullZone * hullSide * (0.55 + 0.45 * lace);
+
+          // B. Churning white prop-wash centerline right behind the stern (+1..+58m)
+          float propEnv = smoothstep(0.5, 5.0, along) * (1.0 - smoothstep(22.0, 62.0, along));
+          float propW = 2.1 + 0.065 * max(0.0, along);
+          float propCore = exp(-pow(absAcc / propW, 2.0)) * propEnv * smoothstep(0.18, 0.72, lace + 0.25);
+
+          // C. Curling whitewater foam riding the steep near-stern V-wake crests (+3..+48m, strongest near stern!)
+          float crestLine = 2.4 + 0.39 * max(0.0, along);
+          float distC = absAcc - crestLine;
+          float vEnv = smoothstep(2.0, 9.0, along) * (1.0 - smoothstep(18.0, 48.0, along));
+          float vCrestBand = exp(-pow(distC / (1.85 + 0.045 * max(0.0, along)), 2.0));
+          float vFoam = vEnv * vCrestBand * smoothstep(0.22, 0.72, lace + 0.22) * 0.92;
+
+          boatWakeFoam = max(boatWakeFoam, clamp(bowFoam * 0.85 + propCore * 0.88 + vFoam, 0.0, 0.95));
+        }
+
+        float totalFoam = clamp(whitecap + boatWakeFoam + windrows + wakeFoam, 0.0, 0.94);
+        vec3 foamLit = uFoamColor * (0.50 + 0.38 * ndl);
+        col = mix(col, foamLit, totalFoam);
+
+        col = applyPacificHaze(col, dist);
+        gl_FragColor = vec4(col, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
+  });
+
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.frustumCulled = false;
+  scene.add(mesh);
+
+  return {
+    setPalette(bodyHex, shallowHex, scatterHex) {
+      mat.uniforms.uBodyColor.value.setHex(bodyHex);
+      mat.uniforms.uShallowColor.value.setHex(shallowHex);
+      mat.uniforms.uScatterColor.value.setHex(scatterHex);
+    },
+    setMilkySea(earthX, worldZ, radius, strength) {
+      mat.uniforms.uMilkySea.value.set(earthX, worldZ, radius, strength);
+    },
+    update(riderPos, waves, t, windSpeed, windDirDeg) {
+      const ox = Math.round(riderPos.x / 2) * 2;
+      const oz = Math.round(riderPos.z / 2) * 2;
+      mesh.position.set(ox, 0, oz);
+
+      waves.fillUniforms(ox, oz, t, waveFlat, harmFlat);
+      for (let i = 0; i < MAX_WAVE_COMPONENTS; i++) {
+        const j = i * 4;
+        const h = i * 2;
+        waveVecs[i].set(waveFlat[j], waveFlat[j + 1], waveFlat[j + 2], waveFlat[j + 3]);
+        harmVecs[i].set(harmFlat[h], harmFlat[h + 1]);
+      }
+
+      const dirRad = (((windDirDeg ?? waves.params.dirDeg ?? -8) * Math.PI) / 180);
+      const windRough = Math.max(0.45, Math.min(1.65, windSpeed / 11.5));
+
+      mat.uniforms.uOrigin.value.set(ox, oz);
+      mat.uniforms.uRiderPosDir.value.set(
+        riderPos.x,
+        riderPos.z,
+        Math.cos(riderPos.heading || 0),
+        Math.sin(riderPos.heading || 0)
+      );
+      mat.uniforms.uRiderSpeed.value = riderPos.speed || 0;
+      const hullInWater = riderPos.mode !== 'foil' || !!riderPos.touching;
+      mat.uniforms.uWakeStrength.value = hullInWater ? 0.92 : 0.14;
+      mat.uniforms.uWaveCount.value = waves.n;
+      mat.uniforms.uShoreParams.value.set(
+        waves.params.shoreFadeStart ?? -340,
+        waves.params.shoreFadeWidth ?? 260,
+        waves.params.shoreScale ?? 0.35,
+        oz
+      );
+      const sh = waves.shelter;
+      const shoalBoost = waves.smallShoalBoost ?? 0;
+      const originEarthX = ox - waves.groundShiftAt(t);
+      if (sh) {
+        mat.uniforms.uShelterA.value.set(sh.xStart, sh.xEnd, sh.zTip, sh.xFadeOutStart);
+        mat.uniforms.uShelterB.value.set(originEarthX, sh.zFade, sh.minScale, shoalBoost);
+      } else {
+        mat.uniforms.uShelterB.value.set(originEarthX, 90, 1.0, shoalBoost);
+      }
+      const sb = waves.sandbar;
+      const omniFlag = sh?.omnidirectional ? 1.0 : 0.0;
+      if (sb && sb.zPush) {
+        mat.uniforms.uSandbar.value.set(sb.x0, sb.x1, sb.zPush, omniFlag);
+      } else {
+        mat.uniforms.uSandbar.value.set(0, 1, 0, omniFlag);
+      }
+      const rf = waves.reefShoal;
+      if (rf && rf.gain > 0.001) {
+        mat.uniforms.uReefShoal.value.set(rf.x, rf.z, rf.radius, rf.gain);
+        if (rf.rotY !== undefined) {
+          mat.uniforms.uReefShoalB.value.set(Math.cos(rf.rotY), Math.sin(rf.rotY), rf.coreRadius ?? 155, 1.0);
+        } else {
+          mat.uniforms.uReefShoalB.value.set(1, 0, 155, 0);
+        }
+      } else {
+        mat.uniforms.uReefShoal.value.set(0, 0, 320, 0);
+        mat.uniforms.uReefShoalB.value.set(1, 0, 155, 0);
+      }
+      waves.fillSetUniform(ox, oz, t, mat.uniforms.uSetGroup.value);
+      const sea = waves.windSea;
+      mat.uniforms.uGust.value.set(sea?.dx ?? 0, sea?.dz ?? 0, sea?.mean ?? 0, sea?.range ?? 0);
+      mat.uniforms.uWindTravel.value = sea ? sea.mean * t : 0;
+      mat.uniforms.uPrimaryCount.value = waves.n1;
+      waves.fillBoatWakeUniforms(ox, oz, boatWakePosVecs, boatWakeInfoVecs);
+      waves.fillForerunnerUniforms(
+        ox,
+        mat.uniforms.uForeWaveA.value,
+        mat.uniforms.uForeWaveB.value,
+        mat.uniforms.uForeWaveC.value
+      );
+      mat.uniforms.uCrestScale.value = Math.max(0.15, 0.5 * waves.hsTotal);
+      mat.uniforms.uWindVec.value.set(Math.cos(dirRad), Math.sin(dirRad), windRough);
+    },
+  };
+}

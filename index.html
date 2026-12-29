@@ -637,6 +637,36 @@ h2.section:before{width:4px;height:22px;box-shadow:none;border-radius:3px}
   .track:has(.top-hour) .moment:not(.top-hour)[aria-pressed=true]:before{display:none}
 }
 #compare{scroll-margin-top:110px;margin:8px 0 34px;font-variant-numeric:tabular-nums}
+.sea-preview{margin:0 0 18px}
+.sea-stage{position:relative;border-radius:16px;overflow:hidden;background:#144f54;color:white}
+.sea-stage canvas{display:block;width:100%;height:clamp(300px,35vw,430px);touch-action:pan-y;cursor:grab}
+.sea-stage canvas:active{cursor:grabbing}
+.sea-label,.sea-tools,.sea-readings{position:absolute;display:flex;align-items:center;gap:8px}
+.sea-label{top:14px;left:14px;background:#083b42db;padding:7px 12px;border-radius:10px;font-weight:700;pointer-events:none}
+.sea-label small{font-weight:500;color:#ceeee8}
+.sea-tools{top:14px;right:14px}
+.sea-tools button{background:#fffef5ed;color:#07484b;font-size:14px;font-weight:700;padding:8px 12px;border-radius:10px}
+.sea-readings{bottom:0;left:0;right:0;padding:54px 18px 15px;background:linear-gradient(transparent,#032c37e8);gap:clamp(15px,5vw,72px);pointer-events:none}
+.sea-readings span{font-size:13px;color:#d7f4f1}
+.sea-readings b{display:block;font-size:20px;color:white}
+.sea-views{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:10px;color:#526d70;font-size:13px}
+.sea-views button{font-size:14px;background:#e7efeb;color:#07484b;padding:8px 14px;border-radius:9px;font-weight:700}
+.sea-views span{margin-left:6px}
+.sea-views button[aria-pressed=true],.sea-tools button[aria-pressed=true]{background:#095854;color:white}
+.sea-tools [data-wind]::before{content:'〰 ';font-weight:900}
+@media(max-width:660px){.sea-views button{flex:1;padding-inline:4px}.sea-views span{width:100%;margin:3px 0 0}}
+.sea-preview figcaption{font-size:12px;color:#526d70;margin-top:6px}
+.sea-message{position:absolute;inset:0;place-content:center;text-align:center;background:#144f54}
+.sea-message:not([hidden]){display:grid}
+@media(max-width:660px){
+ .sea-label{top:9px;left:9px;font-size:14px;display:block}
+ .sea-label small{display:block}
+ .sea-tools{top:9px;right:9px;gap:4px}
+ .sea-tools button{font-size:12px;padding:8px}
+ .sea-readings{padding:45px 10px 12px;gap:4px;justify-content:space-between}
+ .sea-readings span{font-size:11px}
+ .sea-readings b{font-size:14px}
+}
 .compare-heading,.compare-days,.compare-hours{display:flex;align-items:center;gap:6px}
 .compare-heading{justify-content:space-between;margin:10px 0 16px}
 .compare-heading h2{font-size:25px;margin:0}
@@ -1897,12 +1927,59 @@ window.__initTabs = function () {
       </div>
       <div class="compare-days" role="group" aria-label="比較日期">${dates.map(d=>`<button data-day="${esc(d)}">${pretty(d)} <small>${esc(d.slice(5).replace('-','/'))}</small></button>`).join('')}</div>
       <div class="compare-hours" role="group" aria-label="比較時間"></div>
+      <figure class="sea-preview" hidden>
+        <div class="sea-stage">
+          <canvas tabindex="0" aria-label="竹南假日之森 3D 浪況，左右拖曳或按方向鍵轉動視角"></canvas>
+          <div class="sea-label">竹南假日之森 <small></small></div>
+          <div class="sea-tools"><button data-wind aria-pressed="true">風線</button><button data-play>Ⅱ 暫停</button></div>
+          <div class="sea-readings" aria-live="polite"></div>
+          <div class="sea-message">載入 3D 浪況中…</div>
+        </div>
+        <div class="sea-views" role="group" aria-label="浪況視角">
+          <button data-view="coast" aria-pressed="true">看向岸邊</button>
+          <button data-view="high" aria-pressed="false">俯瞰浪組</button>
+          <button data-view="sea" aria-pressed="false">望向外海</button>
+          <span>左右拖曳環視 · 風線亮端指向下風處</span>
+        </div>
+        <figcaption>依模式預報模擬，採固定日光。地形與碎浪位置僅供參考。海岸方位 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap 貢獻者</a></figcaption>
+      </figure>
       <div class="tide-legend">細柱為浪高（m） · 箭頭指向風吹去的方向，下方為風速（kt）</div>
       <p class="compare-pick-note"><strong>首選</strong> 比較各浪點 05–15 時的玩浪評分。點時間標籤即可比浪，橘框表示所選時段。</p>
       <div id="cross-results"></div>
       <p class="compare-help">點細柱或箭頭切換時間 · 點浪點看當天曲線 · 潮勢供對照，未納入玩浪評分</p>`;
     const sort=root.querySelector('select');
     const times=root.querySelector('.compare-hours');
+    const beach=spots.find(sp=>sp.key==='竹南假日之森');
+    const panel=root.querySelector('.sea-preview');
+    const message=panel.querySelector('.sea-message');
+    let view, current;
+    if(beach){
+      panel.hidden=false;
+      const loader=new IntersectionObserver(([entry])=>{
+        if(!entry.isIntersecting)return;
+        loader.disconnect();
+        import('./sea/view.js').then(({createView})=>{
+          view=createView(panel);
+          updateSea(current);
+        }).catch(error=>{
+          console.error(error);
+          message.textContent='無法載入 3D 浪況，請確認瀏覽器支援 WebGL 2。';
+          message.hidden=false;
+        });
+      });
+      loader.observe(panel);
+    }
+    function updateSea(s){
+      current=s;
+      const valid=s && [s.wave_m,s.wave_per_s,s.wave_dir_deg,s.wspd_kt,s.dir_deg].every(Number.isFinite);
+      panel.querySelector('small').textContent='3D 預報 · '+date.slice(5).replace('-','/')+' '+pad2(hour)+':00';
+      panel.querySelector('.sea-readings').innerHTML=valid?
+        `<span>示性浪高<b>${s.wave_m.toFixed(1)} m</b></span><span>週期<b>${s.wave_per_s} s</b></span><span>浪來向<b>${esc(s.wave_dir_zh || s.wave_dir_deg+'°')}</b></span><span>${esc(s.dir_zh || s.dir_deg+'°')}風<b>${s.wspd_kt} kt</b></span>`:'';
+      if(!view)return;
+      message.hidden=!!valid;
+      if(!valid)message.textContent='竹南假日之森 · 此時段預報資料不足';
+      view(valid?s:null);
+    }
     function draw(){
       root.querySelectorAll('[data-day]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.day===date));
       times.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',Number(b.value)===hour));
@@ -1912,6 +1989,7 @@ window.__initTabs = function () {
         const score=s && [s.wave_m,s.wave_per_s,s.wspd_kt].every(isNum)?surfScore(sp,s):null;
         return {sp,s,index,score};
       });
+      if(beach)updateSea(rows.find(r=>r.sp===beach).s);
       const key=r=>({surf:r.score,wave:r.s?.wave_m,wind:isNum(r.s?.wspd_kt)?-r.s.wspd_kt:null,map:0})[sort.value]??-Infinity;
       rows.sort((a,b)=>key(b)-key(a));
       const peak=Math.max(0.1,...rows.flatMap(({sp,index})=>
