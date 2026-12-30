@@ -1,4 +1,4 @@
-import {createView} from '../sea/view.js?v=coast7';
+import {createView} from '../sea/view.js?v=wuwei1';
 import {levelAt} from '../sea/localConditions.js?v=coast7';
 import {windColor} from '../sea/windFlow.js?v=windcolor1';
 import {hourlyWeather} from '../sea/rain.js?v=rain2';

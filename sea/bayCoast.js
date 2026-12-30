@@ -1,4 +1,4 @@
-import {buildSpurs,buildWuwei} from './coastalLandmarks.js?v=scatter6';
+import {buildSpurs,buildWuwei} from './coastalLandmarks.js?v=wuwei1';
 import * as T from './three.module.min.js';
 import {mulberry32} from './waves.js?v=scatter6';
 import {sites,shoreline} from './sites.js';
@@ -61,10 +61,11 @@ export function createBayCoast(scene,id){
     const landscape=ground+head+ridge*(1+.25*sin(x*.009+d*.005)+.13*cos(x*.026-d*.008)+.025*sin(x*.07+d*.045));
     if(!bay){
       const z=edge(x)-d;
-      const hamlet=(1-smooth(abs(x),95,145))*smooth(-z,130,156)*(1-smooth(-z,310,345));
+      const hamlet=smooth(x,-140,-95)*(1-smooth(x,148,185))*smooth(-z,130,156)*(1-smooth(-z,345,380));
+      const yueming=smooth(x,325,355)*(1-smooth(x,485,520))*smooth(-z,315,345)*(1-smooth(-z,465,500));
       const apron=smooth(-x,163,211)*(1-smooth(-x,361,416))*smooth(d,0,22)*(1-smooth(d,83,126));
       const shore=T.MathUtils.lerp(landscape,5.92,apron);
-      return T.MathUtils.lerp(shore,6.1,hamlet);
+      return T.MathUtils.lerp(T.MathUtils.lerp(shore,6.1,hamlet),6.0,yueming);
     }
     const z=edge(x)-d;
     const shoulder=smooth(x,148,174)*(1-smooth(x,820,910));
@@ -120,22 +121,39 @@ export function createBayCoast(scene,id){
   root.add(new T.Mesh(mesh,mat));
 
   // Instance repeated natural and built features in just a few draw calls.
+  const gableGeo=new T.BufferGeometry();
+  gableGeo.setAttribute('position',new T.Float32BufferAttribute([
+    -.5,-.5,.5, .5,-.5,.5, .5,.5,0,   -.5,-.5,.5, .5,.5,0, -.5,.5,0,
+    .5,-.5,-.5, -.5,-.5,-.5, -.5,.5,0, .5,-.5,-.5, -.5,.5,0, .5,.5,0,
+    .5,-.5,.5, .5,-.5,-.5, .5,.5,0,   -.5,-.5,-.5, -.5,-.5,.5, -.5,.5,0,
+    -.5,-.5,-.5, .5,-.5,-.5, .5,-.5,.5, -.5,-.5,-.5, .5,-.5,.5, -.5,-.5,.5
+  ],3));
+  gableGeo.computeVertexNormals();
+  const wedgeGeo=new T.BufferGeometry();
+  wedgeGeo.setAttribute('position',new T.Float32BufferAttribute([
+    -.5,-.5,.5, .5,-.5,.5, .5,.5,-.5,  -.5,-.5,.5, .5,.5,-.5, -.5,.5,-.5,
+    .5,-.5,-.5, -.5,-.5,-.5, -.5,.5,-.5, .5,-.5,-.5, -.5,.5,-.5, .5,.5,-.5,
+    .5,-.5,.5, .5,-.5,-.5, .5,.5,-.5,  -.5,-.5,-.5, -.5,-.5,.5, -.5,.5,-.5,
+    -.5,-.5,-.5, .5,-.5,-.5, .5,-.5,.5, -.5,-.5,-.5, .5,-.5,.5, -.5,-.5,.5
+  ],3));
+  wedgeGeo.computeVertexNormals();
   const shapes={round:new T.CylinderGeometry(.5,.5,1,48),rock:new T.DodecahedronGeometry(1),box:new T.BoxGeometry(),
     pole:new T.CylinderGeometry(.5,.5,1,9),oval:new T.SphereGeometry(1,14,8),
-    arm:new T.CylinderGeometry(.34,.62,1,6)};
+    arm:new T.CylinderGeometry(.34,.62,1,6),gable:gableGeo,wedge:wedgeGeo};
   const batches={}, obj=new T.Object3D();
-  function add(shape,color,x,y,z,w,h,l,rx=0,ry=0,rz=0){
-    obj.position.set(x,y,z);obj.rotation.set(rx,ry,rz);obj.scale.set(w,h,l);obj.updateMatrix();
+  function add(shape,color,x,y,z,w,h,l,rx=0,ry=0,rz=0,order='XYZ'){
+    obj.position.set(x,y,z);obj.rotation.set(rx,ry,rz,order);obj.scale.set(w,h,l);obj.updateMatrix();
     (batches[shape]??=[]).push([obj.matrix.clone(),new T.Color(color)]);
   }
   const box=(...args)=>add('box',...args), rock=(...args)=>add('rock',...args);
   for(let i=0;i<4300;i++){
-    const x=(rand()-.5)*(i<2600?650:2200),d=32+rand()**2*230;
-    if(!bay && (d<36 || (abs(x)<95 && d>148) ||
-      (x<-159 && x>-375 && d<75) || (abs(x+15)<10 && d<166)))continue;
-    if(bay && (abs(x+1072-.19*(edge(x)-d-165))<48 || (x<-160&&d<73)))continue;
-    if(bay && ((x>-75 && x<177 && d<163) || (x>165 && edge(x)-d>road(x)-53) || d<47))continue;
-    const y=height(x,d),z=edge(x)-d, r=(1+rand()*3.6)*(bay?.73:1)*(.32+smooth(d,32,67));
+    const x=(rand()-.5)*(i<2600?650:2200),d=32+rand()**2*230,z=edge(x)-d;
+    if(!bay && (d<36 || (x>-105 && x<155 && d>148 && d<368) ||
+      (x>342 && x<495 && z<-325 && z>-482) ||
+      (x<-159 && x>-375 && d<78) || (abs(x+15)<10 && d<166)))continue;
+    if(bay && (abs(x+1072-.19*(z-165))<48 || (x<-160&&d<73)))continue;
+    if(bay && ((x>-75 && x<177 && d<163) || (x>165 && z>road(x)-53) || d<47))continue;
+    const y=height(x,d), r=(1+rand()*3.6)*(bay?.73:1)*(.32+smooth(d,32,67));
     const tone=[0x284532,0x416436,0x617837,0x394f26,0x536d3b][i%5];
     rock(tone,x,y+r*.40,z,r,r*(bay?.98:1.36),r*.95,rand()*.38,rand()*6);
     if(i%3===0)rock(0x759043,x+.25*r,y+r*1.05,z,r*.76,r*.57,r*.69);

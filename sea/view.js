@@ -4,7 +4,7 @@ import {barriers} from './scattering.js?v=scatter6';
 import {sites,shoreline} from './sites.js';
 import {zhunanBeachZ} from './zhunan.js?v=scatter6';
 import {breakerShape} from './breakerShape.js?v=coast7';
-import {createBayCoast} from './bayCoast.js?v=coast7';
+import {createBayCoast} from './bayCoast.js?v=wuwei1';
 import * as THREE from './three.module.min.js';
 import { WaveField } from './waves.js?v=windcolor1';
 import { createOceanModule } from './ocean.js?v=coast7';
