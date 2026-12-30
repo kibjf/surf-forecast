@@ -26,7 +26,7 @@ function tideChart(events,h,esc){
     <circle cx="${x}" cy="${y(at.level)}" r="3.5" fill="#ffcb73" stroke="#102630" stroke-width="1.2"/>`:''}
   </svg><span>${label}</span>`;
 }
-export function createGallery(root,{spots,dates,pretty,hoursFor,tideEvents,models,esc,select,playInline}){
+export function createGallery(root,{spots,dates,pretty,hoursFor,tideEvents,models,esc,select,playInline,surfScore}){
   const daylightHours=d=>hoursFor(d).filter(h=>h>=5&&h<=17);
   const available=dates.filter(d=>daylightHours(d).length);
   if(!available.length){
@@ -36,20 +36,26 @@ export function createGallery(root,{spots,dates,pretty,hoursFor,tideEvents,model
   const items=spots.filter(sp=>models.some(m=>m.sp===sp)).map(sp=>({
     id:models.find(m=>m.sp===sp).id,sp,name:sp.key==='中角'?'中角灣':sp.key
   }));
+  const requested=new URLSearchParams(location.search).get('view');
+  let date,hour,raf,revision=0,angle=angles.some(([id])=>id===requested)?requested:'beach';
   root.innerHTML=`
     <div class="gallery-controls">
       <div class="compact-row">
         <button type="button" aria-controls="gallery-days" aria-expanded="false"></button>
         <button type="button" aria-controls="gallery-angles" aria-expanded="false"></button>
         <button class="all-wind" aria-pressed="true"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8h10a3 3 0 1 0-3-3M2 12h17a3 3 0 1 1-3-3M4 16h9a3 3 0 1 1-3 3"/></svg>風線</button>
+        <button type="button" class="share-waves" title="複製這個時段的分享連結" aria-label="複製分享連結">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg>
+        </button>
       </div>
+      <div class="gallery-share-note" role="status"></div>
       <div class="gallery-days" id="gallery-days" hidden role="group" aria-label="3D 預報日期">${available.map(d=>`<button value="${d}">${pretty(d)}<small>${esc(d.slice(5).replace('-','/'))}</small></button>`).join('')}</div>
       <div class="gallery-hours" role="group" aria-label="3D 預報時間">
         <input type="range" min="0" step="1" aria-label="預報時段">
         <div class="hour-ticks"></div>
       </div>
       <div class="gallery-angles" id="gallery-angles" hidden role="group" aria-label="全部浪點視角">
-        ${angles.map(([key,label])=>`<button type="button" data-view="${key}" aria-pressed="${key==='beach'}">${label}</button>`).join('')}
+        ${angles.map(([key,label])=>`<button type="button" data-view="${key}" aria-pressed="${key===angle}">${label}</button>`).join('')}
       </div>
     </div>
     <div class="wave-cards">${items.map(item=>`<article>
@@ -66,7 +72,6 @@ export function createGallery(root,{spots,dates,pretty,hoursFor,tideEvents,model
   const days=root.querySelector('.gallery-days'),times=root.querySelector('.gallery-hours');
   const slider=times.querySelector('input'),ticks=times.querySelector('.hour-ticks');
   const wind=root.querySelector('.all-wind');
-  let date,hour,raf,revision=0,angle='beach';
   const cameras=root.querySelector('.gallery-angles');
   const bar=root.querySelector('.gallery-controls');
   const [dayBtn,viewBtn]=bar.querySelectorAll('[aria-controls]');
@@ -87,6 +92,33 @@ export function createGallery(root,{spots,dates,pretty,hoursFor,tideEvents,model
     if(active&&e.key==='Escape'){expand(null);active.focus()}
   });
   viewBtn.textContent=angles.find(([id])=>id===angle)[1];
+  const note=bar.querySelector('.gallery-share-note');
+  let clearNote;
+  function shareURL(){
+    const url=new URL(location.pathname,location.origin);
+    url.search=new URLSearchParams({date,hour,view:angle});
+    url.hash='waves';
+    return url;
+  }
+  bar.querySelector('.share-waves').onclick=async()=>{
+    expand(null);
+    const url=shareURL().href;
+    const label=dayBtn.textContent+' '+clock(hour);
+    clearTimeout(clearNote);
+    try{
+      await navigator.clipboard.writeText(url);
+      note.textContent='已複製 '+label+' 的連結';
+      clearNote=setTimeout(()=>note.replaceChildren(),2500);
+    }catch{
+      const input=document.createElement('input');
+      input.readOnly=true;
+      input.value=url;
+      input.setAttribute('aria-label','分享連結');
+      note.replaceChildren('請手動複製',input);
+      input.focus({preventScroll:true});
+      input.select();
+    }
+  };
   let activeGame=false;
   async function play(i,link){
     if(activeGame||!i.valid)return;
@@ -113,6 +145,8 @@ export function createGallery(root,{spots,dates,pretty,hoursFor,tideEvents,model
     const button=e.target.closest('[data-view]');
     if(!button||button.dataset.view===angle)return;
     angle=button.dataset.view;
+    note.replaceChildren();
+    history.replaceState(history.state,'',shareURL());
     viewBtn.textContent=button.textContent;
     for(const b of cameras.children)b.setAttribute('aria-pressed',String(b===button));
     for(const i of items){
@@ -169,6 +203,7 @@ export function createGallery(root,{spots,dates,pretty,hoursFor,tideEvents,model
     const version=++revision;
     const hours=daylightHours(d);
     date=d;hour=h;
+    note.replaceChildren();
     for(const b of days.children)b.setAttribute('aria-pressed',String(b.value===d));
     dayBtn.textContent=pretty(d)+' '+d.slice(5).replace('-','/');
     if(times.dataset.date!==d){
@@ -189,6 +224,7 @@ export function createGallery(root,{spots,dates,pretty,hoursFor,tideEvents,model
       const link=card.querySelector('a');
       i.sky=null;i.slot=slot;i.t=4.5;i.last=0;
       const valid=slot&&[slot.wave_m,slot.wave_per_s,slot.wave_dir_deg,slot.dir_deg,slot.wspd_kt].every(Number.isFinite)&&slot.wave_per_s>0;
+      i.score=valid?surfScore(sp,slot):-Infinity;
       i.valid=!!valid;i.frame.disabled=!valid;i.dirty=!!valid;status(i);
       link.hidden=!valid;
       syncLink(i);
@@ -207,6 +243,12 @@ export function createGallery(root,{spots,dates,pretty,hoursFor,tideEvents,model
         schedule();
       });
     }
+    // Keep ties in the original forecast order and preserve existing WebGL canvases.
+    const list=root.querySelector('.wave-cards');
+    [...items].sort((a,b)=>b.score-a.score).forEach((i,rank)=>{
+      if(list.children[rank]!==i.card)list.insertBefore(i.card,list.children[rank]);
+      i.card.classList.toggle('top-spot',rank===0&&i.valid);
+    });
     schedule();
   }
   function change(requestedDate,requestedHour){
@@ -215,9 +257,7 @@ export function createGallery(root,{spots,dates,pretty,hoursFor,tideEvents,model
     const h=daylightHours(d).reduce((a,b)=>Math.abs(b-target)<Math.abs(a-target)?b:a);
     update(d,h);
     select(d,h);
-    const url=new URL(location.href);
-    url.searchParams.set('date',d);url.searchParams.set('hour',h);
-    history.replaceState(null,'',url);
+    history.replaceState(history.state,'',shareURL());
   }
   days.onclick=e=>{
     const b=e.target.closest('button');

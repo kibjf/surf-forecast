@@ -77,7 +77,6 @@ h2.section::before {
 }
 .days-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 @media (max-width: 980px) { .days-grid { grid-template-columns: 1fr; } }
-.day-block { background: var(--soft,#f1f6f4); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
 .day-title { font-weight: 700; font-size: 0.92rem; margin-bottom: 8px; color: var(--label,#155357); }
 .fc-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
 .fc-table th { text-align: left; color: var(--muted); font-weight: 500; padding: 4px 6px; border-bottom: 1px solid var(--line); font-size: 0.75rem; }
@@ -104,8 +103,6 @@ h2.section::before {
 .tide-type { color: var(--label,#155357); font-family: "Noto Sans TC", sans-serif; font-size: 0.78rem; }
 .tide-time { color: var(--cyan); }
 .tide-h { color: var(--muted); text-align: right; }
-.tide-src { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 0.75rem; color: var(--muted); padding-left: 8px; }
-.tide-src a { color: var(--cyan); }
 .takeaway {
   background: linear-gradient(135deg, rgba(56,189,248,0.12), rgba(251,191,36,0.08));
   border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; margin: 8px 0 28px;
@@ -207,12 +204,14 @@ footer.page-foot{margin-top:20px;padding:16px 0 6px;border-top:1px solid var(--l
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
   align-items: baseline; margin-bottom: 8px; padding: 0 4px;
 }
-.scatter-block .scatter-head h3 {
-  margin: 0; font-size: 0.98rem; color: var(--cyan); font-weight: 700;
-}
-.scatter-block .scatter-head p {
-  margin: 0; font-size: 0.78rem; color: var(--muted); max-width: 56ch;
-}
+#tab-scatter .scatter-head,.wind-bands{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--muted);font-weight:600}
+#tab-scatter .scatter-head b{font-size:18px}
+.wind-key{color:#139ddb}.wave-key{color:#cf8814}
+[data-theme=dark] .wind-key{color:#38bdf8}[data-theme=dark] .wave-key{color:#fbbf24}
+.wind-bands{justify-content:center;margin:8px 0 12px}
+.wind-bands span+span:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:#34d399}
+.wind-bands span:nth-child(3):before{background:#fbbf24}
+.wind-bands span:nth-child(4):before{background:#fb7185}
 .scatter-svg-wrap { border-radius: 14px; overflow: hidden; border: 1px solid var(--line); }
 .scatter-cap {
   margin: 8px 4px 0; font-size: 0.72rem; color: var(--muted); line-height: 1.45;
@@ -539,7 +538,6 @@ h2.section:before{width:4px;height:22px;box-shadow:none;border-radius:3px}
 .tomorrow{margin-top:22px;gap:6px}
 .tomorrow h2,h2.section{font-size:20px}
 .spot-card{padding:12px 8px}
-.day-block{padding:8px 4px}
 .fc-table td{padding:5px 3px}
 }
 .glyph.arrow{color:inherit;margin:0}
@@ -577,6 +575,7 @@ h2.section:before{width:4px;height:22px;box-shadow:none;border-radius:3px}
 .breaker{height:var(--wave-height);bottom:212px;width:85%;max-width:74px}
 .breaker b{position:absolute;bottom:100%;width:100%;left:0;color:#08605d;font-size:16px}
 .breaker svg,.sea-curve svg{width:100%;height:100%;display:block}
+.sea-curve svg,.mini-tide svg{clip-path:inset(0 6.25%)}
 .breeze{top:127px;display:flex;flex-direction:column;align-items:center;line-height:1.35;font-weight:bold;color:#456}
 .breeze i{font:700 23px/30px Arial;border-radius:50%;width:30px;height:30px;background:currentColor;background:color-mix(in srgb,currentColor 12%,white);margin-bottom:3px}
 .breeze[data-band=弱風],.plot-key em:first-of-type{color:#087950}
@@ -589,9 +588,6 @@ h2.section:before{width:4px;height:22px;box-shadow:none;border-radius:3px}
 .plot-key span:first-child{margin-right:auto}
 .plot-key em{font-style:normal;font-weight:600}
 .plot-key em:before{content:'● ';font-size:11px}
-.numbers{border-top:1px solid var(--line);margin-top:16px;font-size:14px}
-.numbers summary{cursor:pointer;padding:16px 0 0;font-weight:600;color:var(--cyan)}
-.numbers[open] summary{padding-bottom:14px}
 @media(max-width:760px){
 .spot-card{padding:15px 12px}
 .day-select{gap:4px}
@@ -816,13 +812,17 @@ button.cross:hover,button.cross:focus-visible{border-color:#228779}
 .tide-time.first{left:clamp(26px,var(--x),50% - 27px)}
 .tide-time.last{left:clamp(50% + 27px,var(--x),100% - 26px)}
 }
+.row-pick[data-sample="5"],.row-pick[data-sample="6"]{transform:translateX(-12%)}
+.row-pick[data-sample="5"]:after,.row-pick[data-sample="6"]:after{left:12%}
+.moment[data-hour="5"] .pick-marker{transform:translateX(-20%)}
+.moment[data-hour="5"] .pick-marker:after{left:20%}
 </style>
 <meta name="theme-color" content="#09181f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="浪況誌">
 <link rel="apple-touch-icon" href="./app/icon-180.png">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="stylesheet" href="./app/shell.css?v=inlineB2">
+<link rel="stylesheet" href="./app/shell.css?v=timeline2">
 <script src="./app/shell.js"></script>
 </head>
 <body>
@@ -925,10 +925,11 @@ button.cross:hover,button.cross:focus-visible{border-color:#228779}
 <h2 class="section" id="wws-section-title"></h2>
   <div class="scatter-block">
     <div class="scatter-head">
-      <h3>散佈圖 · 預報圓點 ／ 即時菱形 · 點旁縮寫</h3>
-      <p>X＝風速 (kt)、Y＝浪高 (m)；標記大小固定。圖上以色點＋<strong>點旁縮寫</strong>標示；完整數值見下方對照表。每點兩支箭頭：<strong style="color:#38bdf8">青＝風向</strong>、<strong style="color:#fbbf24">金＝浪向</strong>，皆為<strong>去向／吹往／傳往（flow to）</strong>（北風→朝南；北=0°、東=90°）。拖曳下方<strong>預報時間</strong>軸可切換時次（即時菱形固定）。</p>
+      <span>● 預報　◆ 即時浮標</span>
+      <span><b class="wind-key">↗</b> 風吹方向　<b class="wave-key">↗</b> 浪行方向</span>
     </div>
     <div class="scatter-svg-wrap" id="scatter-svg-wrap"></div>
+    <div class="wind-bands"><span>風速（kt）</span><span>低於 8</span><span>8–14</span><span>15 以上</span></div>
     <div class="scatter-time" id="wws-time-ui">
       <div class="scatter-time-row">
         <label class="scatter-time-label" for="wws-time-range">預報時間</label>
@@ -945,15 +946,15 @@ button.cross:hover,button.cross:focus-visible{border-color:#228779}
     <div class="similar-panel" id="similar-panel">
       <div class="similar-head">
         <h3>類似浪況</h3>
-        <p>依目前滑桿時次的 Windguru 風／浪，從歷史直播檔找最接近的實況（中角／無尾港／假日之森）。</p>
+        <p>與所選時段相近的歷史影像</p>
       </div>
       <p class="similar-note" id="similar-note" hidden></p>
       <div class="similar-grid" id="similar-grid"></div>
     </div>
 
-    <p class="scatter-cap" id="wws-cap"></p>
+
     <details class="scatter-table">
-      <summary>完整數值對照（含風向／浪向）</summary>
+      <summary>各浪點數值對照</summary>
       <table>
         <thead><tr><th>縮寫</th><th>據點</th><th>來源</th><th>風速 kt</th><th>浪高 m</th><th>週期 s</th><th>風向</th><th>浪向</th></tr></thead>
         <tbody id="wws-table-body">
@@ -1347,14 +1348,8 @@ window.__initScatter = function () {
   var xmin = axis.xmin, xmax = axis.xmax, ymin = axis.ymin, ymax = axis.ymax;
   var MR = axis.marker_r || 8, AL = axis.arrow_len || 40;
   var offsets = DATA.label_offsets || {};
-  var today = DATA.today || "";
-  var cwaAt = DATA.cwa_at || "";
   var range = document.getElementById("wws-time-range");
   var label = document.getElementById("wws-time-label");
-  var title = document.getElementById("wws-title");
-  var foot = document.getElementById("wws-foot");
-  var cap = document.getElementById("wws-cap");
-  var sec = document.getElementById("wws-section-title");
   var layer = document.getElementById("wws-forecast-layer");
   var tbody = document.getElementById("wws-table-body");
   if (!range || !layer) return;
@@ -1401,10 +1396,6 @@ window.__initScatter = function () {
     html += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + r.toFixed(1) +
       '" fill="' + esc(p.color) + '" stroke="#fff" stroke-width="1.6" opacity="0.95"/>';
     return html;
-  }
-  function titleText(slot) {
-    if (slot.date === today) return "今日 " + String(slot.hour).padStart(2, "0") + ":00 風速 × 浪高　預報 vs 即時浮標";
-    return slot.label + " 風速 × 浪高　預報 vs 即時浮標";
   }
   function windCell(p) {
     var wd = p.wind_dir || "";
@@ -1458,17 +1449,6 @@ window.__initScatter = function () {
     (slot.forecast || []).forEach(function (p) { html += labelMarkup(p); });
     setSvgContent(layer, html);
     if (label) label.textContent = slot.label;
-    if (title) title.textContent = titleText(slot);
-    if (foot) {
-      foot.textContent = "預報 " + slot.label + " 台北｜即時約 " + cwaAt +
-        "｜北海岸三點即時共用富貴角（只顯示一點）｜後龍／假日之森共用新竹略偏移｜綠<8kt／黃8–14／紅≥15";
-    }
-    if (cap) {
-      cap.innerHTML = "資料：Windguru GFS 預報（" + esc(slot.label) +
-        " 台北）＋ CWA 浮標即時（約 " + esc(cwaAt) +
-        "）。縮寫：後龍、假森、松柏、中角、翡灣、石門、無尾、烏石、富貴（即時）。預報與即時座標接近時預報點會略偏移以免重疊。後龍／假日之森共用新竹浮標；<strong>北海岸三點即時共用富貴角浮標（只顯示一點）</strong>（中角／翡翠灣／石門婚紗 → 富貴角 C6AH2，預報圓點仍各自顯示）；無尾港→蘇澳資料浮標 46706A；烏石→龜山島浮標 46708A。綠帶&lt;8 kt、黃 8–14、紅 ≥15。";
-    }
-    if (sec) sec.textContent = "風速 × 浪高（" + slot.label + "）";
     range.value = String(idx);
     range.setAttribute("aria-valuenow", String(idx));
     updateTable(slot);
@@ -1601,7 +1581,7 @@ window.__initTabs = function () {
     setHTML('stamp',`${md(D.today)}　${esc(hm(D.generated_at))} 更新`);
     const cards = hours.map(h => `
       <article class="morning">
-        <div class="line"><b>${esc(h.label || pad2(h.hour)+':00')}</b><span>浪高 m</span><span>週期 s</span><span>風速 kt</span></div>
+        <div class="line"><b>${esc(h.label || pad2(h.hour)+':00')}</b><span>浪高 m</span><span>週期 s</span><span>風速（kt）</span></div>
         ${(h.top || []).map((t,i)=>`<button class="line" data-date="${esc(D.tomorrow)}" data-hour="${h.hour}" data-jump="spot-${esc(find(t.short)?.wg_id)}" title="查看${esc(t.short)}預報，浪向${esc(t.wave_dir_zh || '—')}">
           <strong><i>${i+1}</i>${esc(t.short)}</strong><span>${value(t.wave_m,1)}</span><span>${value(t.wave_per_s,1)}</span><span>${value(t.wspd_kt)}</span>
         </button>`).join('') || '此時段尚無預報'}
@@ -1781,12 +1761,16 @@ window.__initTabs = function () {
     if (!connected(a,b)) return '潮勢未定';
     return (a.height_cm < b.height_cm ? '漲潮 ↗' : '退潮 ↘')+'　'+b.time+' '+b.type;
   }
+  // Reserve half a two-hour bar at each edge of the shared time axis.
+  const chartStart=5,chartEnd=19,chartSpan=chartEnd-chartStart+2;
+  const chartHour=h=>Number.isFinite(h)&&h>=chartStart&&h<=chartEnd;
+  const chartX=h=>(h-chartStart+1)*100/chartSpan;
   // A third of each time interval keeps the Bézier x coordinate linear.
   function tideShape(events,baseline,amplitude){
     const heights=events.map(e=>e.height_cm);
     const top=Math.max(...heights), range=top-Math.min(...heights) || 1;
     const y=e=>baseline+amplitude*(top-e.height_cm)/range;
-    const x=e=>e.hour*100/24;
+    const x=e=>chartX(e.hour);
     function segment(a,b){
       const dx=(x(b)-x(a))/3;
       return `M${x(a)} ${y(a)} C${x(a)+dx} ${y(a)} ${x(b)-dx} ${y(b)} ${x(b)} ${y(b)}`;
@@ -1796,9 +1780,9 @@ window.__initTabs = function () {
   function waveStrip(slots,hour,peak,pick){
     const tag=pick
       ? `<span class="row-pick ${pick.passed?'past':pick.windy?'windy':'good'}" data-sample="${pick.best.hour}"
-          style="left:${100*pick.best.hour/24}%">${pick.label} ${pick.time}</span>`
+          style="left:${chartX(pick.best.hour)}%">${pick.label} ${pick.time}</span>`
       : '<span class="row-pick-empty">白天預報不足</span>';
-    const bars=slots.filter(s=>isNum(s.hour));
+    const bars=slots.filter(s=>chartHour(s.hour));
     // Keep labels apart in narrow cards while retaining every forecast sample.
     const labeled=[hour];
     bars.forEach(s=>{if(labeled.every(h=>Math.abs(s.hour-h)>=4)) labeled.push(s.hour)});
@@ -1814,7 +1798,7 @@ window.__initTabs = function () {
       const wind=`${s.dir_zh?s.dir_zh+'風':'風向未提供'} ${s.wspd_kt??'—'} kt`;
       const gap=Math.min(2,s.hour-(bars[i-1]?.hour??-2),(bars[i+1]?.hour??26)-s.hour);
       return `<span class="wave-sample${labeled.includes(s.hour)?' named':''}${selected?' selected':''}" data-sample="${s.hour}" data-gap="${gap}"
-        style="left:${100*s.hour/24}%;width:${gap*100/24}%;--bar:${100*(height??0)/peak}%"
+        style="left:${chartX(s.hour)}%;width:${gap*100/chartSpan}%;--bar:${100*(height??0)/peak}%"
         title="${time}:00　${value} m　${esc(wind)}"><span class="wave-stick"></span><b>${value}</b><small>${time}</small>
         <span class="hour-wind" data-band="${windBand(s.wspd_kt)}" aria-label="${esc(wind)}">${arrow}<span>${speed}</span></span></span>`;
     }).join('')}</span>`;
@@ -1825,7 +1809,7 @@ window.__initTabs = function () {
     events.forEach((b,i)=>{
       const a=events[i-1];
       if(b.hour===hour) marker=y(b);
-      if(!connected(a,b)||b.hour<=0||a.hour>=24) return;
+      if(!connected(a,b)||b.hour<=chartStart||a.hour>=chartEnd) return;
       const path=segment(a,b);
       plot+=`<path d="${path} V38 H${x(a)} Z" fill="#dceef8"/><path d="${path}" fill="none" stroke="#277ba8" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
       if(hour>a.hour && hour<b.hour){
@@ -1833,7 +1817,7 @@ window.__initTabs = function () {
         marker=y(a)+(y(b)-y(a))*t*t*(3-2*t);
       }
     });
-    const todayEvents=events.filter(e=>e.hour>=0 && e.hour<24);
+    const todayEvents=events.filter(e=>chartHour(e.hour));
     const labels=todayEvents.map(e=>{
       const kind=e.type==='滿潮'?'high':'low';
       const group=todayEvents.filter(event=>event.type===e.type);
@@ -1846,7 +1830,7 @@ window.__initTabs = function () {
 
     return `<span class="row-chart">
       ${waveStrip(slots,hour,peak,pick)}
-      <span class="mini-tide" style="--at:${hour/24*100}%">
+      <span class="mini-tide" style="--at:${chartX(hour)}%">
         <svg aria-hidden="true" viewBox="0 0 100 38" preserveAspectRatio="none">${plot}<path d="M25 0V38 M50 0V38 M75 0V38" stroke="#26668733" stroke-dasharray="2 2" vector-effect="non-scaling-stroke"/></svg>
         ${labels}
         ${marker==null?'':`<i style="top:${marker/38*100}%"></i>`}
@@ -1858,15 +1842,15 @@ window.__initTabs = function () {
     let curves='', labels='';
     events.forEach((b,i)=>{
       const a=events[i-1];
-      if(connected(a,b) && b.hour>0 && a.hour<24){
+      if(connected(a,b) && b.hour>chartStart && a.hour<chartEnd){
         const path=segment(a,b);
         curves+=`<path d="${path} V135 H${x(a)}Z" fill="#e6f1fb"/><path d="${path}" fill="none" stroke="#377faf" stroke-width="3" vector-effect="non-scaling-stroke"/>`;
       }
-      if(b.hour<0 || b.hour>=24) return;
+      if(!chartHour(b.hour)) return;
       const high=b.type==='滿潮';
       labels+=`<i style="left:${x(b)}%;top:${y(b)}px"></i><span style="left:clamp(33px,${x(b)}%,100% - 33px);top:${y(b)+(high?-26:7)}px">${esc(b.type)} <b>${esc(b.time)}</b></span>`;
     });
-    return `<div class="sea-curve"><svg viewBox="0 0 100 135" preserveAspectRatio="none" aria-hidden="true">${curves}</svg>${labels || '潮汐資料不足'}</div>`;
+    return `<div class="sea-curve"><svg viewBox="0 0 100 135" preserveAspectRatio="none" aria-hidden="true">${curves}</svg>${labels || (curves?'':'潮汐資料不足')}</div>`;
   }
   const windBand = v=>!isNum(v)?'未知':v<6?'弱風':v<=10?'中等':'強風';
   // Match the published daily_best surf scores. Tide is context, not a ranking input.
@@ -1892,11 +1876,11 @@ window.__initTabs = function () {
   }
   function dayVisual(sp,index) {
     const day=sp.days[index], events=tideEvents(sp,index);
-    const slots=(day.slots || []).filter(s=>isNum(s.hour));
+    const slots=(day.slots || []).filter(s=>chartHour(s.hour));
     const peak=Math.max(1.6,...slots.map(s=>s.wave_m||0));
     const pick=surfPick(sp,day);
     const near=pick?.best || slots.reduce((a,s)=>Math.abs(s.hour-15)<Math.abs(a.hour-15)?s:a,slots[0]);
-    const timeTicks=[0,3,6,9,12,15,18,21,24].map(h=>`<span style="left:${h/24*100}%">${pad2(h)}</span>`).join('');
+    const timeTicks=[5,7,9,11,13,15,17,19].map(h=>`<span style="left:${chartX(h)}%">${pad2(h)}</span>`).join('');
     const columns=slots.map((s,i)=>{
       const wave=isNum(s.wave_m)?s.wave_m.toFixed(1):'—';
       const wind=isNum(s.wspd_kt)?Number(s.wspd_kt.toFixed(1)):'—';
@@ -1904,7 +1888,7 @@ window.__initTabs = function () {
       const gap=Math.min(2,s.hour-(slots[i-1]?.hour??-2),(slots[i+1]?.hour??26)-s.hour);
       const chosen=s===pick?.best;
       const mark=chosen ? `<span class="pick-marker">${pick.label} ${pick.time}</span>` : '';
-      return `<button class="moment${chosen?' top-hour':''}" style="left:${s.hour/24*100}%;width:${gap/24*100}%" data-hour="${s.hour}" data-time="${pad2(s.hour)}時" data-gap="${gap}" aria-label="${esc(summary)}" aria-pressed="${s===near}">${mark}
+      return `<button class="moment${chosen?' top-hour':''}" style="left:${chartX(s.hour)}%;width:${gap/chartSpan*100}%" data-hour="${s.hour}" data-time="${pad2(s.hour)}時" data-gap="${gap}" aria-label="${esc(summary)}" aria-pressed="${s===near}">${mark}
         <span class="breaker" style="--wave-height:${(s.wave_m||0)*68/peak}px">
           <b>${wave}</b>
           <svg viewBox="0 0 60 60" preserveAspectRatio="none" aria-hidden="true">
@@ -1945,7 +1929,6 @@ window.__initTabs = function () {
       };
       function change(index){
         days.forEach((b,i)=>b.setAttribute('aria-pressed',i===index));
-        card.querySelectorAll('.day-block').forEach((d,i)=>d.hidden=i!==index);
         graph.innerHTML=dayVisual(sp,index);
         select(graph.querySelector('[aria-pressed=true]'));
         const top=graph.querySelector('.top-hour');
@@ -1969,45 +1952,7 @@ window.__initTabs = function () {
       "        <span>SST " + esc(sp.sst || "—") + "</span>\n      </div>\n    </header>\n" +
       `<div class="day-select">${(sp.days||[]).map((d,i)=>`<button data-date="${esc(d.date)}">${i===0?'今天':i===1?'明天':esc(d.weekday)} <small>${esc(d.date.slice(5).replace('-','/'))}</small></button>`).join('')}</div>
        <div class="day-visual"></div><button class="back-compare" data-jump="compare">↑ 回同時段比較</button>
-       <details class="numbers"><summary>逐時數值與潮位詳情</summary>
-       <p class="caveat">${esc(sp.caveat || "")}</p><div>`;
-    (sp.days || []).forEach(function (day) {
-      var rows = "";
-      (day.slots || []).forEach(function (s) {
-        var wdeg = isNum(s.dir_deg) ? s.dir_deg : 0;
-        var waveRot = isNum(s.wave_dir_deg) ? Number(s.wave_dir_deg).toFixed(0) : "0";
-        var trCls = ("slot " + (s.highlight ? "hl" : "")).trim();
-        rows += '        <tr class="' + trCls + '">\n' +
-          '          <td class="t">' + esc(s.time || pad2(s.hour) + ":00") + "</td>\n" +
-          '          <td class="wind">\n' +
-          '            <span class="arrow" style="transform:rotate(' + wdeg + 'deg)">↓</span>\n' +
-          '            <span class="wspd ' + esc(s.wind_class || "mod") + '">' + (isNum(s.wspd_kt) ? Math.round(s.wspd_kt) : "—") + " kt</span>\n" +
-          '            <span class="wspd-ms">(' + (isNum(s.wspd_ms) ? Number(s.wspd_ms).toFixed(1) : "—") + " m/s)</span>\n" +
-          '            <div class="sub">陣風 ' + (isNum(s.gust_kt) ? Math.round(s.gust_kt) : "—") + " kt · " + esc(s.dir_zh || "") + " " + Number(wdeg).toFixed(0) + "°</div>\n" +
-          "          </td>\n" +
-          '          <td class="wave">\n' +
-          '            <span class="arrow wave-a" style="transform:rotate(' + waveRot + 'deg)">↓</span>\n' +
-          "            <strong>" + (isNum(s.wave_m) ? Number(s.wave_m).toFixed(1) + " m" : "—") + "</strong> / " + (s.wave_per_s || "—") + "s\n" +
-          '            <div class="sub">' + esc(s.wave_dir_zh || "") + " " + waveRot + "°（" + esc(s.wave_dir || "") + "）</div>\n" +
-          "          </td>\n        </tr>";
-      });
-      var tides = day.tides || [];
-      var tideHtml = tides.length
-        ? tides.map(function (e) {
-            var h = Number(e.height_cm);
-            return '<span class="tide-ev"><b>' + esc(e.type) + "</b> " + esc(e.time) + "（" + (h >= 0 ? "+" : "") + h + " cm）</span>";
-          }).join(" ")
-        : "<span class='tide-ev'>（本日潮汐列較稀或尚無）</span>";
-      var tl = (sp.tide_station || {}).label || "";
-      html += '      <div class="day-block">\n        <div class="day-title">' + esc(day.title || day.date) + "</div>\n" +
-        '        <table class="fc-table">\n          <thead><tr><th>時間</th><th>風</th><th>浪</th></tr></thead>\n          <tbody>\n' +
-        rows + "</tbody>\n        </table>\n" +
-        '        <div class="tide-box">\n          <div class="tide-label">潮汐 · ' + esc(tl) + "</div>\n" +
-        '          <div class="tide-times">' + tideHtml + "</div>\n        </div>\n      </div>";
-    });
-    var ts = sp.tide_station || {};
-    html += "\n    </div>\n    <footer class=\"tide-src\">潮位站：" + esc(ts.station || "") + "（" + esc(ts.station_code || "") +
-      "）· 潮高為相對當地平均海平面 (cm) · " + esc(ts.range_note || "") + ' · <a href="' + esc(ts.source || "#") + '" target="_blank">CWA 來源</a></footer></details>\n  </section>';
+    </section>`;
     return html;
   }
   function setupComparison(D) {
@@ -2017,13 +1962,16 @@ window.__initTabs = function () {
     if(!dates.length || !spots.length){root.hidden=true;return}
     const hoursFor=date=>[...new Set(spots.flatMap(sp=>
       (sp.days?.find(d=>d.date===date)?.slots||[]).map(s=>s.hour)
-    ).filter(Number.isInteger))].sort((a,b)=>a-b);
+    ).filter(h=>Number.isInteger(h)&&chartHour(h)))].sort((a,b)=>a-b);
     const now=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date());
     const options=dates.flatMap(date=>hoursFor(date).map(hour=>({date,hour})));
     const next=options.find(o=>o.hour>=5 && o.hour<=15 && o.date+' '+pad2(o.hour)+':00'>=now);
     const query=new URLSearchParams(location.search);
     const requested=options.find(o=>o.date===query.get('date') && /^\d{1,2}$/.test(query.get('hour')) && o.hour===Number(query.get('hour')));
-    let {date,hour}=requested || next || options[0] || {date:dates[0],hour:9};
+    const sameDay=options.filter(o=>o.date===query.get('date'));
+    const nearest=/^([01]?\d|2[0-3])$/.test(query.get('hour'))&&sameDay.length
+      ?sameDay.reduce((a,b)=>Math.abs(a.hour-Number(query.get('hour')))<=Math.abs(b.hour-Number(query.get('hour')))?a:b):null;
+    let {date,hour}=requested || nearest || next || options[0] || {date:dates[0],hour:9};
     const pretty=d=>d===D.today?'今天':d===D.tomorrow?'明天':'週'+'日一二三四五六'[new Date(d+'T12:00:00Z').getUTCDay()];
     root.innerHTML=`
       <div class="compare-heading"><h2>同時段比浪 <output id="compare-clock" for="compare-slider"></output></h2>
@@ -2221,7 +2169,7 @@ window.__initTabs = function () {
       const key=r=>({surf:r.score,wave:r.s?.wave_m,wind:isNum(r.s?.wspd_kt)?-r.s.wspd_kt:null,map:0})[sort.value]??-Infinity;
       rows.sort((a,b)=>key(b)-key(a));
       const peak=Math.max(0.1,...rows.flatMap(({sp,index})=>
-        (sp.days?.[index]?.slots||[]).map(t=>isNum(t.wave_m)?t.wave_m:0)));
+        (sp.days?.[index]?.slots||[]).filter(t=>chartHour(t.hour)).map(t=>isNum(t.wave_m)?t.wave_m:0)));
       setHTML('cross-results',rows.map(({sp,s,index,score},i)=>{
         const title=`<strong>${esc(sp.short)}</strong>`;
         const day=sp.days?.[index];
@@ -2279,8 +2227,8 @@ window.__initTabs = function () {
       const grid=document.getElementById('tab-waves');
       if(!gallery){
         grid.textContent='準備 3D 浪況…';
-        gallery=import('./app/gallery.js?v=inlineB2').then(({createGallery})=>
-          createGallery(grid,{spots,dates,pretty,hoursFor,tideEvents,models,esc,playInline,
+        gallery=import('./app/gallery.js?v=rank1').then(({createGallery})=>
+          createGallery(grid,{spots,dates,pretty,hoursFor,tideEvents,models,esc,playInline,surfScore,
             select(d,h){date=d;hour=h;changeDay()}
           }));
       }
@@ -2309,8 +2257,16 @@ window.__initTabs = function () {
     var di = typeof S.default_index === "number" ? S.default_index : 0;
     var def = slots[di] || {};
     var label = def.label || "";
-    setText("wws-section-title", "風速 × 浪高（" + label + "）");
+    setText("wws-section-title", "風速 × 浪高");
     setHTML("scatter-svg-wrap", S.svg_base || "");
+    const svg=document.querySelector('#scatter-svg-wrap svg');
+    if(svg){
+      svg.querySelectorAll('#wws-title,#wws-foot').forEach(el=>el.remove());
+      for(const t of svg.querySelectorAll('text')){
+        if(t.textContent.startsWith('圓點＝預報'))t.remove();
+      }
+      if(svg.getAttribute('viewBox')==='0 0 980 600')svg.setAttribute('viewBox','0 48 980 510');
+    }
     setText("wws-time-label", label);
     var range = document.getElementById("wws-time-range");
     if (range) {
@@ -2331,12 +2287,6 @@ window.__initTabs = function () {
     if (noteEl) {
       if (note) { noteEl.textContent = note; noteEl.hidden = false; }
       else { noteEl.textContent = ""; noteEl.hidden = true; }
-    }
-    var cwaAt = S.cwa_at || dt(((D.meta || {}).buoy_fetched_at) || "");
-    var cap = document.getElementById("wws-cap");
-    if (cap) {
-      cap.innerHTML = "資料：Windguru GFS 預報（" + esc(label) + " 台北）＋ CWA 浮標即時（約 " + esc(cwaAt) +
-        "）。縮寫：後龍、假森、松柏、中角、翡灣、石門、無尾、烏石、富貴（即時）。預報與即時座標接近時預報點會略偏移以免重疊。後龍／假日之森共用新竹浮標；<strong>北海岸三點即時共用富貴角浮標（只顯示一點）</strong>（中角／翡翠灣／石門婚紗 → 富貴角 C6AH2，預報圓點仍各自顯示）；無尾港→蘇澳資料浮標 46706A；烏石→龜山島浮標 46708A。綠帶&lt;8 kt、黃 8–14、紅 ≥15。";
     }
   }
 
