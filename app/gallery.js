@@ -1,4 +1,4 @@
-import {createView} from '../sea/view.js?v=spots3';
+import {createView} from '../sea/view.js?v=spots-visible1';
 import {levelAt} from '../sea/localConditions.js?v=spots1';
 import {windColor} from '../sea/windFlow.js?v=windcolor1';
 import {hourlyWeather} from '../sea/rain.js?v=rain2';
@@ -135,7 +135,7 @@ export function createGallery(root,{spots,dates,pretty,hoursFor,tideEvents,model
     }finally{
       activeGame=false;
       for(const item of items)item.last=0;
-      schedule();
+      checkVisibility();
     }
     link.innerHTML=label;
   }
@@ -151,7 +151,7 @@ export function createGallery(root,{spots,dates,pretty,hoursFor,tideEvents,model
     viewBtn.textContent=button.textContent;
     for(const b of cameras.children)b.setAttribute('aria-pressed',String(b===button));
     for(const i of items){
-      i.view.setAngle(angle);
+      i.view?.setAngle(angle);
       syncLink(i);
     }
   };
@@ -163,29 +163,45 @@ export function createGallery(root,{spots,dates,pretty,hoursFor,tideEvents,model
     i.frame.ariaLabel=(i.playing?'暫停':'播放')+i.name;
     i.status.textContent=!i.valid?'此時段資料不足':i.playing?'Ⅱ 暫停':'▶ 播放';
   }
+  const mast=document.querySelector('.mast'),tabs=mast.querySelector('.main-tabs');
   function paint(now){
     raf=0;
     if(activeGame||root.hidden||document.hidden)return;
     for(const i of items){
-      if(!i.valid||!i.visible||(!i.playing&&!i.dirty))continue;
+      if(!i.valid||!i.visible||(!i.playing&&!i.dirty&&!i.redraw))continue;
+      if(!i.view){
+        i.view=createView(i.card,null,true,()=>{i.redraw=true;schedule()});
+        i.view.setAngle(angle);
+        if(wind.getAttribute('aria-pressed')==='false')i.card.querySelector('[data-wind]').click();
+      }
       if(i.playing)schedule();
-      if(!i.dirty&&now-i.last<40)continue;
+      if(!i.dirty&&!i.redraw&&now-i.last<40)continue;
       if(i.dirty){
         i.view(i.slot,date,i.events,parseFloat(i.sp.sst),i.id,undefined,i.sp,i.sky);
         i.dirty=false;
       }
       const dt=i.playing&&i.last?Math.min(.15,(now-i.last)/1000):0;
       i.last=now;i.t+=dt;
+      i.redraw=false;
       i.view.frame(i.t,dt);
     }
   }
-  const observer=new IntersectionObserver(entries=>{
-    for(const e of entries){
-      const i=items.find(i=>i.frame===e.target);
-      i.visible=e.isIntersecting;i.last=0;
+  // Only the strip between the sticky controls and mobile tabs is visible.
+  function checkVisibility(){
+    if(root.hidden||document.hidden)return;
+    const top=Math.max(mast.getBoundingClientRect().bottom,bar.getBoundingClientRect().bottom);
+    const bottom=getComputedStyle(tabs).position==='fixed'?tabs.getBoundingClientRect().top:innerHeight;
+    for(const i of items){
+      const rect=i.frame.getBoundingClientRect();
+      const visible=Math.min(rect.bottom,bottom)>Math.max(rect.top,top);
+      if(i.visible!==visible){i.visible=visible;i.last=0}
     }
     schedule();
-  },{rootMargin:'100px 0px'});
+  }
+  const sizes=new ResizeObserver(checkVisibility);
+  for(const el of [bar,mast,tabs])sizes.observe(el);
+  window.addEventListener('scroll',checkVisibility,{passive:true});
+  window.addEventListener('resize',checkVisibility);
   root.querySelectorAll('article').forEach((card,index)=>{
     const i=items[index];
     const link=card.querySelector('.paddle-link');
@@ -195,10 +211,9 @@ export function createGallery(root,{spots,dates,pretty,hoursFor,tideEvents,model
       play(i,link);
     };
     i.card=card;i.frame=card.querySelector('.frame');i.status=i.frame.querySelector('span');
-    i.view=createView(card,null,true);
     i.playing=!matchMedia('(prefers-reduced-motion: reduce)').matches;
     i.frame.onclick=()=>{i.playing=!i.playing;i.last=0;status(i);schedule()};
-    observer.observe(i.frame);
+    sizes.observe(i.frame);
   });
   function update(d,h){
     const version=++revision;
@@ -244,13 +259,10 @@ export function createGallery(root,{spots,dates,pretty,hoursFor,tideEvents,model
         schedule();
       });
     }
-    // Keep ties in the original forecast order and preserve existing WebGL canvases.
-    const list=root.querySelector('.wave-cards');
-    [...items].sort((a,b)=>b.score-a.score).forEach((i,rank)=>{
-      if(list.children[rank]!==i.card)list.insertBefore(i.card,list.children[rank]);
-      i.card.classList.toggle('top-spot',rank===0&&i.valid);
-    });
-    schedule();
+    // Resolve ties in forecast order without moving any canvas.
+    const best=items.reduce((winner,i)=>i.valid&&(!winner||i.score>winner.score)?i:winner,null);
+    for(const i of items)i.card.classList.toggle('top-spot',i===best);
+    checkVisibility();
   }
   function change(requestedDate,requestedHour){
     const d=available.find(day=>day>=requestedDate)??available.at(-1);
@@ -277,7 +289,7 @@ export function createGallery(root,{spots,dates,pretty,hoursFor,tideEvents,model
     for(const i of items)i.card.querySelector('[data-wind]').click();
     wind.setAttribute('aria-pressed',String(wind.getAttribute('aria-pressed')!=='true'));
   };
-  document.addEventListener('visibilitychange',schedule);
+  document.addEventListener('visibilitychange',checkVisibility);
   return (d,h)=>{
     if(daylightHours(d).includes(h))update(d,h);
     else change(d,h);

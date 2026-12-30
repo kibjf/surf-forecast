@@ -19,7 +19,7 @@ import { conditions } from './config.js?v=spots1';
 
 import {simpleSite,simpleCoast} from './simpleCoast.js';
 
-export function createView(panel, media = null, gallery = false) {
+export function createView(panel, media = null, gallery = false, requestRedraw = null) {
   const canvas = panel.querySelector('canvas');
   const renderer = new THREE.WebGLRenderer({canvas, antialias: true});
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -125,6 +125,7 @@ export function createView(panel, media = null, gallery = false) {
     if (game?playing():!paused) frame = requestAnimationFrame(tick);
   }
 
+  const redraw=requestRedraw||render;
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
@@ -132,7 +133,7 @@ export function createView(panel, media = null, gallery = false) {
     renderer.setSize(Math.round(w*scale), Math.round(h*scale), false);
     camera.aspect = w/h;
     camera.updateProjectionMatrix();
-    render();
+    redraw();
   }
   new ResizeObserver(resize).observe(canvas);
   if(!gallery){
@@ -149,13 +150,13 @@ export function createView(panel, media = null, gallery = false) {
   windButton.onclick = () => {
     windOn = !windOn;
     windButton.setAttribute('aria-pressed', String(windOn));
-    render();
+    redraw();
   };
   if(scatterButton)scatterButton.onclick=()=>{
     scatterOn=!scatterOn;
     scatterButton.setAttribute('aria-pressed',String(scatterOn));
     if(field)field.walls=scatterOn?field.barriers:null;
-    render();
+    redraw();
   };
   function setAngle(key) {
     game?.exit();
@@ -164,7 +165,7 @@ export function createView(panel, media = null, gallery = false) {
     camera.updateProjectionMatrix();
     yaw = preset.yaw;
     for (const other of views) other.setAttribute('aria-pressed', String(other.dataset.view === key));
-    render();
+    redraw();
   }
   for(const button of views)button.onclick=()=>setAngle(button.dataset.view);
   if(!media)panel.querySelector('[data-view][aria-pressed="true"]')?.onclick();
@@ -175,7 +176,7 @@ export function createView(panel, media = null, gallery = false) {
   };
   function rotate(value) {
     yaw = value;
-    render();
+    redraw();
   }
   canvas.onpointermove = e => {
     if (canvas.hasPointerCapture(e.pointerId) && start)
