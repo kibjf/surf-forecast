@@ -858,18 +858,53 @@ button.cross:hover,button.cross:focus-visible{border-color:#228779}
 <section class="daily-best" id="daily-best" aria-label="每日最佳推薦">
 
   </section>
-  <div class="legend">
-    <span><i class="dot" style="background:var(--good)"></i>風速 &lt;6 kt 偏乾淨</span>
-    <span><i class="dot" style="background:var(--ok)"></i>6–10 kt 中等</span>
-    <span><i class="dot" style="background:#fb7185"></i>&gt;10 kt 浪面易亂</span>
-    <span>上方可切 早（05–09）／中（10–14）／晚（15:00）· 玩浪／玩風</span>
-    <span>箭頭＝風／浪去向（吹往／傳往）</span>
-  </div>
-
-  <p class="surf-rule">玩浪首選比較各浪點 05:00–15:00 的浪高、週期、風速與東岸浪向，清晨 05:00 扣 2 分。今天優先看尚未過的時次。潮勢供對照，未納入評分。下水前請確認現場海況與警示。</p>
   <nav class="shortcuts" id="shortcuts" aria-label="跳至浪點"></nav><div id="spot-cards"></div>
 </div>
 <section class="main-tab-panel" id="tab-waves" role="tabpanel" aria-labelledby="tab-btn-waves" hidden></section>
+<section id="tab-outside" class="main-tab-panel" aria-label="3D 浪況與遊戲" hidden>
+  <button id="back-waves" type="button" style="background:none;border:0;color:var(--cyan);font-weight:bold;padding:12px 0">‹ 3D 浪況總覽</button>
+      <figure class="sea-preview" hidden>
+        <div class="sea-views sea-spots" role="group" aria-label="3D 浪點" style="margin:0 0 10px">
+          <button data-spot3d="zhunan">竹南假日之森</button>
+          <button data-spot3d="wuwei">無尾港</button>
+          <button data-spot3d="zhongjiao">中角灣</button>
+          <button class="share-sea" type="button" title="複製目前浪點、時段和視角的連結"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg>分享連結</button>
+        </div>
+        <div class="share-note" role="status"></div>
+        <div class="sea-stage">
+          <canvas tabindex="0" aria-label="竹南假日之森 3D 浪況，左右拖曳或按方向鍵轉動視角"></canvas>
+          <div class="sea-label"><strong>竹南假日之森</strong> <small></small></div>
+          <div class="sea-tools"><button data-wind aria-pressed="true">風線</button><button data-play>Ⅱ 暫停</button></div>
+          <div class="sea-readings" aria-live="polite"></div>
+          <div class="sea-message">載入 3D 浪況中…</div>
+        </div>
+        <div class="outside-launch" hidden>
+          <label>下水點 <select aria-label="下水點" id="os-origin">
+            <option value="50">左側 50 m</option><option value="25">左側 25 m</option>
+            <option value="0" selected>正前方</option>
+            <option value="-25">右側 25 m</option><option value="-50">右側 50 m</option>
+          </select></label>
+          <button id="play-outside" type="button">▶ 來試試看划水到 Outside <span>抱板下水</span></button>
+        </div>
+        <div class="sea-views" role="group" aria-label="浪況視角">
+          <button data-view="lookout" aria-pressed="false">岸上俯瞰</button>
+          <button data-view="curl" aria-pressed="false">浪唇近看</button>
+          <button data-view="coast" aria-pressed="false">看向岸邊</button>
+          <button data-view="landmark" hidden aria-pressed="false">中角突堤</button>
+          <button data-view="base" hidden aria-pressed="false">基地近看</button>
+          <button data-view="high" aria-pressed="false">俯瞰浪組</button>
+          <button data-view="sea" aria-pressed="false">海面視角</button>
+          <button data-view="beach" aria-pressed="true">岸邊看海</button>
+          <button data-scattering aria-pressed="true" title="暫停後可比較同一瞬間的浪面，係數為估計值">堤防反射與繞射</button>
+          <span>左右拖曳環視 · 風線亮端指向下風處</span>
+        </div>
+        <a id="archive-comparison" hidden href="./compare.html" style="margin-top:12px;color:var(--cyan);font-weight:700">實拍影片與 3D 預報對照 ↗</a>
+        <div class="sea-local" aria-live="polite"></div>
+        <div class="sea-estimate"></div>
+        <div class="sea-estimate"><span data-rain></span> · 天氣資料 <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></div>
+        <figcaption><span></span>潮位由滿乾潮內插，依時段估算日照。碎浪位置為模擬值。海岸方位 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap 貢獻者</a></figcaption>
+      </figure>
+</section>
 <div class="main-tab-panel" id="tab-scatter" role="tabpanel" aria-labelledby="tab-btn-scatter" hidden>
 <h2 class="section" id="wws-section-title"></h2>
   <div class="scatter-block">
@@ -1416,6 +1451,7 @@ window.__initTabs = function () {
     today: document.getElementById("tab-today"),
     forecast: document.getElementById("tab-forecast"),
     waves: document.getElementById("tab-waves"),
+    outside: document.getElementById("tab-outside"),
     scatter: document.getElementById("tab-scatter")
   };
   function show(name) {
@@ -1425,7 +1461,7 @@ window.__initTabs = function () {
       if (k === name) p.removeAttribute("hidden"); else p.setAttribute("hidden", "");
     });
     tabs.forEach(function (btn) {
-      var on = btn.getAttribute("data-tab") === name;
+      var on = btn.getAttribute("data-tab") === (name==="outside"?"waves":name);
       btn.setAttribute("aria-selected", on ? "true" : "false");
     });
     try { history.replaceState(null, "", "#" + name); } catch (e) {}
@@ -1454,6 +1490,9 @@ window.__initTabs = function () {
       target.scrollIntoView({block:"start"});
   });
   var hash = (location.hash || "").replace(/^#/, "");
+  const params=new URLSearchParams(location.search);
+  if(hash==='forecast'&&params.has('spot')&&params.has('view'))hash='outside';
+  document.getElementById('back-waves').onclick=()=>document.getElementById('tab-btn-waves').click();
   if (hash && panels[hash]) show(hash); else show("today");
 })();
 
@@ -1953,51 +1992,7 @@ window.__initTabs = function () {
       </div>
       <div class="compare-days" role="group" aria-label="比較日期">${dates.map(d=>`<button data-day="${esc(d)}">${pretty(d)} <small>${esc(d.slice(5).replace('-','/'))}</small></button>`).join('')}</div>
       <div class="compare-hours" role="group" aria-label="比較時間"></div>
-      <figure class="sea-preview" hidden>
-        <div class="sea-views sea-spots" role="group" aria-label="3D 浪點" style="margin:0 0 10px">
-          <button data-spot3d="zhunan">竹南假日之森</button>
-          <button data-spot3d="wuwei">無尾港</button>
-          <button data-spot3d="zhongjiao">中角灣</button>
-          <button class="share-sea" type="button" title="複製目前浪點、時段和視角的連結"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg>分享連結</button>
-        </div>
-        <div class="share-note" role="status"></div>
-        <div class="sea-stage">
-          <canvas tabindex="0" aria-label="竹南假日之森 3D 浪況，左右拖曳或按方向鍵轉動視角"></canvas>
-          <div class="sea-label"><strong>竹南假日之森</strong> <small></small></div>
-          <div class="sea-tools"><button data-wind aria-pressed="true">風線</button><button data-play>Ⅱ 暫停</button></div>
-          <div class="sea-readings" aria-live="polite"></div>
-          <div class="sea-message">載入 3D 浪況中…</div>
-        </div>
-        <div class="outside-launch" hidden>
-          <label>下水點 <select aria-label="下水點" id="os-origin">
-            <option value="50">左側 50 m</option><option value="25">左側 25 m</option>
-            <option value="0" selected>正前方</option>
-            <option value="-25">右側 25 m</option><option value="-50">右側 50 m</option>
-          </select></label>
-          <button id="play-outside" type="button">▶ 來試試看划水到 Outside <span>抱板下水</span></button>
-        </div>
-        <div class="sea-views" role="group" aria-label="浪況視角">
-          <button data-view="lookout" aria-pressed="false">岸上俯瞰</button>
-          <button data-view="curl" aria-pressed="false">浪唇近看</button>
-          <button data-view="coast" aria-pressed="false">看向岸邊</button>
-          <button data-view="landmark" hidden aria-pressed="false">中角突堤</button>
-          <button data-view="base" hidden aria-pressed="false">基地近看</button>
-          <button data-view="high" aria-pressed="false">俯瞰浪組</button>
-          <button data-view="sea" aria-pressed="false">海面視角</button>
-          <button data-view="beach" aria-pressed="true">岸邊看海</button>
-          <button data-scattering aria-pressed="true" title="暫停後可比較同一瞬間的浪面，係數為估計值">堤防反射與繞射</button>
-          <span>左右拖曳環視 · 風線亮端指向下風處</span>
-        </div>
-        <a id="archive-comparison" hidden href="./compare.html" style="margin-top:12px;color:var(--cyan);font-weight:700">實拍影片與 3D 預報對照 ↗</a>
-        <div class="sea-local" aria-live="polite"></div>
-        <div class="sea-estimate"></div>
-        <div class="sea-estimate"><span data-rain></span> · 天氣資料 <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></div>
-        <figcaption><span></span>潮位由滿乾潮內插，依時段估算日照。碎浪位置為模擬值。海岸方位 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap 貢獻者</a></figcaption>
-      </figure>
-      <div class="tide-legend">細柱為浪高（m） · 箭頭指向風吹去的方向，下方為風速（kt）</div>
-      <p class="compare-pick-note"><strong>首選</strong> 比較各浪點 05–15 時的玩浪評分。點時間標籤即可比浪，橘框表示所選時段。</p>
-      <div id="cross-results"></div>
-      <p class="compare-help">點細柱或箭頭切換時間 · 點浪點看當天曲線 · 潮勢供對照，未納入玩浪評分</p>`;
+      <div id="cross-results"></div>`;
     const sort=root.querySelector('select');
     const times=root.querySelector('.compare-hours');
     const models=[
@@ -2005,7 +2000,7 @@ window.__initTabs = function () {
       ['wuwei','無尾港','無尾港礫灘、港邊聚落與澳仔角舊海防據點。假設淺灘坡度 7.2%。'],
       ['zhongjiao','中角','採中角預報，含衝浪基地和中角灣突堤。假設淺灘坡度 5.5%。']
     ].map(([id,key,note])=>({id,sp:spots.find(sp=>sp.key===key),note}));
-    const panel=root.querySelector('.sea-preview');
+    const panel=document.querySelector('#tab-outside .sea-preview');
     const message=panel.querySelector('.sea-message');
     const buttons=panel.querySelectorAll('[data-spot3d]');
     let beach,model,view,current;
@@ -2032,12 +2027,17 @@ window.__initTabs = function () {
       for(const [key,value] of Object.entries({spot:model.id,date,hour,view:selectedView()})){
         url.searchParams.set(key,value);
       }
-      url.hash='forecast';
+      url.hash='outside';
       return url;
     }
     function syncSelection(){
       notice.textContent='';
-      if(model && hour!=null && location.hash==='#forecast'){
+      if(location.hash==='#forecast'){
+        const url=new URL(location.href);
+        url.searchParams.delete('spot');url.searchParams.delete('view');
+        url.searchParams.set('date',date);url.searchParams.set('hour',hour);
+        history.replaceState(history.state,'',url);
+      }else if(model && hour!=null && location.hash==='#outside'){
         history.replaceState(history.state,'',setSelection(new URL(location.href)));
       }
     }
@@ -2177,11 +2177,12 @@ window.__initTabs = function () {
     });
     let gallery;
     window.addEventListener('surf-tab',({detail})=>{
+      if(detail==='forecast')syncSelection();
       if(detail!=='waves')return;
       const grid=document.getElementById('tab-waves');
       if(!gallery){
         grid.textContent='準備 3D 浪況…';
-        gallery=import('./app/gallery.js?v=slider1').then(({createGallery})=>
+        gallery=import('./app/gallery.js?v=outside2').then(({createGallery})=>
           createGallery(grid,{spots,dates,pretty,hoursFor,tideEvents,models,esc,
             select(d,h){date=d;hour=h;changeDay()}
           }));

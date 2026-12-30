@@ -41,7 +41,7 @@ export function createGallery(root,{spots,dates,pretty,hoursFor,tideEvents,model
   let date,hour,raf,revision=0,angle='beach';
   const cameras=root.querySelector('.gallery-angles');
   function syncLink(i){
-    i.card.querySelector('a').href='./?'+new URLSearchParams({spot:i.id,date,hour,view:angle})+'#forecast';
+    i.card.querySelector('a').href='./?'+new URLSearchParams({spot:i.id,date,hour,view:angle})+'#outside';
   }
   cameras.onclick=e=>{
     const button=e.target.closest('[data-view]');
@@ -116,7 +116,7 @@ export function createGallery(root,{spots,dates,pretty,hoursFor,tideEvents,model
       i.sky=null;i.slot=slot;i.t=4.5;i.last=0;
       const valid=slot&&[slot.wave_m,slot.wave_per_s,slot.wave_dir_deg,slot.dir_deg,slot.wspd_kt].every(Number.isFinite)&&slot.wave_per_s>0;
       i.valid=!!valid;i.frame.disabled=!valid;i.dirty=!!valid;status(i);
-      link.textContent='預報與遊戲 ›';
+      link.textContent='划水到 Outside ›';
       link.hidden=!valid;
       syncLink(i);
       const values=card.querySelector('.wave-values'),tide=card.querySelector('small');
