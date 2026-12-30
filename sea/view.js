@@ -133,12 +133,8 @@ export function createView(panel, media = null, gallery = false) {
     camera.updateProjectionMatrix();
     render();
   }
-  if(gallery){
-    renderer.setSize(640,360,false);
-    camera.aspect=16/9;
-    camera.updateProjectionMatrix();
-  }else{
-    new ResizeObserver(resize).observe(canvas);
+  new ResizeObserver(resize).observe(canvas);
+  if(!gallery){
     new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       if(!visible)game?.pause();

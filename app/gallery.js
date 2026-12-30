@@ -1,4 +1,4 @@
-import {createView} from '../sea/view.js?v=angles1';
+import {createView} from '../sea/view.js?v=wide1';
 import {levelAt} from '../sea/localConditions.js?v=coast7';
 import {windColor} from '../sea/windFlow.js?v=windcolor1';
 import {hourlyWeather} from '../sea/rain.js?v=rain2';
@@ -19,13 +19,13 @@ export function createGallery(root,{spots,dates,pretty,hoursFor,tideEvents,model
       <div class="gallery-hours" role="group" aria-label="3D 預報時間"></div>
     </div>
     <div class="wave-cards">${items.map(item=>`<article>
-      <div class="spot-title"><h3>${esc(item.name)}</h3></div>
+      <div class="spot-title"><h3>${esc(item.name)}</h3><a></a></div>
       <div hidden><button data-wind></button><button data-play></button><span data-rain></span><p class="sea-local"></p><p class="sea-estimate"></p></div>
+      <div class="wave-values"></div><small></small>
       <button class="frame" type="button" aria-label="播放${esc(item.name)}" aria-pressed="false"><canvas width="640" height="360"></canvas><span>準備中</span></button>
       <div class="gallery-angles" role="group" aria-label="${esc(item.name)}視角">
         ${angles(item.id).map(([key,label])=>`<button type="button" data-view="${key}" aria-pressed="${key==='beach'}">${label}</button>`).join('')}
       </div>
-      <div class="wave-values"></div><div class="wave-footer"><small></small><a></a></div>
     </article>`).join('')}</div>`;
   const days=root.querySelector('.gallery-days'),times=root.querySelector('.gallery-hours');
   const wind=root.querySelector('.all-wind');
