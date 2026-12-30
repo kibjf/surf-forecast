@@ -35,7 +35,7 @@ export function createGallery(root,{spots,dates,pretty,hoursFor,tideEvents,model
       <div class="wave-values"></div><small></small>
       <div class="wave-screen">
         <button class="frame" type="button" aria-label="播放${esc(item.name)}" aria-pressed="false"><canvas width="640" height="360"></canvas><span>準備中</span></button>
-        <a class="paddle-link" aria-label="${esc(item.name)} 玩玩划水">玩玩划水</a>
+        <a class="paddle-link" aria-label="${esc(item.name)} 玩玩划水出浪區,(Game)">玩玩划水出浪區,<span>(Game)</span></a>
       </div>
     </article>`).join('')}</div>`;
   const days=root.querySelector('.gallery-days'),times=root.querySelector('.gallery-hours');

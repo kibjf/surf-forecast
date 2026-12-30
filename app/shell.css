@@ -105,8 +105,10 @@ html[data-theme=dark] body{background:var(--bg);color:var(--text)}
 .wave-values b{font-size:21px}
 .wave-values span:last-child{margin-left:auto}
 .wave-values span:last-child:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--wind);box-shadow:0 0 0 1px #6785}
-.paddle-link{position:absolute;right:10px;bottom:10px;padding:0 16px;line-height:44px;border-radius:24px;background:#dcff63;color:#08252b;font-size:15px;font-weight:800;box-shadow:0 2px 10px #00192552;text-decoration:none}
-.paddle-link:hover,.paddle-link:focus-visible{background:#efffb0;color:#08252b;outline:2px solid #08252b}
+.wave-screen .paddle-link{position:absolute;right:10px;bottom:10px;padding:0 9px;line-height:26px;border-radius:14px;background:#05171cbf;color:#fff;font-size:12px;font-weight:600;white-space:nowrap;text-decoration:none}
+.paddle-link span{margin-left:3px;font-size:11px;color:#dcff91}
+.paddle-link::before{content:"";position:absolute;inset:-9px}
+.wave-screen .paddle-link:hover,.wave-screen .paddle-link:focus-visible{background:#05171cf2;outline:1px solid #dcff91}
 @media(max-width:940px){.gallery-controls{top:calc(59px + env(safe-area-inset-top))}}
 @media(max-width:760px){
   .gallery-title h2{font-size:23px}
