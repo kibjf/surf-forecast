@@ -497,12 +497,12 @@ h2.section:before{width:4px;height:22px;box-shadow:none;border-radius:3px}
 .tide-label-new{top:273px;color:#296b99}
 .track{position:relative;height:330px;background:linear-gradient(to right,#e7eeeb 1px,transparent 1px) 0 0/12.5% 100%;border-right:1px solid #e7eeeb}
 .track:before{content:"";position:absolute;top:118px;left:0;right:0;height:73px;border-block:1px solid var(--line)}
-.moment{top:0;height:100%;border-radius:7px;color:#59b7ad;font-size:14px;touch-action:manipulation}
+.moment{top:0;height:192px;font-variant-numeric:tabular-nums;border-radius:7px;color:#59b7ad;font-size:14px;touch-action:manipulation}
 .moment:is(:hover,[aria-pressed=true]){background:#0877730c;color:#04746e}
 .moment[aria-pressed=true]:after{content:'';position:absolute;top:0;bottom:0;left:50%;border-left:1.5px dashed #08777366;z-index:-1}
 .breaker,.breeze{position:absolute;left:50%;transform:translateX(-50%)}
-.breaker{height:var(--wave-height);bottom:212px;width:85%;max-width:74px}
-.breaker b{position:absolute;bottom:100%;width:100%;left:0;color:#08605d;font-size:16px}
+.breaker{height:var(--wave-height);bottom:74px;width:85%;max-width:74px}
+.breaker b{position:absolute;bottom:100%;white-space:nowrap;left:50%;transform:translateX(-50%);color:#08605d;font-size:16px}
 .breaker svg,.sea-curve svg{width:100%;height:100%;display:block}
 .sea-curve svg,.mini-tide svg{clip-path:inset(0 6.25%)}
 .breeze{top:127px;display:flex;flex-direction:column;align-items:center;line-height:1.35;font-weight:bold;color:#456}
@@ -531,16 +531,19 @@ h2.section:before{width:4px;height:22px;box-shadow:none;border-radius:3px}
 .breeze{top:132px}
 .sea-curve span{font-size:11px}
 .moment[data-gap="1"] .breeze i{width:15px;background:transparent}
-.moment[data-gap="1"]:not([aria-pressed=true]) :is(.breaker b,.breeze){visibility:hidden}
+.sea-axis:has([data-gap="1"]) .ticks span{font-size:clamp(10px,2.8vw,12px)}
+.moment[data-gap="1"] :is(.breaker b,.breeze){font-size:11px}
+.moment[data-gap="1"][data-even] .breaker b{bottom:calc(100% + 15px)}
+.moment[data-gap="1"][data-even] .breeze i{margin-bottom:17px}
+.track:has([data-gap="1"]) .breaker{height:calc(var(--wave-height)*.72)}
 .moment[aria-pressed=true]{z-index:2}
 .plot-key{font-size:11px;gap:7px;flex-wrap:wrap}
 .spot-head h2{font-size:22px}
 .spot-sub{font-size:12px}
 }
 @media(max-width:470px){
-.moment:not([aria-pressed=true]) .breaker b{display:none}
-.breeze{font-size:0}
-.moment[aria-pressed=true] .breeze{font-size:12px}
+.breeze,.breaker b{font-size:clamp(11px,3vw,12px)}
+.moment[data-gap="1"] .breeze i{font-size:14px}
 .breeze i{width:19px;height:19px;line-height:19px;font-size:17px}
 .plot-key span:first-child{width:100%}
 }
@@ -558,7 +561,8 @@ h2.section:before{width:4px;height:22px;box-shadow:none;border-radius:3px}
 @media(max-width:470px){
 .breaker{height:calc(var(--wave-height)*.78)}
 .moment[aria-pressed=true] .breaker{height:calc(var(--wave-height)*.78)}
-.sea-readout{display:grid;grid-template-columns:auto auto 1fr;gap:4px 8px}
+.sea-readout{display:grid;grid-template-columns:auto auto auto;justify-content:space-between;gap:2px 4px;font-size:clamp(11px,3.3vw,13px)}
+.sea-readout span:nth-child(3n){text-align:right}
 }
 .surf-rule{font-size:14px;color:var(--muted)}
 .surf-choice{--ink:#964109;--wash:#fff1d8;display:flex;align-items:center;flex-wrap:wrap;gap:5px 20px;border-radius:12px;background:var(--wash);color:var(--ink);padding:10px 16px;margin-bottom:6px;font-size:14px;font-weight:600}
@@ -1837,7 +1841,7 @@ window.__initTabs = function () {
     const peak=Math.max(1.6,...slots.map(s=>s.wave_m||0));
     const pick=surfPick(sp,day);
     const near=pick?.best || slots.reduce((a,s)=>Math.abs(s.hour-15)<Math.abs(a.hour-15)?s:a,slots[0]);
-    const timeTicks=[5,7,9,11,13,15,17,19].map(h=>`<span style="left:${chartX(h)}%">${pad2(h)}</span>`).join('');
+    const timeTicks=slots.map(({hour:h})=>`<span style="left:${chartX(h)}%">${pad2(h)}</span>`).join('');
     const columns=slots.map((s,i)=>{
       const wave=isNum(s.wave_m)?s.wave_m.toFixed(1):'—';
       const wind=isNum(s.wspd_kt)?Number(s.wspd_kt.toFixed(1)):'—';
@@ -1845,7 +1849,7 @@ window.__initTabs = function () {
       const gap=Math.min(2,s.hour-(slots[i-1]?.hour??-2),(slots[i+1]?.hour??26)-s.hour);
       const chosen=s===pick?.best;
       const mark=chosen ? `<span class="pick-marker">${pick.label} ${pick.time}</span>` : '';
-      return `<button class="moment${chosen?' top-hour':''}" style="left:${chartX(s.hour)}%;width:${gap/chartSpan*100}%" data-hour="${s.hour}" data-time="${pad2(s.hour)}時" data-gap="${gap}" aria-label="${esc(summary)}" aria-pressed="${s===near}">${mark}
+      return `<button class="moment${chosen?' top-hour':''}" style="left:${chartX(s.hour)}%;width:${gap/chartSpan*100}%" data-hour="${s.hour}" data-time="${pad2(s.hour)}時" data-gap="${gap}" ${s.hour%2===0?"data-even":""} aria-label="${esc(summary)}" aria-pressed="${s===near}">${mark}
         <span class="breaker" style="--wave-height:${(s.wave_m||0)*68/peak}px">
           <b>${wave}</b>
           <svg viewBox="0 0 60 60" preserveAspectRatio="none" aria-hidden="true">
