@@ -73,17 +73,17 @@ html[data-theme=dark] body{background:var(--bg);color:var(--text)}
 .gallery-controls{display:grid;gap:4px;position:sticky;top:83px;z-index:4;padding:4px 0 10px;background:var(--bg);border-bottom:1px solid var(--line)}
 .gallery-days{display:grid;gap:6px;grid-template-columns:repeat(5,1fr)}
 /* Range geometry matches the centres of the tappable time labels. */
-:is(.gallery-hours,.compare-hours){--edge:calc(50% / var(--slots));--rail:color-mix(in srgb,var(--muted) 32%,var(--bg));position:relative;min-width:0}
-:is(.gallery-hours,.compare-hours):before{content:"";position:absolute;inset:20px var(--edge) auto;height:4px;border-radius:8px;background:linear-gradient(to right,#298ea7,var(--cyan) var(--progress),var(--rail) var(--progress));pointer-events:none}
-:is(.gallery-hours,.compare-hours) input[type=range]{appearance:none;-webkit-appearance:none;display:block;position:relative;z-index:1;background:transparent;margin:0 auto;padding:0;border:0;width:calc(100% - 2 * var(--edge) + 22px);height:44px;cursor:grab;touch-action:pan-y}
-:is(.gallery-hours,.compare-hours) input:active{cursor:grabbing}
-:is(.gallery-hours,.compare-hours) input::-webkit-slider-thumb{-webkit-appearance:none;box-sizing:border-box;width:22px;height:22px;background:white;border:5px solid var(--cyan);border-radius:50%;box-shadow:0 0 0 3px var(--bg),0 0 0 6px color-mix(in srgb,var(--cyan) 18%,transparent)}
-:is(.gallery-hours,.compare-hours) input::-moz-range-thumb{box-sizing:border-box;width:22px;height:22px;background:white;border:5px solid var(--cyan);border-radius:50%;box-shadow:0 0 0 3px var(--bg),0 0 0 6px color-mix(in srgb,var(--cyan) 18%,transparent)}
+:is(.gallery-hours,.compare-hours,.scatter-hours){--edge:calc(50% / var(--slots));--rail:color-mix(in srgb,var(--muted) 32%,var(--bg));position:relative;min-width:0}
+:is(.gallery-hours,.compare-hours,.scatter-hours):before{content:"";position:absolute;inset:20px var(--edge) auto;height:4px;border-radius:8px;background:linear-gradient(to right,#298ea7,var(--cyan) var(--progress),var(--rail) var(--progress));pointer-events:none}
+:is(.gallery-hours,.compare-hours,.scatter-hours) input[type=range]{appearance:none;-webkit-appearance:none;display:block;position:relative;z-index:1;background:transparent;margin:0 auto;padding:0;border:0;width:calc(100% - 2 * var(--edge) + 22px);height:44px;cursor:grab;touch-action:pan-y}
+:is(.gallery-hours,.compare-hours,.scatter-hours) input:active{cursor:grabbing}
+:is(.gallery-hours,.compare-hours,.scatter-hours) input::-webkit-slider-thumb{-webkit-appearance:none;box-sizing:border-box;width:22px;height:22px;background:white;border:5px solid var(--cyan);border-radius:50%;box-shadow:0 0 0 3px var(--bg),0 0 0 6px color-mix(in srgb,var(--cyan) 18%,transparent)}
+:is(.gallery-hours,.compare-hours,.scatter-hours) input::-moz-range-thumb{box-sizing:border-box;width:22px;height:22px;background:white;border:5px solid var(--cyan);border-radius:50%;box-shadow:0 0 0 3px var(--bg),0 0 0 6px color-mix(in srgb,var(--cyan) 18%,transparent)}
 .hour-ticks{display:grid;grid-template-columns:repeat(var(--slots),minmax(0,1fr));margin-top:-3px}
-:is(#tab-waves,#tab-forecast) .hour-ticks button{justify-self:center;width:min(100%,76px);position:relative;font-size:clamp(11px,3.3vw,15px);border:none;height:32px;min-height:32px;border-radius:18px;color:var(--muted);background:transparent}
+:is(#tab-waves,#tab-forecast,#tab-scatter) .hour-ticks button{justify-self:center;width:min(100%,76px);position:relative;font-size:clamp(11px,3.3vw,15px);border:none;height:32px;min-height:32px;border-radius:18px;color:var(--muted);background:transparent}
 .hour-ticks button:before{content:"";position:absolute;top:-22px;left:50%;transform:translateX(-50%);width:6px;height:6px;background:var(--bg);border:1.5px solid var(--muted);border-radius:50%;pointer-events:none}
-:is(#tab-waves,#tab-forecast) .hour-ticks button:hover{color:var(--cyan)}
-:is(#tab-waves,#tab-forecast) .hour-ticks button[aria-pressed=true]{background:var(--hl);color:var(--cyan);font-weight:750}
+:is(#tab-waves,#tab-forecast,#tab-scatter) .hour-ticks button:hover{color:var(--cyan)}
+:is(#tab-waves,#tab-forecast,#tab-scatter) .hour-ticks button[aria-pressed=true]{background:var(--hl);color:var(--cyan);font-weight:750}
 .gallery-controls button{padding:0;font-variant-numeric:tabular-nums}
 .gallery-days small{margin-left:6px;font-weight:500}
 .gallery-controls button:hover{border-color:var(--cyan)}
@@ -146,10 +146,10 @@ html[data-theme=dark] body{background:var(--bg);color:var(--text)}
 @media(max-height:550px){.gallery-controls{position:static}}
 
 .compare-hours{margin:6px 0 14px}
-#compare-clock{color:var(--cyan);font-size:.8em;font-variant-numeric:tabular-nums}
-#tab-forecast .hour-ticks button{padding:0;min-width:0;cursor:pointer;font:inherit;font-size:14px;font-weight:650;font-variant-numeric:tabular-nums}
-@media(max-width:720px){.compare-hours .hour-ticks span{display:none}}
-@media(max-width:380px){.compare-heading h2{font-size:17px}.compare-heading select{max-width:44%}#tab-forecast .hour-ticks button{font-size:12px}}
+#compare-clock,#wws-time-label{color:var(--cyan);font-size:.8em;font-variant-numeric:tabular-nums}
+:is(#tab-forecast,#tab-scatter) .hour-ticks button{padding:0;min-width:0;cursor:pointer;font:inherit;font-size:14px;font-weight:650;font-variant-numeric:tabular-nums}
+@media(max-width:720px){:is(.compare-hours,.scatter-hours) .hour-ticks span{display:none}}
+@media(max-width:380px){.compare-heading h2{font-size:17px}.compare-heading select{max-width:44%}:is(#tab-forecast,#tab-scatter) .hour-ticks button{font-size:12px}}
 
 .wave-cards article:has(.inline-game)>.wave-screen,.inline-game>:not(.sea-stage){display:none!important}
 .wave-cards .inline-game{grid-column:1/-1;margin:0}
@@ -170,19 +170,19 @@ html[data-theme=dark] body{background:var(--bg);color:var(--text)}
 }
 
 /* Compact calendar and shared time controls */
-:is(#tab-waves,#tab-forecast) :is(.gallery-days,.compare-days){
+:is(#tab-waves,#tab-forecast,#tab-scatter) :is(.gallery-days,.compare-days,.scatter-days){
   padding:4px;gap:3px;background:var(--card);border:1px solid var(--line);border-radius:17px
 }
-:is(#tab-waves,#tab-forecast) :is(.gallery-days,.compare-days) button{
+:is(#tab-waves,#tab-forecast,#tab-scatter) :is(.gallery-days,.compare-days,.scatter-days) button{
   padding:0;display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;height:46px;
   border:0;border-radius:13px;background:transparent;color:var(--text);font-weight:650;font-size:15px
 }
-:is(.gallery-days,.compare-days) button small{margin:0;color:var(--muted);font:550 13px/1.2 system-ui;font-variant-numeric:tabular-nums}
-:is(#tab-waves,#tab-forecast) :is(.gallery-days,.compare-days) button:hover{background:var(--card2)}
-:is(#tab-waves,#tab-forecast) :is(.gallery-days,.compare-days) button[aria-pressed=true]{
+:is(.gallery-days,.compare-days,.scatter-days) button small{margin:0;color:var(--muted);font:550 13px/1.2 system-ui;font-variant-numeric:tabular-nums}
+:is(#tab-waves,#tab-forecast,#tab-scatter) :is(.gallery-days,.compare-days,.scatter-days) button:hover{background:var(--card2)}
+:is(#tab-waves,#tab-forecast,#tab-scatter) :is(.gallery-days,.compare-days,.scatter-days) button[aria-pressed=true]{
   background:var(--active);color:var(--on);box-shadow:0 2px 6px #00192124
 }
-:is(.gallery-days,.compare-days) button[aria-pressed=true] small{color:inherit}
+:is(.gallery-days,.compare-days,.scatter-days) button[aria-pressed=true] small{color:inherit}
 #tab-waves .compact-row button{border-radius:14px;height:42px}
 #tab-waves .compact-row [aria-controls=gallery-days]{color:var(--cyan);background:var(--hl);border-color:transparent}
 #tab-waves .compact-row [aria-controls=gallery-days]:before{
@@ -192,14 +192,19 @@ html[data-theme=dark] body{background:var(--bg);color:var(--text)}
 }
 #tab-waves .compact-row [aria-expanded=true]{border-color:var(--cyan)}
 #tab-waves .compact-row .share-waves{flex-basis:42px}
-#compare-clock{display:inline-block;font-size:14px;vertical-align:middle;background:var(--hl);padding:3px 9px;border-radius:16px}
+#compare-clock,#wws-time-label{display:inline-block;font-size:14px;vertical-align:middle;background:var(--hl);padding:3px 9px;border-radius:16px}
 @media(max-width:760px){
-  :is(#tab-waves,#tab-forecast) :is(.gallery-days,.compare-days) button{flex-direction:column;gap:2px;height:49px;font-size:14px;line-height:1.2}
-  :is(.gallery-days,.compare-days) button small{font-size:12px}
+  :is(#tab-waves,#tab-forecast,#tab-scatter) :is(.gallery-days,.compare-days,.scatter-days) button{flex-direction:column;gap:2px;height:49px;font-size:14px;line-height:1.2}
+  :is(.gallery-days,.compare-days,.scatter-days) button small{font-size:12px}
   #tab-waves .compact-row [aria-controls=gallery-days]{flex-grow:1.22}
 }
 @media(max-width:389px){
   #tab-waves .compact-row [aria-controls=gallery-days]:before{display:none}
   #tab-waves .compact-row [aria-expanded]{font-size:12px;padding:0 5px}
-  #compare-clock{padding:3px 6px;font-size:12px}
+  #compare-clock,#wws-time-label{padding:3px 6px;font-size:12px}
 }
+
+.scatter-days{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
+.scatter-hours{margin:6px 0 14px}
+.scatter-days button{cursor:pointer}
+@media(max-width:365px){.scatter-hours .hour-ticks button{font-size:11px}}

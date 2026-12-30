@@ -244,78 +244,7 @@ footer.page-foot{margin-top:20px;padding:16px 0 6px;border-top:1px solid var(--l
 .scatter-table table { width:100%; border-collapse:collapse; font-size:0.8rem; margin-top:8px; }
 .scatter-table th, .scatter-table td { padding:6px 8px; border-bottom:1px solid var(--line); text-align:left; }
 
-/* scatter-time-css */
-.scatter-time {
-  margin: 12px 0 4px; padding: 12px 14px; border-radius: 12px;
-  background: var(--soft,#f1f6f4); border: 1px solid var(--line, #1e3a5f);
-}
-.scatter-time-row {
-  display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 14px;
-  margin-bottom: 6px;
-}
-.scatter-time-label {
-  font-size: 0.85rem; font-weight: 700; color: var(--text, var(--label,#155357));
-  letter-spacing: 0.02em; white-space: nowrap;
-}
-.scatter-time-now {
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 1.2rem; font-weight: 700; color: var(--label,#155357);
-  min-width: 7.5rem; letter-spacing: 0.01em;
-}
-.scatter-time-track-wrap {
-  position: relative;
-  width: 100%;
-  padding: 4px 0;
-}
-.scatter-time-day-seps {
-  position: absolute; left: 11px; right: 11px; top: 0; bottom: 0;
-  pointer-events: none; z-index: 1;
-}
-.scatter-time-day-sep {
-  position: absolute; top: 50%; left: 0;
-  width: 2px; height: 18px; margin-top: -9px;
-  background: rgba(148, 163, 184, 0.65);
-  border-radius: 1px;
-  transform: translateX(-50%);
-  box-shadow: 0 0 0 1px var(--soft,#f1f6f4);
-}
-.scatter-time input[type=range] {
-  position: relative; z-index: 2;
-  display: block; width: 100%; height: 28px; margin: 0;
-  -webkit-appearance: none; appearance: none; background: transparent; cursor: pointer;
-}
-.scatter-time input[type=range]:focus { outline: none; }
-.scatter-time input[type=range]::-webkit-slider-runnable-track {
-  height: 6px; border-radius: 999px; background: linear-gradient(90deg,#1e3a5f,#334155);
-}
-.scatter-time input[type=range]::-webkit-slider-thumb {
-  -webkit-appearance: none; appearance: none; width: 22px; height: 22px; margin-top: -8px;
-  border-radius: 50%; background: #38bdf8; border: 2px solid var(--label,#155357); box-shadow: 0 0 0 3px rgba(56,189,248,.25);
-}
-.scatter-time input[type=range]::-moz-range-track {
-  height: 6px; border-radius: 999px; background: #1e3a5f; border: none;
-}
-.scatter-time input[type=range]::-moz-range-thumb {
-  width: 22px; height: 22px; border-radius: 50%; background: #38bdf8;
-  border: 2px solid var(--label,#155357);
-}
-.scatter-time-ticks {
-  position: relative;
-  height: 1.15rem;
-  margin: 2px 11px 0;
-  font-size: 0.72rem; color: var(--muted, #8b9bb4);
-}
-.scatter-time-day-tick {
-  position: absolute; top: 0;
-  transform: translateX(-50%);
-  white-space: nowrap; font-weight: 600; letter-spacing: 0.02em;
-  pointer-events: none;
-}
-@media (max-width: 560px) {
-  .scatter-time { padding: 10px 12px; }
-  .scatter-time-now { font-size: 1.05rem; }
-}
-/* /scatter-time-css */
+
 
 /* archive-live-css */
 .archive-live { margin: 18px 0 8px; }
@@ -822,7 +751,7 @@ button.cross:hover,button.cross:focus-visible{border-color:#228779}
 <meta name="apple-mobile-web-app-title" content="浪況誌">
 <link rel="apple-touch-icon" href="./app/icon-180.png">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="stylesheet" href="./app/shell.css?v=timeline2">
+<link rel="stylesheet" href="./app/shell.css?v=timeline3">
 <script src="./app/shell.js"></script>
 </head>
 <body>
@@ -922,7 +851,14 @@ button.cross:hover,button.cross:focus-visible{border-color:#228779}
       </figure>
 </section>
 <div class="main-tab-panel" id="tab-scatter" role="tabpanel" aria-labelledby="tab-btn-scatter" hidden>
-<h2 class="section" id="wws-section-title"></h2>
+<h2 class="section">風速 × 浪高 <output id="wws-time-label" for="wws-time-range"></output></h2>
+  <div id="wws-time-ui">
+    <div class="scatter-days" role="group" aria-label="預報日期"></div>
+    <div class="scatter-hours">
+      <input type="range" id="wws-time-range" min="0" step="1" aria-label="預報時間">
+      <div class="hour-ticks"></div>
+    </div>
+  </div>
   <div class="scatter-block">
     <div class="scatter-head">
       <span>● 預報　◆ 即時浮標</span>
@@ -930,19 +866,6 @@ button.cross:hover,button.cross:focus-visible{border-color:#228779}
     </div>
     <div class="scatter-svg-wrap" id="scatter-svg-wrap"></div>
     <div class="wind-bands"><span>風速（kt）</span><span>低於 8</span><span>8–14</span><span>15 以上</span></div>
-    <div class="scatter-time" id="wws-time-ui">
-      <div class="scatter-time-row">
-        <label class="scatter-time-label" for="wws-time-range">預報時間</label>
-        <span class="scatter-time-now" id="wws-time-label"></span>
-      </div>
-      <div class="scatter-time-track-wrap">
-        <div class="scatter-time-day-seps" id="wws-day-seps" aria-hidden="true"></div>
-        <input type="range" id="wws-time-range" min="0" max="0" step="1" value="0"
-               aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"
-               aria-label="預報時間" />
-      </div>
-      <div class="scatter-time-ticks" id="wws-day-ticks" aria-hidden="true"></div>
-    </div>
     <div class="similar-panel" id="similar-panel">
       <div class="similar-head">
         <h3>類似浪況</h3>
@@ -1341,7 +1264,8 @@ window.__initScatter = function () {
 (function () {
   var DATA = (window.SURF_DATA || {}).scatter;
   if (!DATA) return;
-  var slots = DATA.slots || [];
+  const allSlots = DATA.slots || [];
+  let slots=allSlots;
   if (!slots.length) return;
   var axis = DATA.axis || {};
   var ox = axis.ox || 58, oy = axis.oy || 58, pw = axis.pw || 880, ph = axis.ph || 460;
@@ -1449,6 +1373,9 @@ window.__initScatter = function () {
     (slot.forecast || []).forEach(function (p) { html += labelMarkup(p); });
     setSvgContent(layer, html);
     if (label) label.textContent = slot.label;
+    range.setAttribute('aria-valuetext',slot.label);
+    range.parentElement.style.setProperty('--progress',100*idx/Math.max(1,slots.length-1)+'%');
+    for(const b of ticks.children)b.setAttribute('aria-pressed',String(+b.value===idx));
     range.value = String(idx);
     range.setAttribute("aria-valuenow", String(idx));
     updateTable(slot);
@@ -1457,8 +1384,33 @@ window.__initScatter = function () {
   function onInput() { apply(parseInt(range.value, 10) || 0); }
   range.addEventListener("input", onInput);
   range.addEventListener("change", onInput);
-  var start = typeof DATA.default_index === "number" ? DATA.default_index : 0;
-  apply(start);
+  const days=document.querySelector('.scatter-days');
+  const ticks=range.parentElement.querySelector('.hour-ticks');
+  const initial=allSlots[DATA.default_index]||allSlots[0];
+  const dates=[...new Set(allSlots.map(s=>s.date))];
+  days.innerHTML=dates.map(d=>{
+    const day=d===window.SURF_DATA.today?'今天':d===window.SURF_DATA.tomorrow?'明天':'週'+'日一二三四五六'[new Date(d+'T12:00:00Z').getUTCDay()];
+    return `<button type="button" value="${esc(d)}">${day}<small>${esc(d.slice(5).replace('-','/'))}</small></button>`;
+  }).join('');
+  function selectDay(date,hour){
+    slots=allSlots.filter(s=>s.date===date);
+    for(const b of days.children)b.setAttribute('aria-pressed',String(b.value===date));
+    range.max=slots.length-1;
+    range.disabled=slots.length===1;
+    range.parentElement.style.setProperty('--slots',slots.length);
+    ticks.innerHTML=slots.map((s,i)=>`<button type="button" value="${i}" aria-label="${esc(s.label)}">${String(s.hour).padStart(2,'0')}<span>:00</span></button>`).join('');
+    const nearest=slots.reduce((a,b)=>Math.abs(b.hour-hour)<Math.abs(a.hour-hour)?b:a);
+    apply(slots.indexOf(nearest));
+  }
+  days.onclick=e=>{
+    const b=e.target.closest('button');
+    if(b)selectDay(b.value,slots[range.valueAsNumber].hour);
+  };
+  ticks.onclick=e=>{
+    const b=e.target.closest('button');
+    if(b)apply(+b.value);
+  };
+  selectDay(initial.date,initial.hour);
 })();
 
 };
@@ -2227,7 +2179,7 @@ window.__initTabs = function () {
       const grid=document.getElementById('tab-waves');
       if(!gallery){
         grid.textContent='準備 3D 浪況…';
-        gallery=import('./app/gallery.js?v=rank1').then(({createGallery})=>
+        gallery=import('./app/gallery.js?v=paddle2').then(({createGallery})=>
           createGallery(grid,{spots,dates,pretty,hoursFor,tideEvents,models,esc,playInline,surfScore,
             select(d,h){date=d;hour=h;changeDay()}
           }));
@@ -2253,11 +2205,6 @@ window.__initTabs = function () {
   /* ---------- 風速 × 浪高 ---------- */
   function renderScatterShell(D) {
     var S = D.scatter || {};
-    var slots = S.slots || [];
-    var di = typeof S.default_index === "number" ? S.default_index : 0;
-    var def = slots[di] || {};
-    var label = def.label || "";
-    setText("wws-section-title", "風速 × 浪高");
     setHTML("scatter-svg-wrap", S.svg_base || "");
     const svg=document.querySelector('#scatter-svg-wrap svg');
     if(svg){
@@ -2267,21 +2214,6 @@ window.__initTabs = function () {
       }
       if(svg.getAttribute('viewBox')==='0 0 980 600')svg.setAttribute('viewBox','0 48 980 510');
     }
-    setText("wws-time-label", label);
-    var range = document.getElementById("wws-time-range");
-    if (range) {
-      var mx = String(Math.max(slots.length - 1, 0));
-      range.min = "0"; range.max = mx; range.value = String(di);
-      range.setAttribute("aria-valuemin", "0");
-      range.setAttribute("aria-valuemax", mx);
-      range.setAttribute("aria-valuenow", String(di));
-    }
-    setHTML("wws-day-seps", (S.day_separators || []).map(function (s) {
-      return '<span class="scatter-time-day-sep" style="left:' + Number(s.left_pct).toFixed(2) + '%"></span>';
-    }).join(""));
-    setHTML("wws-day-ticks", (S.day_ticks || []).map(function (t) {
-      return '<span class="scatter-time-day-tick" style="left:' + Number(t.left_pct).toFixed(2) + '%">' + esc(t.label) + "</span>";
-    }).join(""));
     var note = ((D.similar_archive || {}).note_zh) || "";
     var noteEl = document.getElementById("similar-note");
     if (noteEl) {

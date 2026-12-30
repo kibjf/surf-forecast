@@ -66,7 +66,7 @@ export function createGallery(root,{spots,dates,pretty,hoursFor,tideEvents,model
           <div><h3>${esc(item.name)}</h3><div class="wave-values"></div></div>
           <div class="tide-mini"></div>
         </div>
-        <a class="paddle-link" aria-label="${esc(item.name)} 玩玩划水出浪區,(Game)">玩玩划水出浪區,<span>(Game)</span></a>
+        <a class="paddle-link" aria-label="${esc(item.name)} 划水GAME">划水<span>GAME</span></a>
       </div>
     </article>`).join('')}</div>`;
   const days=root.querySelector('.gallery-days'),times=root.querySelector('.gallery-hours');
