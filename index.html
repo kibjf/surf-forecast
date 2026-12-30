@@ -801,7 +801,7 @@ button.cross:hover,button.cross:focus-visible{border-color:#228779}
 <meta name="apple-mobile-web-app-title" content="浪況誌">
 <link rel="apple-touch-icon" href="./app/icon-180.png">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="stylesheet" href="./app/shell.css?v=compact1">
+<link rel="stylesheet" href="./app/shell.css?v=tideB1">
 <script src="./app/shell.js"></script>
 </head>
 <body>
@@ -811,7 +811,7 @@ button.cross:hover,button.cross:focus-visible{border-color:#228779}
 <div id="data-content" hidden>
   <header class="mast">
     <h1><svg viewBox="0 0 48 40" width="46" aria-hidden="true"><circle cx="33" cy="11" r="8" fill="#f37743"/><path fill="#076866" d="M0 31C12 30 11 2 33 6 20 11 24 30 47 24 32 38 17 25 14 22 11 27 6 31 0 31M3 36Q10 34 15 28Q29 37 43 30Q32 41 16 34Q10 38 3 36"/></svg>浪況誌<small>SURF REPORT</small></h1>
-    <nav class="main-tabs" role="tablist" aria-label="主分頁"><button type="button" role="tab" id="tab-btn-today" data-tab="today" aria-controls="tab-today" aria-selected="true">今日浪況</button><button type="button" role="tab" id="tab-btn-forecast" data-tab="forecast" aria-controls="tab-forecast" aria-selected="false">浪點預報</button><button type="button" role="tab" id="tab-btn-waves" data-tab="waves" aria-controls="tab-waves" aria-selected="false">3D 浪況</button><button type="button" role="tab" id="tab-btn-scatter" data-tab="scatter" aria-controls="tab-scatter" aria-selected="false">風速 × 浪高</button></nav>
+    <nav class="main-tabs" role="tablist" aria-label="主分頁"><button type="button" role="tab" id="tab-btn-today" data-tab="today" aria-controls="tab-today" aria-selected="true">今日浪況</button><button type="button" role="tab" id="tab-btn-forecast" data-tab="forecast" aria-controls="tab-forecast" aria-selected="false">浪點預報</button><button type="button" role="tab" id="tab-btn-waves" data-tab="waves" aria-controls="tab-waves" aria-selected="false">3D浪況預報</button><button type="button" role="tab" id="tab-btn-scatter" data-tab="scatter" aria-controls="tab-scatter" aria-selected="false">風速 × 浪高</button></nav>
     <div class="app-actions"><div id="stamp"></div><button id="install-app" type="button" aria-label="加入主畫面" title="加入主畫面"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg></button><button type="button" id="theme-toggle" aria-label="切換亮暗色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path class="moon" d="M21 13A9 9 0 0 1 11 3 9 9 0 1 0 21 13Z"/></svg></button></div>
   </header>
 <div class="main-tab-panel" id="tab-today" role="tabpanel" aria-labelledby="tab-btn-today">
@@ -2200,7 +2200,7 @@ window.__initTabs = function () {
       const grid=document.getElementById('tab-waves');
       if(!gallery){
         grid.textContent='準備 3D 浪況…';
-        gallery=import('./app/gallery.js?v=compact1').then(({createGallery})=>
+        gallery=import('./app/gallery.js?v=tideB1').then(({createGallery})=>
           createGallery(grid,{spots,dates,pretty,hoursFor,tideEvents,models,esc,
             select(d,h){date=d;hour=h;changeDay()}
           }));

@@ -70,7 +70,7 @@ html[data-theme=dark] body{background:var(--bg);color:var(--text)}
 .gallery-title h2{font-size:26px;letter-spacing:.03em;margin:10px 0 16px}
 .gallery-title button,.gallery-controls button{color:var(--text);background:var(--card);font:inherit;font-size:15px;font-weight:650;border:1px solid var(--line);height:43px;border-radius:12px;padding:0 14px;cursor:pointer}
 .gallery-title button[aria-pressed=true],#tab-waves .gallery-controls button[aria-pressed=true]{background:var(--active);color:var(--on);border:0}
-.gallery-controls{display:grid;gap:8px;position:sticky;top:83px;z-index:4;padding:6px 0 15px;background:var(--bg)}
+.gallery-controls{display:grid;gap:4px;position:sticky;top:83px;z-index:4;padding:4px 0 10px;background:var(--bg);border-bottom:1px solid var(--line)}
 .gallery-days{display:grid;gap:6px;grid-template-columns:repeat(5,1fr)}
 :is(.gallery-hours,.compare-hours){--edge:calc(50% / var(--slots));position:relative;min-width:0}
 :is(.gallery-hours,.compare-hours):before{content:"";position:absolute;inset:18px var(--edge) auto;height:5px;border-radius:8px;background:linear-gradient(to right,var(--active) var(--progress),var(--line) var(--progress));pointer-events:none}
@@ -87,12 +87,8 @@ html[data-theme=dark] body{background:var(--bg);color:var(--text)}
 .gallery-controls button:hover{border-color:var(--cyan)}
 .frame canvas{pointer-events:none}
 .frame:disabled canvas{visibility:hidden}
-.wave-cards article{display:grid;grid-template-columns:1fr auto auto;align-items:center;column-gap:20px;padding:10px 0 26px}
-.wave-cards article+article{border-top:1px solid var(--line);padding-top:24px}
-.spot-title{justify-content:flex-start;gap:18px}
-.spot-title h3{font-size:21px;margin:0}
-.wave-cards small{font-size:14px;color:var(--muted)}
-.wave-screen{position:relative;grid-column:1/-1;min-width:0;margin:12px 0}
+.wave-cards article{padding:10px 0}
+.wave-screen{position:relative;min-width:0;border-radius:16px;overflow:hidden}
 #tab-waves .frame{display:block;position:relative;width:100%;padding:0;border:0;overflow:hidden;background:#122f38;border-radius:16px;margin:0;cursor:pointer}
 .frame canvas{display:block;width:100%;height:clamp(300px,35vw,430px)}
 .frame span{position:absolute;bottom:10px;left:10px;font-size:12px;padding:5px 10px;border-radius:16px;background:#05171cca;color:white;font-weight:bold}
@@ -101,10 +97,23 @@ html[data-theme=dark] body{background:var(--bg);color:var(--text)}
 #tab-waves .gallery-angles button{padding:0 2px;min-height:40px;font:inherit;font-size:14px;font-weight:600;background:var(--card2);color:var(--text);border-radius:9px;border:1px solid transparent;cursor:pointer}
 #tab-waves .gallery-angles button:hover{border-color:var(--cyan)}
 #tab-waves .gallery-angles button[aria-pressed=true]{background:var(--active);color:var(--on)}
-.wave-values{font-size:14px;font-variant-numeric:tabular-nums}
-.wave-values b{font-size:21px}
-.wave-values span:last-child{margin-left:auto}
-.wave-values span:last-child:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--wind);box-shadow:0 0 0 1px #6785}
+.wave-overlay{position:absolute;inset:0 0 auto;display:flex;align-items:flex-start;justify-content:space-between;pointer-events:none;color:white;padding:18px 20px 36px;background:linear-gradient(#031720d9,#03172070 56%,transparent);text-shadow:0 1px 4px #03151c;font-variant-numeric:tabular-nums}
+.wave-overlay h3{margin:0 0 4px;font-size:21px;color:white;line-height:1.25}
+.wave-values{font-size:15px;gap:9px;white-space:nowrap}
+.wave-values b{font-size:18px}
+.wave-values span:last-child:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:var(--wind);box-shadow:0 0 0 1px #fff8}
+.tide-mini{display:grid;justify-items:center;font-size:14px;font-weight:600;line-height:1.2}
+.tide-mini svg{width:128px;filter:drop-shadow(0 1px 2px #07181d)}
+.compact-row{display:flex;align-items:center;gap:6px}
+#tab-waves .compact-row button{height:40px;border-radius:10px;font-size:14px}
+#tab-waves .compact-row .all-wind{display:flex;align-items:center;gap:5px;padding:0 10px}
+#tab-waves .compact-row .all-wind[aria-pressed=true]{background:var(--hl);color:var(--cyan);border:1px solid var(--cyan)}
+#tab-waves .compact-row [aria-expanded]{flex:1;display:flex;align-items:center;justify-content:space-between;padding:0 12px;white-space:nowrap}
+#tab-waves .compact-row [aria-expanded]::after{content:'';width:6px;height:6px;transform:rotate(45deg);border:solid currentColor;border-width:0 1.6px 1.6px 0;margin:-4px 1px 0 6px}
+#tab-waves .compact-row [aria-expanded=true]{color:var(--cyan);border-color:var(--cyan)}
+#tab-waves .compact-row [aria-expanded=true]::after{transform:rotate(225deg);margin-top:4px}
+.gallery-controls [hidden]{display:none}
+.gallery-angles{grid-row:2}
 .wave-screen .paddle-link{position:absolute;right:10px;bottom:10px;padding:0 9px;line-height:26px;border-radius:14px;background:#05171cbf;color:#fff;font-size:12px;font-weight:600;white-space:nowrap;text-decoration:none}
 .paddle-link span{margin-left:3px;font-size:11px;color:#dcff91}
 .paddle-link::before{content:"";position:absolute;inset:-9px}
@@ -116,17 +125,21 @@ html[data-theme=dark] body{background:var(--bg);color:var(--text)}
   .gallery-controls button{font-size:14px}
   .gallery-days button{height:50px}
   .gallery-days small{display:block;margin:2px 0 0}
-  .wave-cards article{grid-template-columns:1fr auto;gap:0 8px}
-  .spot-title{grid-column:1/-1;justify-content:space-between;margin-bottom:4px}
-
-  .wave-values span:last-child{margin-left:0}
-  .wave-cards small,.wave-values{font-size:13px}
-  .wave-values b{font-size:17px}
+  .wave-overlay{padding:10px 12px 23px}
+  .wave-overlay h3{font-size:17px}
+  .wave-values{font-size:12px;gap:7px}
+  .wave-values b{font-size:15px}
+  .tide-mini{font-size:12px}
+  .tide-mini svg{width:100px}
 }
-@media(max-width:380px){
-  #tab-waves .gallery-angles button{font-size:13px}
-  .wave-cards article{grid-template-columns:1fr}
-  .wave-cards small{margin-top:4px}
+@media(max-width:365px){
+  #tab-waves .compact-row button,#tab-waves .gallery-angles button{font-size:12px;padding:0 5px}
+  #tab-waves .compact-row [aria-expanded]{padding:0 6px}
+  .wave-overlay{padding:8px 9px 18px}
+  .wave-values{gap:5px;font-size:11px;flex-wrap:wrap}
+  .wave-values b{font-size:13px}
+  .tide-mini{font-size:11px;white-space:nowrap}
+  .tide-mini svg{width:83px}
 }
 @media(max-height:550px){.gallery-controls{position:static}}
 

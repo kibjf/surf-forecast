@@ -7,6 +7,25 @@ const angles=[
   ['lookout','岸上俯瞰'],['beach','岸邊看海'],['coast','看向岸邊'],['high','俯瞰浪組']
 ];
 const clock=h=>String(h).padStart(2,'0')+':00';
+// A day runs left to right, midnight to midnight. Do not bridge missing observations.
+function tideChart(events,h,esc){
+  const valid=t=>!t.state.includes('缺')&&Number.isFinite(t.level);
+  const at=levelAt(events,h);
+  const samples=Array.from({length:97},(_,i)=>levelAt(events,i/4));
+  const heights=samples.filter(valid).map(t=>t.level);
+  if(!heights.length)return '潮位資料不足';
+  const max=Math.max(...heights),range=Math.max(.01,max-Math.min(...heights));
+  const y=v=>(4+22*(max-v)/range).toFixed(2);
+  const path=samples.map((t,i)=>valid(t)?
+    ((i&&valid(samples[i-1]))?'L':'M')+(i+4)+' '+y(t.level):'').join(' ');
+  const x=4+h*4;
+  const label=valid(at)?esc(at.state)+' '+(at.level>=.005?'+':'')+(Math.abs(at.level)<.005?0:at.level).toFixed(2)+' m':'潮位資料不足';
+  return `<svg viewBox="0 0 104 30" role="img" aria-label="當日 0 至 24 時潮汐，${clock(h)} ${label}">
+    <path d="${path}" fill="none" stroke="#83f4ee" stroke-width="2" stroke-linecap="round"/>
+    ${valid(at)?`<path d="M${x} 1V29" stroke="white" stroke-opacity=".65" stroke-dasharray="2 2"/>
+    <circle cx="${x}" cy="${y(at.level)}" r="3.5" fill="#ffcb73" stroke="#102630" stroke-width="1.2"/>`:''}
+  </svg><span>${label}</span>`;
+}
 export function createGallery(root,{spots,dates,pretty,hoursFor,tideEvents,models,esc,select}){
   const daylightHours=d=>hoursFor(d).filter(h=>h>=5&&h<=17);
   const available=dates.filter(d=>daylightHours(d).length);
@@ -18,23 +37,29 @@ export function createGallery(root,{spots,dates,pretty,hoursFor,tideEvents,model
     id:models.find(m=>m.sp===sp).id,sp,name:sp.key==='中角'?'中角灣':sp.key
   }));
   root.innerHTML=`
-    <div class="gallery-title"><h2>3D 浪況</h2><button class="all-wind" aria-pressed="true">〰 風線</button></div>
     <div class="gallery-controls">
-      <div class="gallery-days" role="group" aria-label="3D 預報日期">${available.map(d=>`<button value="${d}">${pretty(d)}<small>${esc(d.slice(5).replace('-','/'))}</small></button>`).join('')}</div>
+      <div class="compact-row">
+        <button type="button" aria-controls="gallery-days" aria-expanded="false"></button>
+        <button type="button" aria-controls="gallery-angles" aria-expanded="false"></button>
+        <button class="all-wind" aria-pressed="true"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8h10a3 3 0 1 0-3-3M2 12h17a3 3 0 1 1-3-3M4 16h9a3 3 0 1 1-3 3"/></svg>風線</button>
+      </div>
+      <div class="gallery-days" id="gallery-days" hidden role="group" aria-label="3D 預報日期">${available.map(d=>`<button value="${d}">${pretty(d)}<small>${esc(d.slice(5).replace('-','/'))}</small></button>`).join('')}</div>
       <div class="gallery-hours" role="group" aria-label="3D 預報時間">
         <input type="range" min="0" step="1" aria-label="預報時段">
         <div class="hour-ticks"></div>
       </div>
-      <div class="gallery-angles" role="group" aria-label="全部浪點視角">
+      <div class="gallery-angles" id="gallery-angles" hidden role="group" aria-label="全部浪點視角">
         ${angles.map(([key,label])=>`<button type="button" data-view="${key}" aria-pressed="${key==='beach'}">${label}</button>`).join('')}
       </div>
     </div>
     <div class="wave-cards">${items.map(item=>`<article>
-      <div class="spot-title"><h3>${esc(item.name)}</h3></div>
       <div hidden><button data-wind></button><button data-play></button><span data-rain></span><p class="sea-local"></p><p class="sea-estimate"></p></div>
-      <div class="wave-values"></div><small></small>
       <div class="wave-screen">
         <button class="frame" type="button" aria-label="播放${esc(item.name)}" aria-pressed="false"><canvas width="640" height="360"></canvas><span>準備中</span></button>
+        <div class="wave-overlay">
+          <div><h3>${esc(item.name)}</h3><div class="wave-values"></div></div>
+          <div class="tide-mini"></div>
+        </div>
         <a class="paddle-link" aria-label="${esc(item.name)} 玩玩划水出浪區,(Game)">玩玩划水出浪區,<span>(Game)</span></a>
       </div>
     </article>`).join('')}</div>`;
@@ -43,6 +68,25 @@ export function createGallery(root,{spots,dates,pretty,hoursFor,tideEvents,model
   const wind=root.querySelector('.all-wind');
   let date,hour,raf,revision=0,angle='beach';
   const cameras=root.querySelector('.gallery-angles');
+  const bar=root.querySelector('.gallery-controls');
+  const [dayBtn,viewBtn]=bar.querySelectorAll('[aria-controls]');
+  function expand(active){
+    for(const [button,panel] of [[dayBtn,days],[viewBtn,cameras]]){
+      button.setAttribute('aria-expanded',String(button===active));
+      panel.hidden=button!==active;
+    }
+  }
+  for(const [button,panel] of [[dayBtn,days],[viewBtn,cameras]]){
+    button.onclick=()=>expand(panel.hidden?button:null);
+    panel.addEventListener('click',e=>{
+      if(e.target.closest('button')){expand(null);button.focus({preventScroll:true})}
+    });
+  }
+  bar.addEventListener('keydown',e=>{
+    const active=bar.querySelector('[aria-expanded=true]');
+    if(active&&e.key==='Escape'){expand(null);active.focus()}
+  });
+  viewBtn.textContent=angles.find(([id])=>id===angle)[1];
   function syncLink(i){
     i.card.querySelector('a').href='./?'+new URLSearchParams({spot:i.id,date,hour,view:angle})+'#outside';
   }
@@ -50,6 +94,7 @@ export function createGallery(root,{spots,dates,pretty,hoursFor,tideEvents,model
     const button=e.target.closest('[data-view]');
     if(!button||button.dataset.view===angle)return;
     angle=button.dataset.view;
+    viewBtn.textContent=button.textContent;
     for(const b of cameras.children)b.setAttribute('aria-pressed',String(b===button));
     for(const i of items){
       i.view.setAngle(angle);
@@ -100,6 +145,7 @@ export function createGallery(root,{spots,dates,pretty,hoursFor,tideEvents,model
     const hours=daylightHours(d);
     date=d;hour=h;
     for(const b of days.children)b.setAttribute('aria-pressed',String(b.value===d));
+    dayBtn.textContent=pretty(d)+' '+d.slice(5).replace('-','/');
     if(times.dataset.date!==d){
       times.dataset.date=d;
       slider.max=hours.length-1;
@@ -121,12 +167,11 @@ export function createGallery(root,{spots,dates,pretty,hoursFor,tideEvents,model
       i.valid=!!valid;i.frame.disabled=!valid;i.dirty=!!valid;status(i);
       link.hidden=!valid;
       syncLink(i);
-      const values=card.querySelector('.wave-values'),tide=card.querySelector('small');
+      const values=card.querySelector('.wave-values'),tide=card.querySelector('.tide-mini');
       values.textContent=tide.textContent='';
       if(!valid)continue;
       i.events=tideEvents(sp,n);
-      const {level,state}=levelAt(i.events,h);
-      tide.textContent=state.includes('缺')?'潮位資料不足':state+' '+(level>=.005?'+':'')+(Math.abs(level)<.005?0:level).toFixed(2)+' m';
+      tide.innerHTML=tideChart(i.events,h,esc);
       values.innerHTML=`<b>${slot.wave_m.toFixed(1)} m</b><span>${slot.wave_per_s} s</span><span>${esc(slot.dir_zh||'')}風 ${slot.wspd_kt} kt</span>`;
       values.lastElementChild.style.setProperty('--wind',windColor(slot.wspd_kt));
 
