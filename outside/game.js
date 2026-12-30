@@ -31,6 +31,7 @@ function createControls(panel){
       <button id="os-start">開始挑戰</button><button id="os-retry">重新開始</button>
     </div>
     <div id="os-live">
+      <button id="os-wind" aria-label="切換風線" title="模擬風速 · 點按切換風線">風線 <b></b></button>
       <div id="os-marker"><strong id="os-distance"></strong>
         <svg viewBox="0 0 28 24" aria-hidden="true"><path d="M14 2 26 22 14 17 2 22Z" /></svg>
       </div>
@@ -43,6 +44,20 @@ function createControls(panel){
     </div>`;
   stage.append(win);
   const el=id=>win.querySelector('#os-'+id);
+  const windButton=el('wind'), reading=windButton.querySelector('b');
+  windButton.onclick=()=>{
+    panel.querySelector('[data-wind]').click();
+    el('pause').focus({preventScroll:true});
+  };
+  function wind(knots,color,on){
+    const label=knots+' kt';
+    if(reading.textContent!==label){
+      reading.textContent=label;
+      reading.style.color=color;
+    }
+    if(windButton.getAttribute('aria-pressed')!==String(on))
+      windButton.setAttribute('aria-pressed',String(on));
+  }
   let g,person,carry,mode,sync,leave,entry,first=true;
   el('camera').onclick=()=>{
     first=!first;el('camera').textContent=first?'第一人稱':'跟拍';
@@ -106,7 +121,7 @@ function createControls(panel){
     if(!e.repeat)act(keys[e.code]);
   };
   win.onpointerdown=e=>{
-    if(e.button!==0||mode!=='play'||e.target.closest('header'))return;
+    if(e.button!==0||mode!=='play'||e.target.closest('header,#os-wind'))return;
     const rect=win.getBoundingClientRect();
     if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)return;
     e.preventDefault();
@@ -166,7 +181,7 @@ function createControls(panel){
     stage.classList.add('surfing');
     start(f);
     stage.scrollIntoView({block:'center',behavior:'instant'});
-    return {advance,pause,exit,running:()=>mode==='play',
+    return {advance,pause,exit,wind,running:()=>mode==='play',
       pose:(camera,shift)=>{
         const depth=person.pose(camera,shift,g,entry,first);
         const marker=el('marker'),info=person.target;

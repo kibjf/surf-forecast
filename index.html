@@ -6,7 +6,7 @@
 <link rel="icon" href="data:,"/>
 <title>衝浪預報對照 · 後龍／假日之森／松柏港／中角／翡翠灣／石門婚紗／無尾港／烏石</title>
 <meta name="description" content="台灣八個浪點 Windguru GFS + 氣象署潮汐／浮標對照"/>
-<link rel="stylesheet" href="./outside/style.css?v=flow2"/>
+<link rel="stylesheet" href="./outside/style.css?v=windcolor1"/>
 <style>
  :root {
  --bg:#f7f8f4; --text:#12383d; --muted:#566e71; --card:white; --card2:#f2f7f5;
@@ -658,6 +658,7 @@ h2.section:before{width:4px;height:22px;box-shadow:none;border-radius:3px}
 .sea-tools button{background:#fffef5ed;color:#07484b;font-size:14px;font-weight:700;padding:8px 12px;border-radius:10px}
 .sea-readings{bottom:0;left:0;right:0;padding:54px 18px 15px;background:linear-gradient(transparent,#032c37e8);gap:clamp(15px,5vw,72px);pointer-events:none}
 .sea-readings span{font-size:13px;color:#d7f4f1}
+.sea-readings [data-wind-speed]{text-shadow:0 1px 3px #012132,0 0 6px #012132}
 .sea-readings b{display:block;font-size:20px;color:white}
 .sea-views{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:10px;color:#526d70;font-size:13px}
 .sea-views button{font-size:14px;background:#e7efeb;color:#07484b;padding:8px 14px;border-radius:9px;font-weight:700}
@@ -2002,7 +2003,7 @@ window.__initTabs = function () {
     launch.onclick=async()=>{
       launch.disabled=true;
       try {
-        const {openGame}=await import('./outside/game.js?v=surfcast2');
+        const {openGame}=await import('./outside/game.js?v=windcolor1');
         openGame(panel,view,date,hour);
       } catch(error){
         console.error(error);
@@ -2090,7 +2091,7 @@ window.__initTabs = function () {
       const loader=new IntersectionObserver(([entry])=>{
         if(!entry.isIntersecting)return;
         loader.disconnect();
-        import('./sea/view.js?v=surfcast2').then(({createView})=>{
+        import('./sea/view.js?v=shelf5').then(({createView})=>{
           view=createView(panel);
           updateSea(current);
         }).catch(error=>{
@@ -2108,7 +2109,7 @@ window.__initTabs = function () {
       launch.parentElement.hidden=!view||!valid;
       panel.querySelector('small').textContent='3D 預報 · '+date.slice(5).replace('-','/')+' '+pad2(hour)+':00';
       panel.querySelector('.sea-readings').innerHTML=valid?
-        `<span>示性浪高<b>${s.wave_m.toFixed(1)} m</b></span><span>週期<b>${s.wave_per_s} s</b></span><span>浪來向<b>${esc(s.wave_dir_zh || s.wave_dir_deg+'°')}</b></span><span>${esc(s.dir_zh || s.dir_deg+'°')}風<b>${s.wspd_kt} kt</b></span>`:'';
+        `<span>示性浪高<b>${s.wave_m.toFixed(1)} m</b></span><span>週期<b>${s.wave_per_s} s</b></span><span>浪來向<b>${esc(s.wave_dir_zh || s.wave_dir_deg+'°')}</b></span><span>${esc(s.dir_zh || s.dir_deg+'°')}風<b data-wind-speed>${s.wspd_kt} kt</b></span>`:'';
       if(!view)return;
       message.hidden=!!valid;
       if(!valid)message.textContent=beach.key+' · 此時段預報資料不足';

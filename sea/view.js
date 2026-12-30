@@ -4,14 +4,15 @@ import {barriers} from './scattering.js?v=scatter6';
 import {sites,shoreline} from './sites.js';
 import {zhunanBeachZ} from './zhunan.js?v=scatter6';
 import {breakerShape} from './breakerShape.js?v=surfcast2';
-import {createBayCoast} from './bayCoast.js?v=bays1';
+import {createBayCoast} from './bayCoast.js?v=guishan1';
 import * as THREE from './three.module.min.js';
-import { WaveField } from './waves.js?v=scatter6';
-import { createOceanModule } from './ocean.js?v=surfcast2';
+import { WaveField } from './waves.js?v=windcolor1';
+import { createOceanModule } from './ocean.js?v=shelf5';
 import { createAtmosphere, createSkyModule } from './sky.js?v=light3';
 import { createZhunanCoastModule, evalZhunanWorldHeight } from './zhunanCoast.js?v=scatter6';
 import { createBreakingWaveModule } from './breakingWave.js?v=surfcast2';
-import { createWindFlow } from './windFlow.js?v=windSmooth1';
+import { createWindFlow, windColor } from './windFlow.js?v=windcolor1';
+import { KNOTS_PER_MPS } from './config.js?v=scatter6';
 import { shoreProfile } from './shoaling.js';
 import { conditions } from './config.js?v=scatter6';
 
@@ -81,7 +82,11 @@ export function createView(panel, media = null) {
     const direction = THREE.MathUtils.degToRad(weather.windDirDeg);
     coast.update(camera.position.x, shift, dt, speed, local.level, direction);
     breakers.update(camera.position, field, time, dt, speed * Math.cos(direction), speed * Math.sin(direction));
-    wind.update(time, shift, weather, canvas.clientWidth, canvas.clientHeight, speed, windOn && !game, preset.height);
+    wind.update(time, shift, weather, canvas.clientWidth, canvas.clientHeight, speed, windOn && underwater<=0, game?camera.position.y:preset.height);
+    if(game){
+      const knots=(speed*KNOTS_PER_MPS).toFixed(1);
+      game.wind(knots,windColor(Number(knots)),windOn);
+    }
     rain?.update(camera,time,speed,direction,underwater);
     sky.update(camera.position, time);
     ocean.update(camera.position, field, time, weather.wind, weather.windDirDeg);
@@ -242,6 +247,11 @@ export function createView(panel, media = null) {
     }
     if (slot) {
       weather = conditions(slot,date,events,sst,site);
+      const reading=panel.querySelector('[data-wind-speed]');
+      if(reading){
+        reading.style.color=windColor(slot.wspd_kt);
+        reading.title='預報風速 '+slot.wspd_kt+' kt'+(Number.isFinite(slot.gust_kt)?' · 陣風 '+slot.gust_kt+' kt':'');
+      }
       const {level,state,off,rough,foam,breeze}=weather.local;
       const tide=state.includes('缺')?state:state+' '+(level>0?'+':'')+level.toFixed(2)+' m';
       const wind=slot.wspd_kt<2?'微風':Math.abs(off)<0.25*slot.wspd_kt?'側岸風':off>0?'偏離岸風':'偏向岸風';

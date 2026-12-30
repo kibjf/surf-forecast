@@ -5,6 +5,45 @@ import {sites,shoreline} from './sites.js';
 
 const smooth=T.MathUtils.smoothstep;
 const {sin,cos,abs,max,min}=Math;
+// Distant view from Wuwei. The profile runs west to east (screen left to right).
+// Cross sections sweep from the southern cliffs to the far side of the ridge.
+function guishanIsland(){
+  const profile=new T.SplineCurve([
+    [0,-4],[.025,2],[.11,4],[.17,9],[.25,15],[.32,24],[.39,29],
+    [.47,43],[.54,54],[.61,61],[.65,60],[.69,57],[.72,50],[.74,36],
+    [.765,22],[.793,15],[.82,16],[.85,25],[.88,31],[.913,32],
+    [.941,29],[.958,23],[.978,9],[1,-4]
+  ].map(([x,y])=>new T.Vector2(x,y)));
+  const positions=[],colors=[],indices=[],rows=48;
+  const trees=new T.Color(0x456c68), stone=new T.Color(0x92968a), mist=new T.Color(0x8ca6b3);
+  for(let i=0;i<=240;i++){
+    const {x:u,y:h}=profile.getPoint(i/240);
+    const width=13+1.38*max(0,h)+17*sin(Math.PI*u);
+    const east=smooth(u,.65,.79);
+    for(let j=0;j<=rows;j++){
+      const v=2*j/rows-1, t=abs(v);
+      const ridge=u+.045*v+.009*sin(13*u+4*v);
+      const fold=.57*sin(83*ridge)+.31*sin(184*ridge+v)+.12*cos(342*ridge-3*v);
+      const face=1-Math.pow(t,1.34+east*.86);
+      const y=h*face-7*t**6+min(1,h/9)*(1.25*sin(88*u)+.54*sin(239*u)+6*t*fold)*face;
+      const along=(.5-u)*435, depth=v*width+14*sin(11*u)+5*fold*t;
+      positions.push(1280+.857*along+.515*depth,y,2110-.515*along+.857*depth);
+      const cliff=smooth(u,.66,.76)*smooth(t,.26,.76);
+      const c=trees.clone().lerp(stone,cliff*(.65+.26*fold))
+        .multiplyScalar(.85+.24*fold+.2*face).lerp(mist,.13+.23*(1-face));
+      colors.push(c.r,c.g,c.b);
+      const k=i*(rows+1)+j;
+      if(i&&j)indices.push(k-rows-2,k-1,k,k-rows-2,k,k-rows-1);
+    }
+  }
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true}));
+}
+
 export function createBayCoast(scene,id){
   const site=sites[id], bay=id==='zhongjiao';
   const root=new T.Group(), rand=mulberry32(bay?7309:6197);
@@ -305,9 +344,7 @@ export function createBayCoast(scene,id){
       add('pole',i%3?0x79604a:0xb7a386,x,height(x,d)+.10,edge(x)-d,.18,.6+rand()*4,.17,0,rand()*.58,1.57);
     }
     buildWuwei({box,rock,add,edge,height,rand});
-    // Guishan Island silhouette on the distant northern horizon, reduced scale.
-    rock(0x607f83,1280,-14,2110,231,58,98,0,.32,.03);
-    rock(0x59747a,1215,2,2115,121,76,88,0,.26,.19);
+    root.add(guishanIsland());
   }
   const solid=new T.MeshStandardMaterial({roughness:.93});
   for(const [shape,batch] of Object.entries(batches)){

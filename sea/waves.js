@@ -1095,6 +1095,13 @@ export class WaveField {
   }
 }
 
+export const GUST_GLSL = /* glsl */ `
+float evalGust(float u, float v) {
+  float q = 0.65 * sin(0.033 * u + 1.2 * sin(0.043 * v)) + 0.35 * sin(0.057 * u + 0.069 * v);
+  return (q + q*q - 0.2725) / 1.7275;
+}
+`;
+
 export const WAVE_SURFACE_GLSL = /* glsl */ `
 ${SCATTER_GLSL}
 #define MAX_WAVE_COMPONENTS ${MAX_WAVE_COMPONENTS}
@@ -1211,10 +1218,7 @@ float evalBreakStage(float worldZ, float earthX, float damp, float setFactor) {
 uniform vec4 uGust; // xy: travel direction, z: mean speed, w: gust range
 uniform float uWindTravel;
 uniform int uPrimaryCount;
-float evalGust(float u, float v) {
-  float q = 0.65 * sin(0.033 * u + 1.2 * sin(0.043 * v)) + 0.35 * sin(0.057 * u + 0.069 * v);
-  return (q + q*q - 0.2725) / 1.7275;
-}
+${GUST_GLSL}
 vec4 evalOceanSurface(vec2 localXZ, float cellMeters, out vec2 curlXZ, out float gustSpeed, out float windEta, out vec2 scattered) {
   vec2 pWall=vec2(localXZ.x+uShelterB.x-2720.,localXZ.y+uShoreParams.w+600.);
   int nearby[${capacity}];

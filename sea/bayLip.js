@@ -1,18 +1,18 @@
 import * as T from './three.module.min.js';
-import {SHORE_GLSL} from './shoreBreak.js?v=surfcast2';
+import {SHORE_GLSL} from './shoreBreak.js?v=shelf5';
 
 // Cross-section doubles back at the falling edge. Two skins meet at a
 // rounded nose; their submerged roots intersect the rising face.
 export function createBayLip(scene,uniforms,quality){
-  const grid=new T.PlaneGeometry(1,1,quality==='low'?390:660,40);
+  const grid=new T.PlaneGeometry(1,1,quality==='low'?540:960,56);
   const sheet=new T.Mesh(grid,new T.ShaderMaterial({
     uniforms,side:T.DoubleSide,
     vertexShader: /* glsl */ `
       ${SHORE_GLSL}
       varying vec3 vP;
       varying vec4 vLip;
-      void main(){
-        float x=2720.+178.*(uv.x-.5);
+      varying vec3 vSheetNormal;
+      vec3 lipPoint(float x,float side,out vec4 lip){
         float clock=shoreClock(x),n=floor(clock/uSurf.y);
         float H=breakerHeight(x,n),strength=packet(x,n);
         float age=clock-n*uSurf.y-peel(strength);
@@ -22,19 +22,33 @@ export function createBayLip(scene,uniforms,quality){
         float open=smoothstep(.0,.32,stage)*(1.-smoothstep(1.01,1.34,stage))*power;
         float h=H*mix(.24,1.1,strength);
         float a=clamp((age-.25)/(fallTime(H)-.25),0.,1.25);
-        float side=uv.y*2.-1.;
+
         float u=1.-abs(side);
         float reach=(.15+.91*a)*open*uLipShape.x;
         float fall=4.905*pow(max(0.,age-.25)*u,2.);
         float ridge=.61+.229*sin(2.51*u)+.065*u;
-        float ripple=sin(3.7*x+2.6*age)*sin(1.32*x-3.*age)+.43*cos(9.3*x+4.1*age);
+        float ripple=sin(3.7*x+2.6*age)*sin(1.32*x-3.*age)+.17*cos(8.1*x+4.1*age);
         float thickness=h*(.13-.092*u)*smoothstep(0.,.095,abs(side))*sign(side)*open;
         float angle=atan(2.*fall,max(.001,h*reach*u));
         float y=h*ridge*open-fall*open+thickness*cos(angle)+.034*h*ripple*u*u*open;
         y+=.035*h*sin(1.36*x+age*3.)*open;
         float z=beachLine(x)+center-h*reach*u-thickness*sin(angle)+.025*h*ripple*u;
-        vP=vec3(x+uSurf.w,y,z);
-        vLip=vec4(u,side,open,stage);
+        lip=vec4(u,side,open,stage);
+        return vec3(x+uSurf.w,y,z);
+      }
+      void main(){
+        float lateral=uv.x*2.-1.;
+        float x=2720.+lateral*(56.+33.*lateral*lateral), side=uv.y*2.-1.;
+        vP=lipPoint(x,side,vLip);
+        vSheetNormal=vec3(0.,1.,0.);
+        if(vLip.z>.01){
+          vec4 tmp;
+          vec3 dx=lipPoint(x+.045,side,tmp)-vP;
+          // Sample on both skins at the nose to round the join.
+          vec3 ds=lipPoint(x,side+.012,tmp)-lipPoint(x,side-.012,tmp);
+          vec3 n=cross(dx,ds);
+          vSheetNormal=n/max(length(n),.0000001);
+        }
         gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);
       }`,
     fragmentShader: /* glsl */ `
@@ -44,8 +58,9 @@ export function createBayLip(scene,uniforms,quality){
       uniform float uTime;
       varying vec3 vP;
       varying vec4 vLip;
+      varying vec3 vSheetNormal;
       void main(){
-        vec3 N=normalize(cross(dFdx(vP),dFdy(vP)));
+        vec3 N=normalize(vSheetNormal)*(gl_FrontFacing?1.:-1.);
         if(vLip.z<.18)discard;
         vec2 st=vec2(vP.x-uSurf.w,vLip.x*2.7-uTime*2.5);
         vec4 noise=texture2D(uOceanMap,st*vec2(.31,.12));

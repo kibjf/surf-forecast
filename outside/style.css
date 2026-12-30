@@ -81,3 +81,9 @@
 #os-marker svg{width:23px;fill:var(--lime);stroke:#063c42;stroke-width:1;stroke-linejoin:round;transform:rotate(var(--angle))}
 #outside #os-cue{top:auto;bottom:21%;font-size:13px}
 @media(max-height:540px){#outside #os-cue{left:50%;bottom:23%;font-size:11px;padding:4px 9px}}
+
+#outside #os-wind{position:absolute;top:66px;left:20px;padding:6px 11px;background:#002533ce;font-size:12px;font-variant-numeric:tabular-nums}
+#os-wind b{margin-left:4px;display:inline-block;min-width:44px}
+#os-wind[aria-pressed=false]::after{content:' 關';color:#c5d8dd}
+@media(max-width:620px){#outside #os-wind{top:59px;left:12px}}
+@media(max-height:540px){#outside #os-wind{top:50px;left:10px;padding:4px 9px}}

@@ -29,6 +29,9 @@ float beachLine(float x) {
   return uLocal.x - 550.0 - 45.0*sin(x*0.00085) - 22.0*cos(x*0.0021)
          + 46.0*(1.0-smoothstep(1985.0,2705.0,x));
 }
+// Keep the game on its collision clock. On the broad Zhunan shelf the
+// incoming ridge stays connected while individual sections spill.
+bool wideShelf(){return uCoastCurve.x==0. && uGameFlow<.5;}
 float shoreClock(float x) {
   float s = x-2720.0;
   float r = uLocal.y, phase = uLocal.w;
@@ -38,6 +41,7 @@ float shoreClock(float x) {
   float clock = uTime - s*uSurf.z - 4.0 + 0.20*uSurf.y*sin(phase);
   // Keep long sections of the incident swell coherent in the bay.
   float coherence=max(uBayBreak,dot(uWashFit,vec2(.72,.82)))*(1.-uGameFlow);
+  if(wideShelf())coherence=max(coherence,.78);
   r*=1.-.89*coherence;
   return clock + (0.13+0.37*r)*sin(along+0.25*uTime+phase)
          + (0.025+0.19*r)*sin(0.43*s-0.56*uTime+phase*2.5)
@@ -50,13 +54,19 @@ float packet(float x,float n) {
   span*=1.+(1.-uGameFlow)*(.56*uWashFit.x+.29*uWashFit.y);
   float u=(x-2720.)*6.283185/span;
   float a=uLocal.w+2.39996*n;
+  if(wideShelf()){
+    // A long asymmetric shoulder carries a smaller, offset breaking peak.
+    float s=u+.42*sin(.49*u+1.23*a);
+    float face=.53*cos(s+a)+.29*cos(.48*s+2.17*a)+.18*sin(1.51*s-1.73*a);
+    return .13+.87*smoothstep(-.83,.63,face);
+  }
   u+=.98*sin(.46*u+1.23*a)+.31*cos(1.09*u-.72*a);
   float beam=.41*cos(u+a)+.28*sin(1.61*u-1.73*a)+.31*cos(.43*u+2.17*a);
   beam+=.24*(uSpan-.5)+.13*sin(.18*u-.87*a);
   return smoothstep(-.60,.46,beam);
 }
 float peel(float strength) {
-  return (1.-strength)*min(1.2,.16*uSurf.y);
+  return (1.-strength)*min(1.2,.16*uSurf.y)*(wideShelf()?.52:1.);
 }
 float breakerHeight(float x, float cycle) {
   float r=uLocal.y, p=uLocal.w, s=x-2720.;
@@ -65,6 +75,7 @@ float breakerHeight(float x, float cycle) {
       + 0.06*r*sin(0.56*s-cycle*2.35+p*3.0);
   if(uGameFlow>.5)set*=groupPower(cycle,s,p)*(1.-.38*jetCore(s,p,uLocal.x));
   if(uGameFlow<.5) set=mix(set,1.+.082*cos(1.57*cycle+.017*s+p)+.016*sin(.12*s+1.82*cycle+p),max(uBayBreak,dot(uWashFit,vec2(.76,.84))));
+  if(wideShelf())set=mix(set,1.+.11*cos(1.57*cycle+.024*s+p)+.024*sin(.085*s+1.82*cycle+p),.78);
   return uSurf.x*set;
 }
 float travel(float age, float H) {
@@ -85,16 +96,17 @@ float pitchPower(float x,float strength,float center){
 
 export const SURFACE_GLSL = /* glsl */ `
 ${SHORE_GLSL}
+uniform float uFlat;
 varying float vTrail;
 varying vec4 vShore; // blend, foam, curling lip, beach distance
-void shoalingWave(inout vec3 wp,float windEta,vec2 scattered) {
+void shoalingWave(inout vec3 wp,float windEta,vec2 scattered,out vec4 shore,out float trail) {
   float x = wp.x-uSurf.w;
   float d = wp.z-beachLine(x);
   float blend = surfBlend(d) *
                 (1.0-smoothstep(115.0,180.0,abs(x-2720.0)));
-  vShore = vec4(blend,0.,0.,d);
-  vTrail=0.;
-  if (uSurf.x <= 0.001) { vShore.x=0.0; return; }
+  shore = vec4(blend,0.,0.,d);
+  trail=0.;
+  if (uSurf.x <= 0.001) { shore.x=0.0; return; }
   if (blend <= 0.0) return;
   float plunge = smoothstep(0.28,0.70,uBreaker.w)*(1.0-smoothstep(2.0,3.3,uBreaker.w));
   float clock = shoreClock(x);
@@ -155,7 +167,7 @@ void shoalingWave(inout vec3 wp,float windEta,vec2 scattered) {
       cap=impact*size*roller;
       float churn=sin(2.7*x+3.1*q+uTime*4.)*cos(4.1*x-2.5*q-uTime*5.4);
       elevation+=min(.19,.061*energy)*cap*churn;
-      vShore.z=max(vShore.z,cap*wash*life);
+      shore.z=max(shore.z,cap*wash*life);
     }
     // Low, rounded secondary lines between the Wuwei shorebreaks.
     float ww=uWashFit.y*(1.-uGameFlow);
@@ -164,7 +176,7 @@ void shoalingWave(inout vec3 wp,float windEta,vec2 scattered) {
     elevation+=ww*life*wash*H*.19*ripple*smoothstep(0.,8.,d)*(1.-smoothstep(.2,1.,stage));
     elevation += energy*(1.-.26*ww)*mix(crest-0.16*trough,bore,impact);
     offset -= 1.48*energy*tip*throwLip;
-    vShore.z = max(vShore.z,strength*tip*(0.13*rise+0.75*throwLip)*wash);
+    shore.z = max(shore.z,strength*tip*(0.13*rise+0.75*throwLip)*wash);
     float froth = max(ridge,0.87*wake)*smoothstep(mix(0.16,0.82,plunge),1.12,stage);
     // The falling sheet touches down ahead of the face. Only then does
     // the froth widen and merge back into the rolling whitewater.
@@ -174,7 +186,7 @@ void shoalingWave(inout vec3 wp,float windEta,vec2 scattered) {
       float boil=splash*exp(-toe*toe)*pitch;
       float frothNoise=sin(3.6*x+q*2.9+uTime*3.6)*cos(2.3*x-q*3.7-uTime*2.);
       elevation+=energy*(.31+.11*frothNoise)*boil;
-      vShore.z=max(vShore.z,boil);
+      shore.z=max(shore.z,boil);
       froth=mix(froth,max(.98*ridge,.49*wake)*smoothstep(.9,1.25,stage),pitch);
       froth=max(froth,boil);
     }
@@ -192,14 +204,24 @@ void shoalingWave(inout vec3 wp,float windEta,vec2 scattered) {
     float tail=exp(-max(behind,0.)/(width*(3.2+2.4*uWashFit.x)));
     tail*=smoothstep(-.3,.85,behind/width)*(1.-smoothstep(.81,1.06,d/max(1.,uBreaker.x)));
     float residual=tail*smoothstep(.68,1.65,stage)*smoothstep(.06,.65,strength);
-    vTrail=max(vTrail,residual*life*(1.-smoothstep(0.,5.*H,-center)));
+    trail=max(trail,residual*life*(1.-smoothstep(0.,5.*H,-center)));
+    // Holiday Forest: shallow sand patches start spilling before the
+    // main break. Track each passing crest and let the wash decay behind it.
+    if(uFlat>0.){
+      float sand=.56*sin(.097*x+.14*d)+.29*sin(.31*x-.17*d)+.15*cos(.58*x+.26*d);
+      float extent=uBreaker.x+uFlat*clamp(1.32*localLength,13.,34.)*(1.+.27*sand);
+      float shoal=1.-smoothstep(.62*extent,extent,d);
+      float passed=smoothstep(-.64,.16,q/width)*exp(-max(q,0.)/(.54*localLength));
+      float spilling=passed*shoal*life*smoothstep(-6.*H,0.,center)*(.28+.72*strength);
+      trail=max(trail,spilling);
+    }
     froth*=1.-uWashFit.y*(.17+.49*(1.-smoothstep(.42,.96,strength)));
     froth *= life;
-    vShore.y = max(vShore.y,froth*wash*smoothstep(.08,.71,strength));
+    shore.y = max(shore.y,froth*wash*smoothstep(.08,.71,strength));
   }
   if(uGameFlow>.5){
     float lane=jetCore(x-2720.,uLocal.w,uLocal.x);
-    vShore.y*=1.-.65*lane;
+    shore.y*=1.-.65*lane;
   }
   float agitation = sin(3.7*x + d*4.7 - uTime*6.7)*sin(1.37*x-d*2.3+uTime*4.6);
   // Retain directional wind chop from the spectral surface inside the surf zone.
@@ -208,9 +230,9 @@ void shoalingWave(inout vec3 wp,float windEta,vec2 scattered) {
   // once here. Wind chop already includes the directional transmission.
   elevation=elevation*(1.-scattered.y)+scattered.x;
   offset*=1.-scattered.y;
-  vShore.yz*=1.-scattered.y;
-  vTrail*=blend*(1.-scattered.y);
-  wp.y = mix(wp.y, elevation + windSea + min(0.12,uSurf.x*0.09)*agitation*vShore.y, blend);
+  shore.yz*=1.-scattered.y;
+  trail*=blend*(1.-scattered.y);
+  wp.y = mix(wp.y, elevation + windSea + min(0.12,uSurf.x*0.09)*agitation*shore.y, blend);
   float shoreFit=dot(uWashFit,vec2(1.))*(1.-uGameFlow)*blend;
   if(shoreFit>0. && d<6.){
     float band=shoreFit*(1.-smoothstep(.0,5.,d));
@@ -219,8 +241,8 @@ void shoalingWave(inout vec3 wp,float windEta,vec2 scattered) {
     wp.y=mix(wp.y,run+.013*agitation,band);
     float depth=d*mix(.072,.055,uWashFit.x)+wp.y;
     float rim=1.-smoothstep(.01,.135,abs(depth));
-    vShore.y=max(vShore.y,band*(.59+.33*swash)*rim);
-    vTrail=max(vTrail,band*(.4+.54*swash)*(1.-smoothstep(.08,.47,depth)));
+    shore.y=max(shore.y,band*(.59+.33*swash)*rim);
+    trail=max(trail,band*(.4+.54*swash)*(1.-smoothstep(.08,.47,depth)));
   }
   wp.z += blend*offset;
 }
