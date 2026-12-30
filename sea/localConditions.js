@@ -41,9 +41,9 @@ export function localConditions(slot,windDirDeg,date,events,sst,site) {
   }
   // Haze and panning limit the Wuwei signal. Use a small visual adjustment
   // and a fixed training median for its span. Never infer depths from pixels.
-  const ww=model===wuwei;
-  const foam=site?.simple ? unit(.09+.14*H+wind/96) : ww ? .75*unit(.12+H*.24+wind/85)+.25*score('foam') : score('foam');
-  const span=site?.simple ? .5 : ww ? .55814 : site ? score('span') : .5;
+  const ww=model===wuwei, uncal=Boolean(site?.simple || (site && model===fit));
+  const foam=uncal ? unit(.09+.14*H+wind/96) : ww ? .75*unit(.12+H*.24+wind/85)+.25*score('foam') : score('foam');
+  const span=uncal ? .5 : ww ? .55814 : site ? score('span') : .5;
   const reach=site ? unit(Math.sqrt(H)*T/16) : score('reach');
   const gust=Math.max(0,(slot.gust_kt??wind)-wind);
   const exposure=unit((wind-0.55*off+0.28*gust-2)/30);
@@ -51,7 +51,7 @@ export function localConditions(slot,windDirDeg,date,events,sst,site) {
   // temperatures, so only reinforce already-offshore, light morning winds.
   const cooler=Number.isFinite(sst)&&Number.isFinite(slot.tmp_c) ? unit((sst-slot.tmp_c)/5) : 0;
   const breeze=dawn*unit(off/2)*cooler*unit((12-wind)/6);
-  const rough=((ww||site?.simple) ? exposure : unit(0.52*score('rough')+0.48*exposure))*(1-0.12*breeze);
+  const rough=((ww||uncal) ? exposure : unit(0.52*score('rough')+0.48*exposure))*(1-0.12*breeze);
   // Reproducible phase per forecast slot. Phase does not change forecast Hs or T.
   let seed=17;
   for(const ch of date+'T'+hour) seed=(Math.imul(seed,31)+ch.charCodeAt(0))>>>0;

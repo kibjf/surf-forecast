@@ -1,5 +1,5 @@
-import {createView} from '../sea/view.js?v=views4';
-import {levelAt} from '../sea/localConditions.js?v=coast7';
+import {createView} from '../sea/view.js?v=spots3';
+import {levelAt} from '../sea/localConditions.js?v=spots1';
 import {windColor} from '../sea/windFlow.js?v=windcolor1';
 import {hourlyWeather} from '../sea/rain.js?v=rain2';
 
@@ -33,8 +33,9 @@ export function createGallery(root,{spots,dates,pretty,hoursFor,tideEvents,model
     root.textContent='05:00–17:00 暫無可用的 3D 預報';
     return ()=>{};
   }
+  const displayNames={'中角':'中角灣','後龍':'後龍外埔漁港','松柏港':'松柏漁港','烏石':'烏石漁港'};
   const items=spots.filter(sp=>models.some(m=>m.sp===sp)).map(sp=>({
-    id:models.find(m=>m.sp===sp).id,sp,name:sp.key==='中角'?'中角灣':sp.key
+    id:models.find(m=>m.sp===sp).id,sp,name:displayNames[sp.key]??sp.key
   }));
   const requested=new URLSearchParams(location.search).get('view');
   let date,hour,raf,revision=0,angle=angles.some(([id])=>id===requested)?requested:'beach';

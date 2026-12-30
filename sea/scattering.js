@@ -1,11 +1,37 @@
 import {jetties,zhunanBeachZ} from './zhunan.js?v=scatter6';
-import {sites,shoreline} from './sites.js';
+import {sites,shoreline} from './sites.js?v=spots1';
 
 // Local metres relative to (2720,-600). Last two entries are half width
 // and crest elevation. Use the same endpoints for drawing and scattering.
 export const spurs=[
   [-454,79,-432,163,6,2.45],[-448,110,-466,149,4.5,2.15],
   [-1023,151,-966,336,4.5,3.1],[-1125,161,-1085,363,4.5,3.1]
+];
+export const houlongArms=[
+  [-173,-78,-293,161,8,3.6],
+  [-293,161,-323,316,6,3.4],
+  [-293,161,-408,250,5.5,3.2],
+  [-562,1,-547,223,7,3.6],
+  [-547,223,-569,628,7.5,3.8]
+];
+export const songbaiArms=[
+  [223,165,175,366,7.5,3.8],
+  [175,366,197,578,8,3.9],
+  [484,-120,407,340,7.5,3.6],
+  [590,-40,565,85,5.5,3.0]
+];
+export const feicuiArms=[
+  [-952,118,-714,136,8.5,3.8],
+  [-785,-145,-782,-49,5.5,3.2],
+  [-782,-49,-740,-95,5,3.0]
+];
+export const wushiArms=[
+  [-232,12,-259,142,8,3.8],
+  [-259,142,-567,121,9,3.8],
+  [-567,121,-605,491,11,4.2],
+  [-567,121,-782,218,6.5,3.4],
+  [-1045,3,-965,145,6.5,3.4],
+  [-1059,641,-825,465,8,3.8]
 ];
 export const blocks=[[-100,-6,-42,-10],[24,-12,106,-15]];
 const smooth=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
@@ -35,6 +61,20 @@ export function barriers(id,level,H){
       add([a,face(a),b,face(b),1,1.8],.32,smooth((level-bed+.62*H)/Math.max(.4,.62*H)),i===1?-1:i===knots.length-1?1:0);
     }
     if(result.length>1)result[result.length-1].props[3]=1;
+  }else if(id==='houlong'){
+    for(const arm of houlongArms)add(arm,.45);
+  }else if(id==='songbai'){
+    for(const arm of songbaiArms)add(arm,.45);
+  }else if(id==='feicui'){
+    for(const arm of feicuiArms)add(arm,.42);
+  }else if(id==='wushi'){
+    for(const arm of wushiArms)add(arm,.46);
+  }else if(id==='shimen'){
+    const knots=[-240,-120,0,120,240];
+    for(let i=1;i<knots.length;i++){
+      const a=knots[i-1],b=knots[i];
+      add([a,shoreline(sites.shimen,a)-18,b,shoreline(sites.shimen,b)-18,2,3.4],.28,.75,0);
+    }
   }
   return result;
 }

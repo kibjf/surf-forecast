@@ -228,4 +228,17 @@ for(let k=-24;k<=20;k++){
   for(const slope of [.055,.072])
     assert(Math.abs(tidalOffset(level,{slope})*slope+level)<1e-6);
 }
+
+// Verify all 5 upgraded coastal spots instantiate cleanly with terrain, landmarks & barriers.
+import {createExtraCoast} from '../sea/extraCoasts.js';
+import {barriers} from '../sea/scattering.js';
+for(const id of ['houlong','songbai','feicui','shimen','wushi']){
+  const s=new T.Scene(), c=createExtraCoast(s,id);
+  c.update(2720,0,.05,6,.2);
+  assert(Number.isFinite(c.ground(0,-20)));
+  assert(barriers(id,.2,1.2).length>0);
+  const fList=forecasts(report,id);
+  assert(fList.length>0 && fList[0].site.id===id);
+}
+console.log('All 5 upgraded coastal spots (houlong, songbai, feicui, shimen, wushi) passed');
 assert(tidalOffset(-1.5,null)-tidalOffset(1.5,null)>55);

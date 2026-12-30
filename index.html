@@ -813,6 +813,11 @@ button.cross:hover,button.cross:focus-visible{border-color:#228779}
           <button data-spot3d="zhunan">竹南假日之森</button>
           <button data-spot3d="wuwei">無尾港</button>
           <button data-spot3d="zhongjiao">中角灣</button>
+          <button data-spot3d="houlong">後龍外埔</button>
+          <button data-spot3d="songbai">松柏漁港</button>
+          <button data-spot3d="feicui">翡翠灣</button>
+          <button data-spot3d="shimen">石門婚紗廣場</button>
+          <button data-spot3d="wushi">烏石漁港</button>
           <button class="share-sea" type="button" title="複製目前浪點、時段和視角的連結"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg>分享連結</button>
         </div>
         <div class="share-note" role="status"></div>
@@ -1943,7 +1948,12 @@ window.__initTabs = function () {
     const models=[
       ['zhunan','竹南假日之森','假日之森沙徑、林帶與龍鳳漁港為概略重建。竹南歷史影片校正白沫與浪面。潮間帶按緩坡估算，非實測地形。'],
       ['wuwei','無尾港','無尾港礫灘、港邊聚落與澳仔角舊海防據點。假設淺灘坡度 7.2%。'],
-      ['zhongjiao','中角','採中角預報，含衝浪基地和中角灣突堤。假設淺灘坡度 5.5%。']
+      ['zhongjiao','中角','採中角預報，含衝浪基地和中角灣突堤。假設淺灘坡度 5.5%。'],
+      ['houlong','後龍','後龍外埔漁港南北堤、波浪屋頂觀光魚市、安檢所與聚落依實景重建。假設淺灘坡度 4.1%。'],
+      ['songbai','松柏港','松柏漁港北堤沙灘、生鮮魚貨直銷中心與沿岸／南堤風力發電機。假設淺灘坡度 4.1%。'],
+      ['feicui','翡翠灣','翡翠灣弧形金沙、福泰與群策飯店、飛碟屋、白宮行館、萬里漁港與遠景野柳／基隆嶼。假設坡度 4.8%。'],
+      ['shimen','石門婚紗廣場','石門婚紗廣場地中海拱廊鐘樓、火山海蝕礁棚、台2線對街建築與遠景富貴角。假設坡度 6.4%。'],
+      ['wushi','烏石','烏石港北堤黑沙灘、凱渡廣場酒店、OA Hotel、衝浪街、蘭陽博物館、外澳服務區與龜山島。假設坡度 5.2%。']
     ].map(([id,key,note])=>({id,sp:spots.find(sp=>sp.key===key),note}));
     const panel=document.querySelector('#tab-outside .sea-preview');
     const message=panel.querySelector('.sea-message');
@@ -2019,12 +2029,18 @@ window.__initTabs = function () {
       const base=panel.querySelector('[data-view="base"]'), landmark=panel.querySelector('[data-view="landmark"]');
       landmark.hidden=false;
       base.hidden=false;
-      base.textContent=m.id==='wuwei'?'港邊聚落':m.id==='zhunan'?'浪村俯瞰':'基地近看';
-      landmark.textContent=m.id==='wuwei'?'海防據點':m.id==='zhunan'?'龍鳳漁港':'中角突堤';
-      const name=m.id==='zhongjiao'?'中角灣':beach.key;
+      const labels={
+        wuwei:['港邊聚落','海防據點'],zhunan:['浪村俯瞰','龍鳳漁港'],zhongjiao:['基地近看','中角突堤'],
+        houlong:['觀光魚市','外埔漁港'],songbai:['魚貨直銷中心','松柏漁港'],feicui:['飛碟屋與白宮','渡假灣岸'],
+        shimen:['富貴角與台2線','婚紗廣場'],wushi:['衝浪街與蘭博','烏石北堤']
+      }[m.id]||['基地近看','地標近看'];
+      base.textContent=labels[0];
+      landmark.textContent=labels[1];
+      const name=m.id==='zhongjiao'?'中角灣':m.id==='houlong'?'後龍外埔漁港':m.id==='songbai'?'松柏漁港':m.id==='wushi'?'烏石漁港':beach.key;
       panel.querySelector('.sea-label strong').textContent=name;
       panel.querySelector('canvas').setAttribute('aria-label',name+' 3D 浪況，左右拖曳或按方向鍵轉動視角');
-      panel.querySelector('figcaption span').textContent=m.note+(m.id==='zhunan'?'':'岸景為概略重建，白沫參考當地歷史影片校正。');
+      const calibrated=m.id==='zhunan'||m.id==='wuwei'||m.id==='zhongjiao';
+      panel.querySelector('figcaption span').textContent=m.note+(m.id==='zhunan'?'':calibrated?'岸景為概略重建，白沫參考當地歷史影片校正。':'岸景與建築依衛星／街景重建，尚未用當地影片校正。');
       const archive=panel.querySelector('#archive-comparison');
       archive.hidden=!['localhost','127.0.0.1'].includes(location.hostname);
       archive.href='./compare.html?spot='+m.id;
@@ -2054,7 +2070,7 @@ window.__initTabs = function () {
     }
     async function loadView(){
       if(view)return;
-      const {createView}=await import('./sea/view.js?v=views4');
+      const {createView}=await import('./sea/view.js?v=spots3');
       if(!view){
         view=createView(panel);
         updateSea(current);
@@ -2179,7 +2195,7 @@ window.__initTabs = function () {
       const grid=document.getElementById('tab-waves');
       if(!gallery){
         grid.textContent='準備 3D 浪況…';
-        gallery=import('./app/gallery.js?v=paddle2').then(({createGallery})=>
+        gallery=import('./app/gallery.js?v=spots3').then(({createGallery})=>
           createGallery(grid,{spots,dates,pretty,hoursFor,tideEvents,models,esc,playInline,surfScore,
             select(d,h){date=d;hour=h;changeDay()}
           }));

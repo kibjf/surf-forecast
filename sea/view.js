@@ -1,10 +1,11 @@
 import {createRain,hourlyWeather} from './rain.js?v=rain2';
 import {daylight,describe} from './daylight.js?v=rain2';
-import {barriers} from './scattering.js?v=scatter6';
-import {sites,shoreline} from './sites.js';
+import {barriers} from './scattering.js?v=spots1';
+import {sites,shoreline} from './sites.js?v=spots1';
 import {zhunanBeachZ} from './zhunan.js?v=scatter6';
 import {breakerShape} from './breakerShape.js?v=coast7';
 import {createBayCoast} from './bayCoast.js?v=wuwei1';
+import {createExtraCoast} from './extraCoasts.js?v=spots1';
 import * as THREE from './three.module.min.js';
 import { WaveField } from './waves.js?v=windcolor1';
 import { createOceanModule } from './ocean.js?v=coast7';
@@ -12,9 +13,9 @@ import { createAtmosphere, createSkyModule } from './sky.js?v=light3';
 import { createZhunanCoastModule, evalZhunanWorldHeight } from './zhunanCoast.js?v=coast7';
 import { createBreakingWaveModule } from './breakingWave.js?v=coast7';
 import { createWindFlow, windColor } from './windFlow.js?v=windcolor1';
-import { KNOTS_PER_MPS } from './config.js?v=coast7';
+import { KNOTS_PER_MPS } from './config.js?v=spots1';
 import { shoreProfile } from './shoaling.js';
-import { conditions } from './config.js?v=coast7';
+import { conditions } from './config.js?v=spots1';
 
 import {simpleSite,simpleCoast} from './simpleCoast.js';
 
@@ -193,45 +194,102 @@ export function createView(panel, media = null, gallery = false) {
     const site=sites[id]??simpleSite(id);
     if(active!==id){
       coast?.setVisible(false);
-      if(!coasts.has(id))coasts.set(id,site?.simple?simpleCoast(scene,site):site?createBayCoast(scene,id):createZhunanCoastModule(scene,atmos,quality));
+      if(!coasts.has(id)){
+        const isBay=id==='wuwei'||id==='zhongjiao';
+        coasts.set(id,site?.simple?simpleCoast(scene,site):isBay?createBayCoast(scene,id):site?createExtraCoast(scene,id):createZhunanCoastModule(scene,atmos,quality));
+      }
       coast=coasts.get(id);
       coast.setVisible(true);
       scene.fog=site?haze:null;
       active=id;
       const bay=id==='zhongjiao';
-      // Elevated shore camera faces the incoming sets.
-      Object.assign(presets.lookout,bay?
-        {yaw:.23,z:-635,height:32,tilt:.37,fov:44}:
-        site?{yaw:-.11,z:-627,height:28,tilt:.36,fov:40}:
-        {yaw:.12,z:-635,height:38,tilt:.34,fov:39});
-      Object.assign(presets.landmark,bay ?
-        {x:-360,yaw:Math.PI-.71,z:-372,height:78,tilt:.68,fov:46} :
-        site ? {x:-350,yaw:Math.PI+.69,z:-457,height:24,tilt:.23,fov:39} :
-        {x:-286,yaw:Math.PI-.83,z:-118,height:216,tilt:.54,fov:46});
-      Object.assign(presets.base,bay ?
-        {x:49,yaw:Math.PI+.23,z:-565,height:40,tilt:.47,fov:42} :
-        site?{x:-69,yaw:Math.PI+.28,z:-513,height:148,tilt:.82,fov:55}:
-        {x:-21,yaw:Math.PI+.39,z:-508,height:127,tilt:.94,fov:52});
-      if(site)Object.assign(presets.camera,bay?
-        {yaw:.11,z:-625,height:6.3,tilt:.18,fov:42}:
-        {yaw:-.08,z:-641,height:10.6,tilt:.17,fov:43});
-      Object.assign(presets.beach,site ? {yaw:bay ? .52 : -.085,height:20*site.slope+2.35, fov:34}
-        : {yaw:.13,height:evalZhunanWorldHeight(beachX,beachZ)+1.65,fov:24});
-      Object.assign(presets.coast,bay ? {yaw:Math.PI+.54,z:-460,height:11,tilt:.085,fov:36} : site ? {yaw:Math.PI+(bay ? .04 : -.24),z:-467,height:10,tilt:.06,fov:42}
-        : {yaw:Math.PI+.05,z:-467,height:9,tilt:.094,fov:38});
-      // Look back across the breakers with the beach and buildings in the upper frame.
-      Object.assign(presets.high,bay ?
-        {x:-54,yaw:Math.PI+.34,z:-418,height:126,tilt:.86,fov:52} :
-        site ? {x:112,yaw:Math.PI-.32,z:-450,height:168,tilt:.88,fov:53} :
-        {x:-52,yaw:Math.PI+.38,z:-391,height:145,tilt:.91,fov:51});
-      if(site?.simple)Object.assign(presets.beach,{yaw:.14,z:-640,height:40*site.slope+2.4,fov:29});
-      else presets.beach.z=beachZ;
+      const custom={
+        houlong:{
+          lookout:{yaw:.35,z:-632,height:30,tilt:.35,fov:42},
+          landmark:{x:-110,yaw:Math.PI-.52,z:-380,height:36,tilt:.28,fov:45},
+          base:{x:-290,yaw:Math.PI+.48,z:-535,height:28,tilt:.22,fov:44},
+          beach:{yaw:.38,z:beachZ,height:3.2,fov:34},
+          coast:{yaw:Math.PI-.28,z:-430,height:12,tilt:.08,fov:42},
+          high:{x:-120,yaw:Math.PI-.42,z:-260,height:155,tilt:.68,fov:54},
+          palette:[0x3f7868,0x679175]
+        },
+        songbai:{
+          lookout:{yaw:-.28,z:-634,height:30,tilt:.35,fov:42},
+          landmark:{x:90,yaw:Math.PI+.62,z:-240,height:46,tilt:.24,fov:46},
+          base:{x:245,yaw:Math.PI+.68,z:-485,height:26,tilt:.22,fov:44},
+          beach:{yaw:-.32,z:beachZ,height:3.2,fov:34},
+          coast:{yaw:Math.PI+.28,z:-420,height:14,tilt:.08,fov:44},
+          high:{x:140,yaw:Math.PI+.42,z:-210,height:165,tilt:.66,fov:54},
+          palette:[0x427a6a,0x699376]
+        },
+        feicui:{
+          lookout:{yaw:-.15,z:-635,height:32,tilt:.35,fov:44},
+          landmark:{x:40,yaw:Math.PI+.64,z:-360,height:54,tilt:.20,fov:46},
+          base:{x:-140,yaw:Math.PI-.42,z:-460,height:44,tilt:.24,fov:48},
+          beach:{yaw:-.22,z:beachZ,height:3.3,fov:36},
+          coast:{yaw:Math.PI+.18,z:-410,height:16,tilt:.06,fov:46},
+          high:{x:0,yaw:Math.PI+.12,z:-210,height:175,tilt:.62,fov:56},
+          palette:[0x165a6e,0x5f9a92]
+        },
+        shimen:{
+          lookout:{yaw:.22,z:-628,height:28,tilt:.35,fov:42},
+          landmark:{x:-56,yaw:Math.PI+.56,z:-535,height:16,tilt:.18,fov:40},
+          base:{x:110,yaw:Math.PI-.52,z:-450,height:52,tilt:.28,fov:48},
+          beach:{yaw:.18,z:-618,height:4.5,fov:36},
+          coast:{yaw:Math.PI-.06,z:-480,height:11,tilt:.09,fov:42},
+          high:{x:-30,yaw:Math.PI-.12,z:-360,height:135,tilt:.64,fov:52},
+          palette:[0x145264,0x5d938c]
+        },
+        wushi:{
+          lookout:{yaw:.14,z:-640,height:32,tilt:.35,fov:42},
+          landmark:{x:-70,yaw:Math.PI-.68,z:-330,height:48,tilt:.22,fov:46},
+          base:{x:-180,yaw:Math.PI-.56,z:-260,height:115,tilt:.36,fov:52},
+          beach:{yaw:.04,z:beachZ,height:3.4,fov:34},
+          coast:{yaw:Math.PI-.24,z:-390,height:18,tilt:.06,fov:46},
+          high:{x:-60,yaw:Math.PI-.32,z:-180,height:185,tilt:.62,fov:56},
+          palette:[0x1d5066,0x648c8a]
+        }
+      }[id];
+      if(custom){
+        for(const k of ['lookout','landmark','base','beach','coast','high']){
+          presets[k].x=0;
+          Object.assign(presets[k],custom[k]);
+        }
+      }else{
+        // Elevated shore camera faces the incoming sets.
+        Object.assign(presets.lookout,bay?
+          {yaw:.23,z:-635,height:32,tilt:.37,fov:44}:
+          site?{yaw:-.11,z:-627,height:28,tilt:.36,fov:40}:
+          {yaw:.12,z:-635,height:38,tilt:.34,fov:39});
+        Object.assign(presets.landmark,bay ?
+          {x:-360,yaw:Math.PI-.71,z:-372,height:78,tilt:.68,fov:46} :
+          site ? {x:-350,yaw:Math.PI+.69,z:-457,height:24,tilt:.23,fov:39} :
+          {x:-286,yaw:Math.PI-.83,z:-118,height:216,tilt:.54,fov:46});
+        Object.assign(presets.base,bay ?
+          {x:49,yaw:Math.PI+.23,z:-565,height:40,tilt:.47,fov:42} :
+          site?{x:-69,yaw:Math.PI+.28,z:-513,height:148,tilt:.82,fov:55}:
+          {x:-21,yaw:Math.PI+.39,z:-508,height:127,tilt:.94,fov:52});
+        if(site)Object.assign(presets.camera,bay?
+          {yaw:.11,z:-625,height:6.3,tilt:.18,fov:42}:
+          {yaw:-.08,z:-641,height:10.6,tilt:.17,fov:43});
+        Object.assign(presets.beach,site ? {yaw:bay ? .52 : -.085,height:20*site.slope+2.35, fov:34}
+          : {yaw:.13,height:evalZhunanWorldHeight(beachX,beachZ)+1.65,fov:24});
+        Object.assign(presets.coast,bay ? {yaw:Math.PI+.54,z:-460,height:11,tilt:.085,fov:36} : site ? {yaw:Math.PI+(bay ? .04 : -.24),z:-467,height:10,tilt:.06,fov:42}
+          : {yaw:Math.PI+.05,z:-467,height:9,tilt:.094,fov:38});
+        // Look back across the breakers with the beach and buildings in the upper frame.
+        Object.assign(presets.high,bay ?
+          {x:-54,yaw:Math.PI+.34,z:-418,height:126,tilt:.86,fov:52} :
+          site ? {x:112,yaw:Math.PI-.32,z:-450,height:168,tilt:.88,fov:53} :
+          {x:-52,yaw:Math.PI+.38,z:-391,height:145,tilt:.91,fov:51});
+        if(site?.simple)Object.assign(presets.beach,{yaw:.14,z:-640,height:40*site.slope+2.4,fov:29});
+        else presets.beach.z=beachZ;
+      }
       // A fixed raised observer keeps the waterline visible in wide cards.
-      if(gallery)Object.assign(presets.beach,{height:site?.simple?10:site?6.2:11,z:site?.simple?-642:beachZ,fov:site?29:23});
+      if(gallery)Object.assign(presets.beach,{height:site?.simple?10:site?6.8:11,z:site?.simple?-642:beachZ,fov:site?30:23});
       yaw=preset.yaw;
       camera.fov=preset.fov??48;
       camera.updateProjectionMatrix();
-      ocean.setPalette(...(bay?[0x155867,0x669c90]:site?[0x1f5265,0x688e8a]:[0x457f6c,0x699472]));
+      ocean.setPalette(...(custom?custom.palette:bay?[0x155867,0x669c90]:site?[0x1f5265,0x688e8a]:[0x457f6c,0x699472]));
     }
     if(media && site){
       presets.camera.yaw=initialYaw??(id==='wuwei'?-.08:.11);

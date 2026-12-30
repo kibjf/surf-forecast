@@ -1,8 +1,8 @@
 import {flowAt,groupPower,channel} from '../sea/surfFlow.js';
-import {conditions} from '../sea/config.js?v=coast7';
+import {conditions} from '../sea/config.js?v=spots1';
 import {shoreProfile} from '../sea/shoaling.js';
 import {breakerShape} from '../sea/breakerShape.js?v=coast7';
-import {sites} from '../sea/sites.js';
+import {sites} from '../sea/sites.js?v=spots1';
 import {waterline,normalAt,diveLimit} from './beach.js?v=coast7';
 import {mulberry32} from '../sea/waves.js?v=scatter6';
 
@@ -12,7 +12,8 @@ const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
 const mix=(a,b,t)=>a+(b-a)*t;
 export function forecasts(data,id='zhunan'){
   const site=sites[id];
-  const key={zhunan:'竹南假日之森',wuwei:'無尾港',zhongjiao:'中角'}[id];
+  const key={zhunan:'竹南假日之森',wuwei:'無尾港',zhongjiao:'中角',
+    houlong:'後龍',songbai:'松柏港',feicui:'翡翠灣',shimen:'石門婚紗廣場',wushi:'烏石'}[id];
   const spot=data.spots.find(s=>s.key===key);
   return spot.days.flatMap(({date,slots})=>{
     const events=spot.days.flatMap(day=>(day.tides||[]).map(e=>{
