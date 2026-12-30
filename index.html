@@ -801,7 +801,7 @@ button.cross:hover,button.cross:focus-visible{border-color:#228779}
 <meta name="apple-mobile-web-app-title" content="浪況誌">
 <link rel="apple-touch-icon" href="./app/icon-180.png">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="stylesheet" href="./app/shell.css?v=tideB1">
+<link rel="stylesheet" href="./app/shell.css?v=inlineB2">
 <script src="./app/shell.js"></script>
 </head>
 <body>
@@ -2010,7 +2010,7 @@ window.__initTabs = function () {
     launch.onclick=async()=>{
       launch.disabled=true;
       try {
-        const {openGame}=await import('./outside/game.js?v=coast7');
+        const {openGame}=await import('./outside/game.js?v=inlineB2');
         openGame(panel,view,date,hour);
       } catch(error){
         console.error(error);
@@ -2100,16 +2100,51 @@ window.__initTabs = function () {
       const loader=new IntersectionObserver(([entry])=>{
         if(!entry.isIntersecting)return;
         loader.disconnect();
-        import('./sea/view.js?v=views4').then(({createView})=>{
-          view=createView(panel);
-          updateSea(current);
-        }).catch(error=>{
+        loadView().catch(error=>{
           console.error(error);
           message.textContent='無法載入 3D 浪況，請確認瀏覽器支援 WebGL 2。';
           message.hidden=false;
         });
       });
       loader.observe(panel);
+    }
+    async function loadView(){
+      if(view)return;
+      const {createView}=await import('./sea/view.js?v=views4');
+      if(!view){
+        view=createView(panel);
+        updateSea(current);
+      }
+    }
+    // Reuse the single-site game and renderer, keeping the overview in place.
+    async function playInline(card,id,angle,d,h,windOn){
+      const [{openGame}]=await Promise.all([import('./outside/game.js?v=inlineB2'),loadView()]);
+      if(card.closest('[hidden]')||d!==date||h!==hour)return;
+      const home=panel.parentElement,link=card.querySelector('.paddle-link');
+      const previousY=window.scrollY;
+      choose(models.find(m=>m.id===id));
+      draw();
+      cameras.find(b=>b.dataset.view===angle).click();
+      const wind=panel.querySelector('[data-wind]');
+      if(wind.getAttribute('aria-pressed')!==String(windOn))wind.click();
+      const close=()=>panel.querySelector('#os-close')?.click();
+      const closed=new Promise(resolve=>panel.addEventListener('outside-close',resolve,{once:true}));
+      panel.classList.add('inline-game');
+      card.append(panel);
+      window.addEventListener('surf-tab',close);
+      try{
+        openGame(panel,view,d,h);
+        if(!panel.querySelector('.surfing'))throw new Error('遊戲未啟動');
+        await closed;
+      }finally{
+        window.removeEventListener('surf-tab',close);
+        home.append(panel);
+        panel.classList.remove('inline-game');
+        if(location.hash==='#waves'){
+          link.focus({preventScroll:true});
+          window.scrollTo({top:previousY,behavior:'instant'});
+        }
+      }
     }
     function updateSea(s){
       current=s;
@@ -2200,8 +2235,8 @@ window.__initTabs = function () {
       const grid=document.getElementById('tab-waves');
       if(!gallery){
         grid.textContent='準備 3D 浪況…';
-        gallery=import('./app/gallery.js?v=tideB1').then(({createGallery})=>
-          createGallery(grid,{spots,dates,pretty,hoursFor,tideEvents,models,esc,
+        gallery=import('./app/gallery.js?v=inlineB2').then(({createGallery})=>
+          createGallery(grid,{spots,dates,pretty,hoursFor,tideEvents,models,esc,playInline,
             select(d,h){date=d;hour=h;changeDay()}
           }));
       }

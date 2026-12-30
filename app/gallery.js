@@ -26,7 +26,7 @@ function tideChart(events,h,esc){
     <circle cx="${x}" cy="${y(at.level)}" r="3.5" fill="#ffcb73" stroke="#102630" stroke-width="1.2"/>`:''}
   </svg><span>${label}</span>`;
 }
-export function createGallery(root,{spots,dates,pretty,hoursFor,tideEvents,models,esc,select}){
+export function createGallery(root,{spots,dates,pretty,hoursFor,tideEvents,models,esc,select,playInline}){
   const daylightHours=d=>hoursFor(d).filter(h=>h>=5&&h<=17);
   const available=dates.filter(d=>daylightHours(d).length);
   if(!available.length){
@@ -87,6 +87,25 @@ export function createGallery(root,{spots,dates,pretty,hoursFor,tideEvents,model
     if(active&&e.key==='Escape'){expand(null);active.focus()}
   });
   viewBtn.textContent=angles.find(([id])=>id===angle)[1];
+  let activeGame=false;
+  async function play(i,link){
+    if(activeGame||!i.valid)return;
+    activeGame=true;
+    const label=link.innerHTML;
+    link.textContent='準備下水…';
+    try{
+      await playInline(i.card,i.id,angle,date,hour,wind.getAttribute('aria-pressed')==='true');
+    }catch(error){
+      console.error(error);
+      link.textContent='載入失敗，點此重試';
+      return;
+    }finally{
+      activeGame=false;
+      for(const item of items)item.last=0;
+      schedule();
+    }
+    link.innerHTML=label;
+  }
   function syncLink(i){
     i.card.querySelector('a').href='./?'+new URLSearchParams({spot:i.id,date,hour,view:angle})+'#outside';
   }
@@ -111,7 +130,7 @@ export function createGallery(root,{spots,dates,pretty,hoursFor,tideEvents,model
   }
   function paint(now){
     raf=0;
-    if(root.hidden||document.hidden)return;
+    if(activeGame||root.hidden||document.hidden)return;
     for(const i of items){
       if(!i.valid||!i.visible||(!i.playing&&!i.dirty))continue;
       if(i.playing)schedule();
@@ -134,6 +153,12 @@ export function createGallery(root,{spots,dates,pretty,hoursFor,tideEvents,model
   },{rootMargin:'100px 0px'});
   root.querySelectorAll('article').forEach((card,index)=>{
     const i=items[index];
+    const link=card.querySelector('.paddle-link');
+    link.onclick=e=>{
+      if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+      e.preventDefault();
+      play(i,link);
+    };
     i.card=card;i.frame=card.querySelector('.frame');i.status=i.frame.querySelector('span');
     i.view=createView(card,null,true);
     i.playing=!matchMedia('(prefers-reduced-motion: reduce)').matches;

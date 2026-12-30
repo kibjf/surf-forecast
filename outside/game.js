@@ -94,7 +94,8 @@ function createControls(panel){
     resetLook();win.hidden=true;mode='closed';person.hide();
     stage.classList.remove('surfing');
     leave();
-    panel.querySelector('#play-outside').focus({preventScroll:true});
+    if(panel.classList.contains('inline-game'))panel.dispatchEvent(new Event('outside-close'));
+    else panel.querySelector('#play-outside').focus({preventScroll:true});
   }
   el('close').onclick=exit;
   const pause=()=>{if(mode==='play')show('pause')};

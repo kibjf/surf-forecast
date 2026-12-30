@@ -148,3 +148,8 @@ html[data-theme=dark] body{background:var(--bg);color:var(--text)}
 #tab-forecast .hour-ticks button{padding:0;min-width:0;cursor:pointer;font:inherit;font-size:14px;font-weight:650;font-variant-numeric:tabular-nums}
 @media(max-width:720px){.compare-hours .hour-ticks span{display:none}}
 @media(max-width:380px){.compare-heading h2{font-size:17px}.compare-heading select{max-width:44%}#tab-forecast .hour-ticks button{font-size:12px}}
+
+.wave-cards article:has(.inline-game)>.wave-screen,.inline-game>:not(.sea-stage){display:none!important}
+.wave-cards .inline-game{grid-column:1/-1;margin:0}
+#tab-waves:has(.inline-game) .gallery-controls{visibility:hidden;position:static}
+#tab-waves:has(.inline-game) .wave-screen{pointer-events:none}
