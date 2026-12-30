@@ -30,10 +30,13 @@ export function createGallery(root,{spots,dates,pretty,hoursFor,tideEvents,model
       </div>
     </div>
     <div class="wave-cards">${items.map(item=>`<article>
-      <div class="spot-title"><h3>${esc(item.name)}</h3><a></a></div>
+      <div class="spot-title"><h3>${esc(item.name)}</h3></div>
       <div hidden><button data-wind></button><button data-play></button><span data-rain></span><p class="sea-local"></p><p class="sea-estimate"></p></div>
       <div class="wave-values"></div><small></small>
-      <button class="frame" type="button" aria-label="播放${esc(item.name)}" aria-pressed="false"><canvas width="640" height="360"></canvas><span>準備中</span></button>
+      <div class="wave-screen">
+        <button class="frame" type="button" aria-label="播放${esc(item.name)}" aria-pressed="false"><canvas width="640" height="360"></canvas><span>準備中</span></button>
+        <a class="paddle-link" aria-label="${esc(item.name)} 玩玩划水">玩玩划水</a>
+      </div>
     </article>`).join('')}</div>`;
   const days=root.querySelector('.gallery-days'),times=root.querySelector('.gallery-hours');
   const slider=times.querySelector('input'),ticks=times.querySelector('.hour-ticks');
@@ -116,7 +119,6 @@ export function createGallery(root,{spots,dates,pretty,hoursFor,tideEvents,model
       i.sky=null;i.slot=slot;i.t=4.5;i.last=0;
       const valid=slot&&[slot.wave_m,slot.wave_per_s,slot.wave_dir_deg,slot.dir_deg,slot.wspd_kt].every(Number.isFinite)&&slot.wave_per_s>0;
       i.valid=!!valid;i.frame.disabled=!valid;i.dirty=!!valid;status(i);
-      link.textContent='划水到 Outside ›';
       link.hidden=!valid;
       syncLink(i);
       const values=card.querySelector('.wave-values'),tide=card.querySelector('small');
