@@ -680,16 +680,13 @@ h2.section:before{width:4px;height:22px;box-shadow:none;border-radius:3px}
  .sea-readings span{font-size:11px}
  .sea-readings b{font-size:14px}
 }
-.compare-heading,.compare-days,.compare-hours{display:flex;align-items:center;gap:6px}
+.compare-heading,.compare-days{display:flex;align-items:center;gap:6px}
 .compare-heading{justify-content:space-between;margin:10px 0 16px}
 .compare-heading h2{font-size:25px;margin:0}
 .compare-heading select{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-weight:600;font-size:14px;font-family:inherit;color:var(--cyan);background:white}
 .compare-days button{flex:1;background:#e7efeb;padding:10px 0;border-radius:10px;font-weight:700}
 .compare-days small{margin-left:5px;font-weight:500}
 .compare-days [aria-pressed=true]{background:#095854;color:white}
-.compare-hours{margin:12px 0 16px;flex-wrap:wrap}
-.compare-hours button{flex:1 0 62px;font-size:15px;font-weight:600;padding:7px 0;border:1px solid var(--line);border-radius:9px;background:white}
-.compare-hours [aria-pressed=true]{background:#ffe5c6;border-color:#e68a49;color:#963c09}
 #cross-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .cross{display:block;width:100%;min-width:0;background:white;border:1px solid var(--line);border-radius:16px;padding:14px 17px 11px;text-align:center}
 .cross-title{display:flex;gap:9px;align-items:center;font-size:19px;line-height:1.35}
@@ -708,8 +705,6 @@ button.cross:hover,button.cross:focus-visible{border-color:#228779}
 .compare-heading select{font-size:13px;padding:7px}
 .compare-days button{padding:6px 0;font-size:14px}
 .compare-days small{display:block;margin:0}
-.compare-hours{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:9px 0 12px}
-.compare-hours button{font-size:13px;min-height:34px}
 #cross-results{gap:8px}
 .cross{padding:10px 7px;border-radius:12px}
 .cross-title{gap:4px;font-size:16px}
@@ -806,7 +801,7 @@ button.cross:hover,button.cross:focus-visible{border-color:#228779}
 <meta name="apple-mobile-web-app-title" content="浪況誌">
 <link rel="apple-touch-icon" href="./app/icon-180.png">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="stylesheet" href="./app/shell.css?v=paddle1">
+<link rel="stylesheet" href="./app/shell.css?v=times2">
 <script src="./app/shell.js"></script>
 </head>
 <body>
@@ -1987,14 +1982,20 @@ window.__initTabs = function () {
     let {date,hour}=requested || next || options[0] || {date:dates[0],hour:9};
     const pretty=d=>d===D.today?'今天':d===D.tomorrow?'明天':'週'+'日一二三四五六'[new Date(d+'T12:00:00Z').getUTCDay()];
     root.innerHTML=`
-      <div class="compare-heading"><h2>同時段比浪</h2>
+      <div class="compare-heading"><h2>同時段比浪 <output id="compare-clock" for="compare-slider"></output></h2>
         <select aria-label="浪點排序"><option value="surf">玩浪評分高到低</option><option value="wave">浪高由大到小</option><option value="wind">風速由弱到強</option><option value="map">依原浪點順序</option></select>
       </div>
       <div class="compare-days" role="group" aria-label="比較日期">${dates.map(d=>`<button data-day="${esc(d)}">${pretty(d)} <small>${esc(d.slice(5).replace('-','/'))}</small></button>`).join('')}</div>
-      <div class="compare-hours" role="group" aria-label="比較時間"></div>
+      <div class="compare-hours" role="group" aria-label="比較時間">
+        <input id="compare-slider" aria-label="浪點預報時段" type="range" min="0" step="1">
+        <div class="hour-ticks"></div>
+      </div>
       <div id="cross-results"></div>`;
     const sort=root.querySelector('select');
     const times=root.querySelector('.compare-hours');
+    const slider=times.querySelector('input'),ticks=times.querySelector('.hour-ticks');
+    const clock=root.querySelector('#compare-clock');
+    let slots=[];
     const models=[
       ['zhunan','竹南假日之森','假日之森沙徑、林帶與龍鳳漁港為概略重建。竹南歷史影片校正白沫與浪面。潮間帶按緩坡估算，非實測地形。'],
       ['wuwei','無尾港','無尾港礫灘、港邊聚落與澳仔角舊海防據點。假設淺灘坡度 7.2%。'],
@@ -2126,7 +2127,11 @@ window.__initTabs = function () {
     }
     function draw(){
       root.querySelectorAll('[data-day]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.day===date));
-      times.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',Number(b.value)===hour));
+      slider.value=slots.indexOf(hour);
+      clock.textContent=hour==null?'':pad2(hour)+':00';
+      slider.setAttribute('aria-valuetext',clock.textContent);
+      times.style.setProperty('--progress',100*slider.value/Math.max(1,slider.max)+'%');
+      for(const b of ticks.children)b.setAttribute('aria-pressed',String(Number(b.value)===hour));
       const rows=spots.map(sp=>{
         const index=(sp.days||[]).findIndex(d=>d.date===date);
         const s=sp.days?.[index]?.slots?.find(t=>t.hour===hour);
@@ -2155,14 +2160,27 @@ window.__initTabs = function () {
       const hours=hoursFor(date);
       const preferred=hour??9;
       hour=hours.reduce((a,h)=>a==null||Math.abs(h-preferred)<Math.abs(a-preferred)?h:a,null);
-      times.innerHTML=hours.map(h=>`<button value="${h}">${pad2(h)}:00</button>`).join('')||'當天尚無預報';
+      slots=hours;
+      slider.hidden=!hours.length;
+      slider.disabled=hours.length<2;
+      slider.max=Math.max(0,hours.length-1);
+      times.style.setProperty('--slots',Math.max(1,hours.length));
+      ticks.innerHTML=hours.map(h=>`<button type="button" value="${h}" aria-label="${pad2(h)}:00">${pad2(h)}<span>:00</span></button>`).join('')||'當天尚無預報';
       draw();
     }
     root.querySelector('.compare-days').onclick=e=>{
       const b=e.target.closest('button');
       if(b){date=b.dataset.day;changeDay();syncSelection()}
     };
-    times.onclick=e=>{if(e.target.matches('button')){hour=Number(e.target.value);draw();syncSelection()}};
+    function pickHour(h){
+      if(h==null||h===hour)return;
+      hour=h;draw();syncSelection();
+    }
+    slider.oninput=()=>pickHour(slots[slider.valueAsNumber]);
+    ticks.onclick=e=>{
+      const b=e.target.closest('button');
+      if(b)pickHour(Number(b.value));
+    };
     root.querySelector('#cross-results').addEventListener('click',e=>{
       const bar=e.target.closest('[data-sample]');
       if(!bar) return;
