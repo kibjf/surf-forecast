@@ -915,9 +915,8 @@ button.cross:hover,button.cross:focus-visible{border-color:#228779}
 </div>
 </div>
 <script>
-// Local previews use the published archive. Deployments keep relative paths.
-const mediaRoot = ['localhost','127.0.0.1'].includes(location.hostname)
-  ? 'https://kibjf.github.io/surf-forecast/' : './';
+// Archive media (clips + thumbnails) is served from Cloudflare R2.
+const mediaRoot = 'https://pub-9b3bb34f6f0a49b1a7929c4030c0ebbd.r2.dev/';
 var SIMILAR_INDEX = { entries: [] };
 window.__initSimilarArchive = function () {
   SIMILAR_INDEX = window.SIMILAR_INDEX || { entries: [] };
@@ -2031,7 +2030,7 @@ window.__initTabs = function () {
       }
     }
     share.onclick=async()=>{
-      const link=setSelection(new URL(local?mediaRoot:location.pathname,location.origin)).href;
+      const link=setSelection(new URL(local?'https://kibjf.github.io/surf-forecast/':location.pathname,location.origin)).href;
       const description=panel.querySelector('.sea-label strong').textContent+' '+date+' '+pad2(hour)+':00';
       try{
         await navigator.clipboard.writeText(link);
