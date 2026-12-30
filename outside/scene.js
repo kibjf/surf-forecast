@@ -1,3 +1,4 @@
+import {railSpray} from './railSpray.js';
 import {driftingFoam} from './drift.js?v=coast7';
 import {guide} from './guide.js';
 import {armMotion,diveMotion} from './motion.js';
@@ -7,7 +8,7 @@ import {surfAt,clamp} from './session.js?v=coast7';
 const {sin,cos,PI,max,min,abs}=Math;
 const vec=(...a)=>new T.Vector3(...a);
 
-import {waterLens} from './submerge.js?v=roller1';
+import {waterLens} from './submerge.js?v=rail1';
 
 export function surfer(scene){
   const submerge=waterLens(scene),drift=driftingFoam(scene);
@@ -101,6 +102,7 @@ export function surfer(scene){
       part.quaternion.setFromUnitVectors(axis,vec().subVectors(b,a).normalize());
     };
   }
+  const hands={};
   const limbs=[-1,1].map(side=>{
     const thigh=segment(suit,.083,.063),shin=segment(suit,.065,.038);
     const upper=segment(seam,.072,.052),lower=segment(suit,.054,.033);
@@ -153,6 +155,9 @@ export function surfer(scene){
       const grip=dive.grip;
       shoulder.z+=(.057*extension-.059*recovery)*(1-grip);
       shoulder.y+=.075*recovery*(1-grip);
+      // Let the wrist clear the surface before spearing forward.
+      reach.y+=.058*extension;
+      reach.z+=.06*extension;
       reach.x*=side;
       reach.lerp(vec(side*.165,.061,.315),grip);
       const wrist=point(.255,-.103,side===1?.133:-.243*walk).lerp(reach,p);
@@ -171,10 +176,10 @@ export function surfer(scene){
       const bend=Math.sqrt(max(0,.325**2-(len*.5)**2));
       elbow.lerp(shoulder.clone().addScaledVector(delta,len*.5).addScaledVector(pole,bend),p);
       shoulderCap.visible=!eyeMode;shoulderCap.position.copy(shoulder);
-      upper(shoulder,elbow,!eyeMode);lower(elbow,wrist);
+      upper(shoulder,elbow);lower(elbow,wrist);
       cuff(elbow.clone().lerp(wrist,.74),wrist);
       band(elbow.clone().lerp(wrist,.81),elbow.clone().lerp(wrist,.855));
-      hand.position.copy(wrist);
+      hand.position.copy(wrist);hands[side]=hand.position;
       hand.rotation.set((1-p)*1.25+p*(.105+1.44*catchWater+.41*recovery)*(1-grip),
         side*(1.51*grip-.11*(1-grip)),side*(.12+.39*recovery-.22*grip),'YXZ');
       fingers.forEach((finger,i)=>{
@@ -186,32 +191,10 @@ export function surfer(scene){
   const shade=mesh(rig,new T.CircleGeometry(1,32),new T.MeshBasicMaterial({color:0x302821,transparent:true,opacity:.24,depthWrite:false}));
   shade.scale.set(.39,.84,1);shade.rotation.x=-PI/2+.098;
   const smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
-  // Keep spray on the surface even when the board is submerged.
-  const foam=new T.InstancedMesh(new T.SphereGeometry(1,6,4),
-    new T.MeshBasicMaterial({color:0xeafffa,transparent:true,opacity:.69,depthWrite:false}),96);
-  foam.frustumCulled=false;scene.add(foam);
-  const drop=new T.Object3D();
-  function spray(g,x,z,water,t){
-    foam.visible=true;
-    foam.position.set(x,water+.034,z);foam.rotation.y=-g.yaw;
-    let count=0;
-    for(let i=0;i<96;i++){
-      const side=i%2?1:-1;
-      const age=g.t-g.track[side>0?'left':'right'];
-      const power=clamp(g.depth*1.8+g.impact+g.wash);
-      const a=(t*1.72+i*.618)%1,b=sin(i*25.37),c=cos(i*47.23);
-      const paddle=.3*clamp(1-abs(age-.14)*21)+clamp(1-abs(age-.452)*10);
-      const size=(.032*power+.019*paddle+.008*clamp(g.v))*(1+.44*b)*(1-a*a);
-      if(size<.002)continue;
-      drop.position.set(side*(.268+.24*b*power+.17*a+.14*c),
-        4*a*(1-a)*(.18*paddle+.065*power+.01),(.71-.94*smooth((age-.14)/.28))+c*(.10+.68*power)-a*(.15+.19*g.v));
-      drop.scale.set(size,size*.73,size*1.6);
-      drop.updateMatrix();foam.setMatrixAt(count++,drop.matrix);
-    }
-    foam.count=count;foam.instanceMatrix.needsUpdate=true;
-  }
-  let lastRun,lastTime,heave;
-  return {hide(){drift(null);rig.visible=false;foam.visible=false;submerge(null,-1,0,0)},pose(camera,shift,g,entry,first){
+  const spray=railSpray(scene);
+  const wake=new T.Vector4();
+  let lastRun,lastTime,heave,headPitch,wet=0,lastDepth=-1;
+  return {wake,hide(){drift(null);rig.visible=false;spray(null);submerge(null,-1,0,0)},pose(camera,shift,g,entry,first){
     rig.visible=true;
     const p=smooth((entry-3.45)/1.55),u=clamp(entry/5);
     const localX=g.x+2.7*(1-u)**2,x=2720+localX;
@@ -222,7 +205,7 @@ export function surfer(scene){
     const wave=surfAt(g.f,localX,distance,t,true,g.x).y;
     const blend=g.f.profile.breaking?smooth((g.d-max(46,1.22*g.f.profile.distance))/29):1;
     const water=wave*(1-blend)+g.f.field.height(x+shift,z,t)*blend;
-    drift(g,shift,t);spray(g,x+shift,z,water,t);
+    drift(g,shift,t);
     const y=ground+(water+.047-ground)*p;
     const dive=clamp(g.depth*2.2),flip=sin(g.roll/2);
     const motion=diveMotion(g);
@@ -230,7 +213,9 @@ export function surfer(scene){
     const stroke=(sin(PI*clamp((g.t-g.track.left)/.6))-sin(PI*clamp((g.t-g.track.right)/.6)))*(1-motion.grip);
     const noseX=localX-.72*sin(g.yaw);
     const noseD=z+.72*cos(g.yaw)-waterline(g.f,noseX);
-    const slope=surfAt(g.f,noseX,noseD,t,true,g.x).y-wave;
+    const oncoming=surfAt(g.f,noseX,noseD,t,true,g.x).y;
+    const openSlope=blend?g.f.field.height(2720+noseX+shift,z+.72*cos(g.yaw),t)-water:0;
+    const slope=(oncoming-wave)*(1-blend)+openSlope*blend;
     const pitch=clamp(-slope*.66,-.18,.18)*p+.025*sin(t*2)*p+
       (g.wash?.22*sin(g.roll):(.37*press-.055*foot-.29*rise)*clamp(g.d/6))+.14*g.impact;
     // Keep the rail and lens clear of the sandy bottom at low tide.
@@ -248,9 +233,14 @@ export function surfer(scene){
     const eyeMode=first&&entry>=4.85;
     for(const limb of limbs)limb(phase,p,t,g,motion,eyeMode);
     // Bounded vertical lag keeps the lens just above a rising face.
-    const dt=t-lastTime;
-    if(lastRun!==g||dt<0||dt>.4)heave=water;
+    const reset=lastRun!==g||t<lastTime||t-lastTime>.4;
+    const dt=reset?0:t-lastTime;
+    const hit=spray(g,t,rig,shift,water,slope,hands,p>.95);
+    const drive=clamp(.44*g.v+.74*hit+.21*abs(stroke)+.16*abs(slope));
+    wake.set(x+shift,z,g.yaw,drive*p*(1-dive)*(1-flip));
+    if(reset){heave=water;headPitch=pitch;wet=0;lastDepth=-1}
     else heave+=(water-heave)*(1-Math.exp(-dt/.23));
+    headPitch+=(pitch-headPitch)*(1-Math.exp(-dt/.135));
     lastRun=g;lastTime=t;
     const surface=p*(1-dive)*(1-flip);
     const lag=clamp(heave-water,-.14,.24)*surface;
@@ -259,14 +249,15 @@ export function surfer(scene){
     camera.lookAt(x+shift-sin(look)*1.6,y+.89-.89*p+g.tilt*3,z+cos(look)*1.6);
     head.visible=body.visible=!eyeMode;
     camera.near=eyeMode?.032:.15;
-    camera.fov=eyeMode?(camera.aspect<1?87:68):(camera.aspect<1?64:50);
+    camera.fov=eyeMode?(camera.aspect<1?91:71):(camera.aspect<1?64:50);
     if(eyeMode){
       // Keep the eye in board space while crossing the free surface.
-      const eye=vec(.025*stroke,.416+.24*press-.207*dive+.01*sin(t*3),.19+.09*press-.25*flip);
+      const eye=vec(.025*stroke,.379+.24*press-.207*dive+.01*sin(t*3),.189+.09*press-.25*flip);
       camera.position.copy(eye.applyQuaternion(rig.quaternion)).add(rig.position);
       camera.position.y=max(ground+.108,camera.position.y+lag);
       camera.quaternion.copy(rig.quaternion);
-      camera.rotateY(PI-g.look);camera.rotateX(-.285+surface*(.145+.55*clamp(-slope*.66,-.18,.18))-.13*press+.24*sin(g.roll)+g.tilt);
+      camera.rotateY(PI-g.look);// Gaze follows the approaching face with a short delay. The nose moves first.
+      camera.rotateX(-.285+surface*(.21+pitch-.42*headPitch)-.13*press+.24*sin(g.roll)+g.tilt);
       camera.rotateZ(.039*stroke);
     }
     camera.updateProjectionMatrix();
@@ -276,7 +267,12 @@ export function surfer(scene){
     const goalZ=waterline(g.f,goalX)+g.target;
     this.target=guide(camera,2720+goalX+shift,z,goalZ-z);
     const depth=eyeMode?water-camera.position.y:-1;
-    submerge(camera,depth,t,flip,eyeMode?clamp(g.impact*1.55)*smooth((.12-depth)/.19):0);
+    wet*=Math.exp(-dt*1.85);
+    if(!eyeMode)wet=0;
+    else if(lastDepth>=0&&depth<0)wet=1;
+    else if(depth<0)wet=max(wet,.6*g.impact,.42*max(0,hit-.45));
+    lastDepth=depth;
+    submerge(camera,depth,t,flip,eyeMode?clamp(g.impact*1.35+.27*hit)*smooth((.12-depth)/.19):0,wet);
     return depth;
 
   }};

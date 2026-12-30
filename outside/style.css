@@ -87,3 +87,9 @@
 #os-wind[aria-pressed=false]::after{content:' 關';color:#c5d8dd}
 @media(max-width:620px){#outside #os-wind{top:59px;left:12px}}
 @media(max-height:540px){#outside #os-wind{top:50px;left:10px;padding:4px 9px}}
+
+#outside #os-audio{position:absolute;top:66px;right:20px;display:grid;place-items:center;width:38px;height:38px;background:#002533ce}
+#os-audio[aria-pressed=false] .audible,#os-audio[aria-pressed=true] .muted,#outside #os-audio[hidden]{display:none}
+#outside #os-audio[aria-pressed=true]{color:var(--lime)}
+@media(max-width:620px){#outside #os-audio{top:59px;right:12px}}
+@media(max-height:540px){#outside #os-audio{top:50px;right:10px}}

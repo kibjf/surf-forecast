@@ -1,5 +1,6 @@
+import {surfSound} from './surfSound.js';
 import {Run,danger} from './session.js?v=coast7';
-import {surfer} from './scene.js?v=coast7';
+import {surfer} from './scene.js?v=rail1';
 
 let join;
 export function openGame(panel,view,date,hour){
@@ -31,6 +32,7 @@ function createControls(panel){
       <button id="os-start">開始挑戰</button><button id="os-retry">重新開始</button>
     </div>
     <div id="os-live">
+      <button id="os-audio" aria-label="海浪音效" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="audible" d="M16 9q3 3 0 6m3-9q6 6 0 12"/><path class="muted" d="m16 10 5 5m0-5-5 5"/></svg></button>
       <button id="os-wind" aria-label="切換風線" title="模擬風速 · 點按切換風線">風線 <b></b></button>
       <div id="os-marker"><strong id="os-distance"></strong>
         <svg viewBox="0 0 28 24" aria-hidden="true"><path d="M14 2 26 22 14 17 2 22Z" /></svg>
@@ -44,6 +46,7 @@ function createControls(panel){
     </div>`;
   stage.append(win);
   const el=id=>win.querySelector('#os-'+id);
+  const sound=surfSound(el('audio'));
   const windButton=el('wind'), reading=windButton.querySelector('b');
   windButton.onclick=()=>{
     panel.querySelector('[data-wind]').click();
@@ -70,7 +73,7 @@ function createControls(panel){
   }
   function show(state){
     resetLook();
-    mode=win.dataset.mode=state;
+    mode=win.dataset.mode=state;sound.play(mode==='play');
     el('pause').hidden=el('live').hidden=state!=='play';
     el('menu').hidden=state==='play';
     el('retry').hidden=state!=='pause';
@@ -91,7 +94,7 @@ function createControls(panel){
   el('pause').onclick=()=>show('pause');
   function exit(){
     if(win.hidden)return;
-    resetLook();win.hidden=true;mode='closed';person.hide();
+    resetLook();win.hidden=true;mode='closed';sound.close();person.hide();
     stage.classList.remove('surfing');
     leave();
     if(panel.classList.contains('inline-game'))panel.dispatchEvent(new Event('outside-close'));
@@ -122,7 +125,7 @@ function createControls(panel){
     if(!e.repeat)act(keys[e.code]);
   };
   win.onpointerdown=e=>{
-    if(e.button!==0||mode!=='play'||e.target.closest('header,#os-wind'))return;
+    if(e.button!==0||mode!=='play'||e.target.closest('header,#os-wind,#os-audio'))return;
     const rect=win.getBoundingClientRect();
     if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)return;
     e.preventDefault();
@@ -182,9 +185,10 @@ function createControls(panel){
     stage.classList.add('surfing');
     start(f);
     stage.scrollIntoView({block:'center',behavior:'instant'});
-    return {advance,pause,exit,wind,boardX:()=>g.x,running:()=>mode==='play',
+    return {advance,pause,exit,wind,wake:person.wake,boardX:()=>g.x,running:()=>mode==='play',
       pose:(camera,shift)=>{
         const depth=person.pose(camera,shift,g,entry,first);
+        sound.frame(g,depth,person.wake.w);
         const marker=el('marker'),info=person.target;
         marker.style.left=info.x*100+'%';marker.style.top=info.y*100+'%';
         marker.style.setProperty('--angle',info.angle+'deg');

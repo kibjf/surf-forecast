@@ -273,6 +273,7 @@ export function createShoreSpray(scene, uniforms) {
     uniforms, transparent:true, depthWrite:false,
     vertexShader: /* glsl */ `
       ${SHORE_GLSL}
+      uniform vec4 uGust;
       varying float opacity;
       varying vec2 grain;
       void main() {
@@ -282,6 +283,11 @@ export function createShoreSpray(scene, uniforms) {
           gl_Position=vec4(2.,2.,2.,1.); gl_PointSize=1.; opacity=0.;return;
         }
         float x = 2720.0+(fract(position.x)-0.5)*150.0;
+        // Recycle a subset near the swimmer, in fixed shore coordinates.
+        // Keep distant spray spread across the remaining width of the bay.
+        if(uGameFlow>.5 && position.y<.59){
+          x=2720.+uBoardX+mod(x-2720.-uBoardX+14.,28.)-14.;
+        }
         float clock = shoreClock(x);
         float n = floor(clock/uSurf.y)-max(0.,bank-1.);
         float H = breakerHeight(x,n);
@@ -318,10 +324,23 @@ export function createShoreSpray(scene, uniforms) {
           float h=H*mix(.24,1.1,strength);
           float z=beachLine(x)+center-h*(.24*a+.11*position.z);
           float y=h*(.39+.24*size-.28*a*a)+arc*min(.87,h*.29)*position.z;
-          vec4 eye=viewMatrix*vec4(x+uSurf.w,y,z,1.);
+          vec2 windDrift=vec2(0.);
+          if(uGameFlow>.5){
+            float seed=fract(position.x*735.29);
+            float lift=arc*(.05+.25*seed)*min(h,1.45);
+            y+=lift+.05*h*sin(3.7*x+4.1*uTime);
+            z-=lift*(1.15+.6*seed);
+            windDrift=uGust.xy*min(14.,uGust.z)*lift*.12;
+          }
+          vec4 eye=viewMatrix*vec4(x+uSurf.w+windDrift.x,y,z+windDrift.y,1.);
           gl_Position=projectionMatrix*eye;
           gl_PointSize=clamp(380.*projectionMatrix[1][1]*min(h,3.)*(.014+.16*pow(position.y,4.))/max(.4,-eye.z),1.,78.);
           opacity=power*arc*(.57-.38*position.y)*smoothstep(.12,.63,-eye.z);
+          if(uGameFlow>.5){
+            float mist=fract(997.43*position.x);
+            gl_PointSize*=.32+1.14*mist*mist;
+            opacity*=1.23-.44*mist;
+          }
           return;
         }
         float age = clock - n*uSurf.y - launch - peel(x,strength);
@@ -341,7 +360,7 @@ export function createShoreSpray(scene, uniforms) {
     `,
     fragmentShader: /* glsl */ `
       uniform sampler2D uOceanMap;
-      uniform float uBayBreak;
+      uniform float uBayBreak,uGameFlow;
       uniform vec2 uWashFit;
       varying vec2 grain;
       varying float opacity;
@@ -352,6 +371,11 @@ export function createShoreSpray(scene, uniforms) {
           float fleck=texture2D(uOceanMap,.43*gl_PointCoord+grain).b;
           r+=uBayBreak*(fleck-.5)*.17;
           alpha*=mix(1.,.31+.67*fleck,uBayBreak);
+        }
+        if(uGameFlow>.5){
+          float tuft=texture2D(uOceanMap,grain+gl_PointCoord*.65).b;
+          r+=.14*(tuft-.5);
+          alpha*=.72+.54*tuft;
         }
         gl_FragColor = vec4(0.96,0.99,1.,alpha*(1.0-smoothstep(0.06,0.5,r)));
       }

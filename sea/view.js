@@ -8,7 +8,7 @@ import {createBayCoast} from './bayCoast.js?v=wuwei1';
 import {createExtraCoast} from './extraCoasts.js?v=spots1';
 import * as THREE from './three.module.min.js';
 import { WaveField } from './waves.js?v=windcolor1';
-import { createOceanModule } from './ocean.js?v=coast7';
+import { createOceanModule } from './ocean.js?v=rail1';
 import { createAtmosphere, createSkyModule } from './sky.js?v=light3';
 import { createZhunanCoastModule, evalZhunanWorldHeight } from './zhunanCoast.js?v=coast7';
 import { createBreakingWaveModule } from './breakingWave.js?v=coast7';
@@ -79,6 +79,7 @@ export function createView(panel, media = null, gallery = false, requestRedraw =
     const tilt=gallery && preset===presets.beach ? .092 : preset===presets.beach ? Math.min(0.115,0.055+0.38*height/Math.max(8,20+local.waterShift+(field.shoreProfile.distance||12))) : preset.tilt;
     camera.lookAt(camera.position.x - Math.sin(yaw), camera.position.y - tilt, preset.z + Math.cos(yaw));
     const underwater=game?game.pose(camera,shift): -1;
+    if(game)ocean.uniforms.uRail.value.copy(game.wake);
     ocean.uniforms.uBoardX.value=game?game.boardX():0;
     ocean.uniforms.uGameFlow.value=game?1:0;
     ocean.uniforms.uEyeDepth.value=underwater;

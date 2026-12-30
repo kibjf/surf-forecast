@@ -2,7 +2,7 @@ import {createBayLip} from './bayLip.js?v=coast7';
 import {capacity} from './scattering.js?v=scatter6';
 import * as THREE from './three.module.min.js';
 import { MAX_WAVE_COMPONENTS, WAVE_SURFACE_GLSL, mulberry32 } from './waves.js?v=scatter6';
-import { SURFACE_GLSL, createShoreSpray } from './shoreBreak.js?v=coast7';
+import { SURFACE_GLSL, createShoreSpray } from './shoreBreak.js?v=rail1';
 import { SKY_COMMON_GLSL } from './sky.js';
 
 /**
@@ -253,7 +253,7 @@ export function createOceanModule(scene, atmos, quality = 'high') {
       uFlat:{value:0}, uBeachRun:{value:0},
       uShoulder:{value:new THREE.Vector4()},
       uWashFit:{value:new THREE.Vector2()},
-      uWaterShift:{value:0}, uBoardX:{value:0}, uGameFlow:{value:0}, uBayBreak:{value:0}, uLipShape:{value:new THREE.Vector2(1,1)},
+      uWaterShift:{value:0}, uRail:{value:new THREE.Vector4()}, uBoardX:{value:0}, uGameFlow:{value:0}, uBayBreak:{value:0}, uLipShape:{value:new THREE.Vector2(1,1)},
       uEyeDepth:{value:-1},
       uWave: { value: waveVecs },
       uWaveHarm: { value: harmVecs },
@@ -299,6 +299,7 @@ export function createOceanModule(scene, atmos, quality = 'high') {
     vertexShader: /* glsl */ `
       ${WAVE_SURFACE_GLSL}
       attribute float aCellSize;
+      uniform vec4 uRail;
       uniform vec2 uOrigin;
       ${SURFACE_GLSL}
 
@@ -314,6 +315,12 @@ export function createOceanModule(scene, atmos, quality = 'high') {
 
       void main() {
         vec2 localXZ = position.xz;
+        // Redistribute existing vertices around the board. The monotonic
+        // warp leaves the horizon unchanged and keeps shore rows ordered.
+        if(uGameFlow>.5){
+          vec2 relative=localXZ-(uRail.xy-uOrigin);
+          localXZ-=.69*relative*(1.-smoothstep(vec2(1.1),vec2(13.,10.),abs(relative)));
+        }
         vec2 curlXZ;
         float windEta;
         vec2 scattered;
@@ -338,7 +345,6 @@ export function createOceanModule(scene, atmos, quality = 'high') {
         worldPos.xz = mix(worldPos.xz,wp,nearBeach*(1.0-smoothstep(115.0,180.0,abs(earthX-2720.0))));
         vec3 base = worldPos.xyz;
         shoalingWave(worldPos.xyz,windEta,scattered,vShore,vTrail);
-        vWorldPos = worldPos.xyz;
         // Steep hollow face shading boost where the 3D curling lip pitches forward
         vSlope = surf.yz * horizonAtten * (1.0 + 0.55 * shoalCurl * smoothstep(0.05, 0.85, surf.w));
         vLightSlope = vSlope;
@@ -360,6 +366,17 @@ export function createOceanModule(scene, atmos, quality = 'high') {
           vec2 slopeSurf = -normalSurf.xz/max(.24,abs(normalSurf.y));
           vLightSlope = mix(vSlope,slopeSurf,vShore.x);
         }
+        if(uGameFlow>.5 && uRail.w>.001){
+          vec2 rel=worldPos.xz-uRail.xy;
+          float c=cos(uRail.z),s=sin(uRail.z);
+          vec2 board=mat2(c,-s,s,c)*rel;
+          float aft=1.04-board.y;
+          float band=abs(board.x)-(.111+.27*aft);
+          float push=smoothstep(0.,.39,aft)*(1.-smoothstep(.48,2.6,aft))*uRail.w;
+          float crest=exp(-62.*band*band);
+          worldPos.y+=push*crest*(.074+.018*sin(18.*board.y+uTime*10.));
+        }
+        vWorldPos = worldPos.xyz;
         vCrest = surf.w * horizonAtten;
         vDist = dist;
         vShoreDamp = evalShoreDamp(worldPos.z, earthX);
@@ -396,6 +413,7 @@ export function createOceanModule(scene, atmos, quality = 'high') {
       uniform vec3 uFoamColor;
       uniform vec4 uMilkySea;
       uniform vec4 uShelterB;
+      uniform vec4 uRail;
       uniform vec2 uOrigin;
       uniform vec4 uBoatWakePos[2];
       uniform vec4 uBoatWakeInfo[2];
@@ -482,6 +500,22 @@ export function createOceanModule(scene, atmos, quality = 'high') {
         microWorld *= 1.-.26*filtered;
         breakJitter *= 1.-.72*filtered;
         vec2 localSlope = vLightSlope;
+        float railFoam=0.;
+        if(uGameFlow>.5){
+          vec2 rel=vWorldPos.xz-uRail.xy;
+          float c=cos(uRail.z),s=sin(uRail.z);
+          vec2 board=mat2(c,-s,s,c)*rel;
+          float aft=1.04-board.y;
+          float band=abs(board.x)-(.111+.27*aft);
+          float push=smoothstep(0.,.39,aft)*(1.-smoothstep(.48,2.6,aft))*uRail.w;
+          float ridge=exp(-62.*band*band)*push;
+          localSlope-=9.*band*ridge*mat2(c,s,-s,c)*vec2(sign(board.x),.27);
+          railFoam=push*(1.-smoothstep(.02,.19+.085*aft,abs(band+.09*(m2.a-.5))));
+          // Preserve small wind ripples in the foreground, but soften glitter
+          // where multiple wavelets fall inside the same screen pixel.
+          microWorld*=.84-.31*smoothstep(.008,.059,footprint);
+          breakJitter*=.52;
+        }
         vec2 totalSlope = localSlope + microWorld + breakJitter;
         vec3 N = normalize(vec3(-totalSlope.x, 1.0, -totalSlope.y));
 
@@ -712,6 +746,21 @@ export function createOceanModule(scene, atmos, quality = 'high') {
           float coverage=smoothstep(.37,.72,pores+.39*(totalFoam-.45)+.11*(threads-.5));
           float breakup=resolved*smoothstep(.025,.22,totalFoam);
           totalFoam=mix(totalFoam,mix(.31*totalFoam,min(.98,1.58*totalFoam),coverage),.75*breakup);
+        }
+        if(uGameFlow>.5){
+          // Use vertical distance as well as depth so that froth stays
+          // granular on near-vertical faces instead of stretching into lines.
+          vec2 film=vec2(washUV.x+.24*vShore.w,vShore.w+.82*vWorldPos.y+1.32*t);
+          vec4 spray=texture2D(uOceanMap,film*.61+.045*m2.rg);
+          float grain=texture2D(uOceanMap,film*2.63+.052*spray.gr).b;
+          float textureMix=smoothstep(.32,.69,.47*spray.b+.35*grain+.18*m2.a);
+          float lip=smoothstep(.12,.72,vShore.y+.61*vShore.z);
+          float white=max(lip,.99*railFoam);
+          totalFoam=max(totalFoam,white*(.48+.48*textureMix));
+          float closeAir=(1.-smoothstep(4.,27.,dist))*smoothstep(.06,.55,totalFoam);
+          foamLit=mix(foamLit,uFoamColor*(.55+.27*ndl+.38*textureMix+.21*grain),closeAir);
+          col*=1.-.17*lip*(1.-textureMix);
+          totalFoam=clamp(totalFoam,0.,.99);
         }
         col = mix(col, foamLit, totalFoam);
 

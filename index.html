@@ -6,7 +6,7 @@
 <link rel="icon" href="./app/icon.svg"/>
 <title>衝浪預報對照 · 後龍／假日之森／松柏港／中角／翡翠灣／石門婚紗／無尾港／烏石</title>
 <meta name="description" content="台灣八個浪點 Windguru GFS + 氣象署潮汐／浮標對照"/>
-<link rel="stylesheet" href="./outside/style.css?v=windcolor1"/>
+<link rel="stylesheet" href="./outside/style.css?v=rail1"/>
 <style>
  :root {
  --bg:#f7f8f4; --text:#12383d; --muted:#566e71; --card:white; --card2:#f2f7f5;
@@ -1968,7 +1968,7 @@ window.__initTabs = function () {
     launch.onclick=async()=>{
       launch.disabled=true;
       try {
-        const {openGame}=await import('./outside/game.js?v=inlineB2');
+        const {openGame}=await import('./outside/game.js?v=rail1');
         openGame(panel,view,date,hour);
       } catch(error){
         console.error(error);
@@ -2074,7 +2074,7 @@ window.__initTabs = function () {
     }
     async function loadView(){
       if(view)return;
-      const {createView}=await import('./sea/view.js?v=spots-visible1');
+      const {createView}=await import('./sea/view.js?v=rail1');
       if(!view){
         view=createView(panel);
         updateSea(current);
@@ -2082,7 +2082,7 @@ window.__initTabs = function () {
     }
     // Reuse the single-site game and renderer, keeping the overview in place.
     async function playInline(card,id,angle,d,h,windOn){
-      const [{openGame}]=await Promise.all([import('./outside/game.js?v=inlineB2'),loadView()]);
+      const [{openGame}]=await Promise.all([import('./outside/game.js?v=rail1'),loadView()]);
       if(card.closest('[hidden]')||d!==date||h!==hour)return;
       const home=panel.parentElement,link=card.querySelector('.paddle-link');
       const previousY=window.scrollY;
