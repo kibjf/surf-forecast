@@ -8,6 +8,7 @@ import { mulberry32 } from './waves.js?v=scatter6';
 export const SHORE_GLSL = /* glsl */ `
 ${FLOW_GLSL}
 uniform float uGameFlow,uBayBreak;
+uniform vec2 uWashFit; // Zhongjiao, Wuwei
 uniform vec2 uLipShape; // forward throw, foam spread
 uniform vec4 uSurf; // breaking height, period, alongshore delay (s/m), ground shift
 uniform vec4 uBreaker; // distance, wavelength, shore-normal phase speed, surf similarity
@@ -36,7 +37,7 @@ float shoreClock(float x) {
   // waves interrupt long crests at different positions in successive sets.
   float clock = uTime - s*uSurf.z - 4.0 + 0.20*uSurf.y*sin(phase);
   // Keep long sections of the incident swell coherent in the bay.
-  float coherence=uBayBreak*(1.-uGameFlow);
+  float coherence=max(uBayBreak,dot(uWashFit,vec2(.72,.82)))*(1.-uGameFlow);
   r*=1.-.89*coherence;
   return clock + (0.13+0.37*r)*sin(along+0.25*uTime+phase)
          + (0.025+0.19*r)*sin(0.43*s-0.56*uTime+phase*2.5)
@@ -46,6 +47,7 @@ float shoreClock(float x) {
 // continuous envelope. The shoulder peels after the leading peak.
 float packet(float x,float n) {
   float span=clamp(uBreaker.y*(1.27-.62*uLocal.y)*mix(.78,1.25,uSpan),11.,60.);
+  span*=1.+(1.-uGameFlow)*(.56*uWashFit.x+.29*uWashFit.y);
   float u=(x-2720.)*6.283185/span;
   float a=uLocal.w+2.39996*n;
   u+=.98*sin(.46*u+1.23*a)+.31*cos(1.09*u-.72*a);
@@ -62,7 +64,7 @@ float breakerHeight(float x, float cycle) {
       + (0.022+0.064*r)*sin((0.105+0.17*r)*s+cycle*1.82+p)
       + 0.06*r*sin(0.56*s-cycle*2.35+p*3.0);
   if(uGameFlow>.5)set*=groupPower(cycle,s,p)*(1.-.38*jetCore(s,p,uLocal.x));
-  if(uGameFlow<.5) set=mix(set,1.+.082*cos(1.57*cycle+.017*s+p)+.016*sin(.12*s+1.82*cycle+p),uBayBreak);
+  if(uGameFlow<.5) set=mix(set,1.+.082*cos(1.57*cycle+.017*s+p)+.016*sin(.12*s+1.82*cycle+p),max(uBayBreak,dot(uWashFit,vec2(.76,.84))));
   return uSurf.x*set;
 }
 float travel(float age, float H) {
@@ -83,6 +85,7 @@ float pitchPower(float x,float strength,float center){
 
 export const SURFACE_GLSL = /* glsl */ `
 ${SHORE_GLSL}
+varying float vTrail;
 varying vec4 vShore; // blend, foam, curling lip, beach distance
 void shoalingWave(inout vec3 wp,float windEta,vec2 scattered) {
   float x = wp.x-uSurf.w;
@@ -90,12 +93,13 @@ void shoalingWave(inout vec3 wp,float windEta,vec2 scattered) {
   float blend = surfBlend(d) *
                 (1.0-smoothstep(115.0,180.0,abs(x-2720.0)));
   vShore = vec4(blend,0.,0.,d);
+  vTrail=0.;
   if (uSurf.x <= 0.001) { vShore.x=0.0; return; }
   if (blend <= 0.0) return;
   float plunge = smoothstep(0.28,0.70,uBreaker.w)*(1.0-smoothstep(2.0,3.3,uBreaker.w));
   float clock = shoreClock(x);
   float cycle = floor(clock/uSurf.y);
-  float elevation = 0.0, offset = 0.0;
+  float elevation = 0.0, offset = 0.0, swash=0.;
   // Retain adjacent sets across period boundaries, including the last run-up.
   for (int i=-2; i<=2; i++) {
     if(i==-2 && uGameFlow<.5)continue;
@@ -125,6 +129,7 @@ void shoalingWave(inout vec3 wp,float windEta,vec2 scattered) {
     float ridge = exp(-pow(abs(q)/faceWidth,2.0));
     float tip = exp(-pow(abs(q)/(0.30*width),2.0));
     float throwLip = strength*roll*(1.0-impact)*plunge*(1.-0.32*uLocal.y);
+    throwLip*=1.-.68*uWashFit.y*(1.-uGameFlow);
     float crest = ridge*(0.49+0.27*rise) + tip*(0.11*rise-plunge*drop);
     float pitch=pitchPower(x,strength,center);
     if(pitch>0.){
@@ -152,7 +157,12 @@ void shoalingWave(inout vec3 wp,float windEta,vec2 scattered) {
       elevation+=min(.19,.061*energy)*cap*churn;
       vShore.z=max(vShore.z,cap*wash*life);
     }
-    elevation += energy*mix(crest-0.16*trough,bore,impact);
+    // Low, rounded secondary lines between the Wuwei shorebreaks.
+    float ww=uWashFit.y*(1.-uGameFlow);
+    float secondary=(q+.43*localLength)/(.094*localLength);
+    float ripple=exp(-secondary*secondary)-.34*exp(-.29*secondary*secondary);
+    elevation+=ww*life*wash*H*.19*ripple*smoothstep(0.,8.,d)*(1.-smoothstep(.2,1.,stage));
+    elevation += energy*(1.-.26*ww)*mix(crest-0.16*trough,bore,impact);
     offset -= 1.48*energy*tip*throwLip;
     vShore.z = max(vShore.z,strength*tip*(0.13*rise+0.75*throwLip)*wash);
     float froth = max(ridge,0.87*wake)*smoothstep(mix(0.16,0.82,plunge),1.12,stage);
@@ -173,6 +183,17 @@ void shoalingWave(inout vec3 wp,float windEta,vec2 scattered) {
       froth=mix(froth,max(.96*ridge,.54*wake),impact);
       froth=max(froth,1.25*cap);
     }
+    // Leave a lacy, decaying wash behind each bore. Limit it to water
+    // the crest actually crossed. Stop it moving seaward after run-up.
+    // A thin sheet of run-up lingers after the crest has crossed the waterline.
+    float push=smoothstep(-4.*H,0.,center)*(1.-smoothstep(0.,3.*H,center));
+    swash=max(swash,push*life*(.35+.65*strength));
+    float behind=d-max(0.,center);
+    float tail=exp(-max(behind,0.)/(width*(3.2+2.4*uWashFit.x)));
+    tail*=smoothstep(-.3,.85,behind/width)*(1.-smoothstep(.81,1.06,d/max(1.,uBreaker.x)));
+    float residual=tail*smoothstep(.68,1.65,stage)*smoothstep(.06,.65,strength);
+    vTrail=max(vTrail,residual*life*(1.-smoothstep(0.,5.*H,-center)));
+    froth*=1.-uWashFit.y*(.17+.49*(1.-smoothstep(.42,.96,strength)));
     froth *= life;
     vShore.y = max(vShore.y,froth*wash*smoothstep(.08,.71,strength));
   }
@@ -188,7 +209,19 @@ void shoalingWave(inout vec3 wp,float windEta,vec2 scattered) {
   elevation=elevation*(1.-scattered.y)+scattered.x;
   offset*=1.-scattered.y;
   vShore.yz*=1.-scattered.y;
+  vTrail*=blend*(1.-scattered.y);
   wp.y = mix(wp.y, elevation + windSea + min(0.12,uSurf.x*0.09)*agitation*vShore.y, blend);
+  float shoreFit=dot(uWashFit,vec2(1.))*(1.-uGameFlow)*blend;
+  if(shoreFit>0. && d<6.){
+    float band=shoreFit*(1.-smoothstep(.0,5.,d));
+    float scallop=.81+.12*sin(.56*x+.56*uTime)+.07*cos(1.13*x-.89*uTime);
+    float run=min(.53,.25*uSurf.x)*swash*scallop;
+    wp.y=mix(wp.y,run+.013*agitation,band);
+    float depth=d*mix(.072,.055,uWashFit.x)+wp.y;
+    float rim=1.-smoothstep(.01,.135,abs(depth));
+    vShore.y=max(vShore.y,band*(.59+.33*swash)*rim);
+    vTrail=max(vTrail,band*(.4+.54*swash)*(1.-smoothstep(.08,.47,depth)));
+  }
   wp.z += blend*offset;
 }
 `;
@@ -221,6 +254,7 @@ export function createShoreSpray(scene, uniforms) {
         float H = breakerHeight(x,n);
         float launch = fallTime(H)*(0.93+0.42*position.y);
         float strength=packet(x,n);
+
         float pitch=pitchPower(x,strength,travel(fallTime(H),H));
         if(pitch>.015 && bank==0.){
           // Start at the lip's touchdown, then throw a fan through the
@@ -275,11 +309,12 @@ export function createShoreSpray(scene, uniforms) {
     fragmentShader: /* glsl */ `
       uniform sampler2D uOceanMap;
       uniform float uBayBreak;
+      uniform vec2 uWashFit;
       varying vec2 grain;
       varying float opacity;
       void main() {
         float r = length(gl_PointCoord-0.5);
-        float alpha=opacity;
+        float alpha=opacity*(1.-.48*uWashFit.y);
         if(uBayBreak>0.){
           float fleck=texture2D(uOceanMap,.43*gl_PointCoord+grain).b;
           r+=uBayBreak*(fleck-.5)*.17;

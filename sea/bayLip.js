@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js';
-import {SHORE_GLSL} from './shoreBreak.js?v=allcurl1';
+import {SHORE_GLSL} from './shoreBreak.js?v=surfcast2';
 
 // Cross-section doubles back at the falling edge. Two skins meet at a
 // rounded nose; their submerged roots intersect the rising face.

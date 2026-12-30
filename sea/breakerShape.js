@@ -15,5 +15,11 @@ export function breakerShape(profile,site,local){
   // farther, and spread a rough, foam-rich landing across more water.
   const reach=bay?1:.86+.26*plunge+.12*steep-.09*local.rough;
   const spread=bay?1:.91+.26*local.foam+.14*local.rough-.16*steep;
-  return {power,reach,spread};
+  // Visual adjustment for the moderate surf in the Dec 30 cameras.
+  // Fade it out at both extremes. No changes to the forecast or collisions.
+  const fade=x=>{const a=unit(x);return a*a*(3-2*a)};
+  const moderate=fade((H-.38)/.84)*(1-fade((H-1.85)/1.18));
+  const bayWash=bay?moderate:0;
+  const shoreWash=site?.id==='wuwei'?moderate:0;
+  return {power:power*(1-.41*shoreWash),reach,spread,bayWash,shoreWash};
 }

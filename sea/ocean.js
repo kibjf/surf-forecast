@@ -1,8 +1,8 @@
-import {createBayLip} from './bayLip.js?v=allcurl1';
+import {createBayLip} from './bayLip.js?v=surfcast2';
 import {capacity} from './scattering.js?v=scatter6';
 import * as THREE from './three.module.min.js';
 import { MAX_WAVE_COMPONENTS, WAVE_SURFACE_GLSL, mulberry32 } from './waves.js?v=scatter6';
-import { SURFACE_GLSL, createShoreSpray } from './shoreBreak.js?v=allcurl1';
+import { SURFACE_GLSL, createShoreSpray } from './shoreBreak.js?v=surfcast2';
 import { SKY_COMMON_GLSL } from './sky.js';
 
 /**
@@ -248,6 +248,7 @@ export function createOceanModule(scene, atmos, quality = 'high') {
     side: THREE.DoubleSide,
     uniforms: {
       ...atmos.uniforms,
+      uWashFit:{value:new THREE.Vector2()},
       uGameFlow:{value:0}, uBayBreak:{value:0}, uLipShape:{value:new THREE.Vector2(1,1)},
       uEyeDepth:{value:-1},
       uWave: { value: waveVecs },
@@ -354,6 +355,8 @@ export function createOceanModule(scene, atmos, quality = 'high') {
       uniform float uTime;
       uniform float uEyeDepth,uGameFlow,uBayBreak;
       varying vec4 vShore;
+      varying float vTrail;
+      uniform vec2 uWashFit;
       uniform vec4 uSurf;
       uniform vec4 uLocal;
       uniform sampler2D uOceanMap;
@@ -608,6 +611,9 @@ export function createOceanModule(scene, atmos, quality = 'high') {
         float edge = 1.0-smoothstep(0.0,0.18,abs(0.1*vShore.w+vWorldPos.y));
         float foam = max(vShore.z, max(wash, edge*(0.28+0.72*vShore.y)));
         foam = max(foam*mix(0.66,1.1,uLocal.z),windBreak*lip*flecks*0.7);
+        float fit=uWashFit.x+uWashFit.y;
+        whitecap*=1.-fit*(.86-.42*windBreak);
+        foam*=1.-.27*uWashFit.y;
         whitecap = mix(whitecap, foam*(0.72+0.38*fleckMask)*smoothstep(0.0,0.2,uSurf.x),vShore.x);
         col *= 1.0-0.19*vShore.x*(1.0-wash);
         float totalFoam = clamp(whitecap + boatWakeFoam + windrows + wakeFoam, 0.0, 0.94);
@@ -620,6 +626,19 @@ export function createOceanModule(scene, atmos, quality = 'high') {
           float weight=uBayBreak*vShore.x;
           totalFoam*=mix(1.,.48+.55*pockets,weight);
           foamLit*=mix(1.,.69+.4*pockets,weight);
+        }
+        if(fit>.0){
+          // Foam filaments drift more slowly than the leading edge.
+          vec2 drift=vec2(washUV.x+.27*t,vShore.w+.67*t);
+          float web=texture2D(uOceanMap,.092*drift+.084*m1.rg).b;
+          float filament=texture2D(uOceanMap,.33*drift+.14*m0.rg).b;
+          float holes=smoothstep(.29,.69,web*.47+.23*m2.b+.30*filament);
+          float fringe=(1.-smoothstep(.1,2.65,abs(vShore.w+vWorldPos.y*mix(13.89,18.18,uWashFit.x))))*vShore.x;
+          float veil=max(fringe*.86,vTrail)*dot(uWashFit,vec2(1.,.42));
+          totalFoam=max(totalFoam,veil*(.26+.74*holes));
+          foamLit*=1.+.19*uWashFit.x*holes;
+          float skyFill=dot(uWashFit,vec2(.35,.12));
+          col=mix(col,uSkyHorizon*(.68+.27*ndl),skyFill*(.48+.52*fresnel));
         }
         col = mix(col, foamLit, totalFoam);
 
@@ -659,6 +678,7 @@ export function createOceanModule(scene, atmos, quality = 'high') {
       const oz = Math.round(riderPos.z / 2) * 2;
       mesh.position.set(ox, 0, oz);
       const curl=waves.shoreProfile.curl;
+      mat.uniforms.uWashFit.value.set(curl.bayWash,curl.shoreWash);
       mat.uniforms.uBayBreak.value=curl.power;
       mat.uniforms.uLipShape.value.set(curl.reach,curl.spread);
       sheet.visible=curl.power>0;

@@ -3,14 +3,14 @@ import {daylight,describe} from './daylight.js?v=rain2';
 import {barriers} from './scattering.js?v=scatter6';
 import {sites,shoreline} from './sites.js';
 import {zhunanBeachZ} from './zhunan.js?v=scatter6';
-import {breakerShape} from './breakerShape.js';
+import {breakerShape} from './breakerShape.js?v=surfcast2';
 import {createBayCoast} from './bayCoast.js?v=bays1';
 import * as THREE from './three.module.min.js';
 import { WaveField } from './waves.js?v=scatter6';
-import { createOceanModule } from './ocean.js?v=allcurl1';
+import { createOceanModule } from './ocean.js?v=surfcast2';
 import { createAtmosphere, createSkyModule } from './sky.js?v=light3';
 import { createZhunanCoastModule, evalZhunanWorldHeight } from './zhunanCoast.js?v=scatter6';
-import { createBreakingWaveModule } from './breakingWave.js?v=scatter6';
+import { createBreakingWaveModule } from './breakingWave.js?v=surfcast2';
 import { createWindFlow } from './windFlow.js?v=windSmooth1';
 import { shoreProfile } from './shoaling.js';
 import { conditions } from './config.js?v=scatter6';
@@ -48,7 +48,7 @@ export function createView(panel, media = null) {
   // Stand on the open sand in front of the entrance blocks.
   const beachX = 2720, beachZ = -620;
   const presets = {
-    landmark: {},
+    landmark: {}, lookout: {},
     curl: {x:14,z:-540,yaw:.97,height:3.8,tilt:.13,fov:32},
     base: {x:49,yaw:Math.PI+.23,z:-565,height:40,tilt:.47,fov:42},
     camera: {yaw: 0.07, z: -645, height: 15.5, tilt: 0.335, fov: 54},
@@ -187,6 +187,10 @@ export function createView(panel, media = null) {
       scene.fog=site?haze:null;
       active=id;
       const bay=id==='zhongjiao';
+      // Approximate elevated shore views for visual comparison with the live cameras.
+      Object.assign(presets.lookout,bay?
+        {yaw:.23,z:-635,height:14.4,tilt:.18,fov:43}:
+        {yaw:-.11,z:-627,height:9.4,tilt:.16,fov:40});
       Object.assign(presets.landmark,bay ?
         {x:-360,yaw:Math.PI-.71,z:-372,height:78,tilt:.68,fov:46} :
         site ? {x:-350,yaw:Math.PI+.69,z:-457,height:24,tilt:.23,fov:39} :

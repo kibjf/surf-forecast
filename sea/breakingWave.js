@@ -512,7 +512,8 @@ export function createBreakingWaveModule(scene, atmos, quality = 'high', oceanUn
           positions[pi * 3 + 2] = pz;
 
           sizes[pi] = puffSize;
-          alphas[pi] = puffAlpha;
+          const fit=waves.shoreProfile?.curl;
+          alphas[pi] = puffAlpha*(1-.76*(fit?.shoreWash??0)-.44*(fit?.bayWash??0));
           rots[pi] = phaseOff * Math.PI * 2 + t * (2.4 + 2.0 * spd) * (jitter >= 0 ? 1 : -1);
           shades[pi] = puffShade;
         }

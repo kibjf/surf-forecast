@@ -1,5 +1,5 @@
-import {Run,danger} from './session.js?v=allcurl1';
-import {surfer} from './scene.js?v=allcurl1';
+import {Run,danger} from './session.js?v=surfcast2';
+import {surfer} from './scene.js?v=surfcast2';
 
 let join;
 export function openGame(panel,view,date,hour){

@@ -192,3 +192,13 @@ const testShape=(height,rough)=>breakerShape({breaking:{height},similarity:.5},n
 assert.equal(testShape(.3,0).power,0);
 assert(testShape(3,0).reach>testShape(3,1).reach);
 assert(testShape(3,0).spread<testShape(3,1).spread);
+
+// The moderate surf adjustment fades out for calm water and large sets.
+for(const height of [.2,1.65,3.6]){
+  for(const id of ['zhunan','zhongjiao','wuwei']){
+    const s=breakerShape({breaking:{height},similarity:.43},id==='zhunan'?null:{id,slope:id==='zhongjiao'?.055:.072},{rough:.25,foam:.55});
+    assert.equal(s.bayWash,height===1.65&&id==='zhongjiao'?1:0);
+    assert.equal(s.shoreWash,height===1.65&&id==='wuwei'?1:0);
+    if(height>3)assert.equal(s.power,1);
+  }
+}
