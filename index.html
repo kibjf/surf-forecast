@@ -806,7 +806,7 @@ button.cross:hover,button.cross:focus-visible{border-color:#228779}
 <meta name="apple-mobile-web-app-title" content="浪況誌">
 <link rel="apple-touch-icon" href="./app/icon-180.png">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="stylesheet" href="./app/shell.css?v=wide1">
+<link rel="stylesheet" href="./app/shell.css?v=slider1">
 <script src="./app/shell.js"></script>
 </head>
 <body>
@@ -1977,7 +1977,7 @@ window.__initTabs = function () {
           <button id="play-outside" type="button">▶ 來試試看划水到 Outside <span>抱板下水</span></button>
         </div>
         <div class="sea-views" role="group" aria-label="浪況視角">
-          <button data-view="lookout" hidden aria-pressed="false">岸上俯看</button>
+          <button data-view="lookout" aria-pressed="false">岸上俯瞰</button>
           <button data-view="curl" aria-pressed="false">浪唇近看</button>
           <button data-view="coast" aria-pressed="false">看向岸邊</button>
           <button data-view="landmark" hidden aria-pressed="false">中角突堤</button>
@@ -2072,9 +2072,6 @@ window.__initTabs = function () {
       beach=m.sp;
       buttons.forEach(b=>b.setAttribute('aria-pressed',b.dataset.spot3d===m.id));
       const base=panel.querySelector('[data-view="base"]'), landmark=panel.querySelector('[data-view="landmark"]');
-      const lookout=panel.querySelector('[data-view="lookout"]');
-      lookout.hidden=m.id==='zhunan';
-      if(lookout.hidden&&selectedView()==='lookout')panel.querySelector('[data-view="beach"]').click();
       landmark.hidden=false;
       base.hidden=false;
       base.textContent=m.id==='wuwei'?'港邊聚落':m.id==='zhunan'?'浪村俯瞰':'基地近看';
@@ -2102,7 +2099,7 @@ window.__initTabs = function () {
       const loader=new IntersectionObserver(([entry])=>{
         if(!entry.isIntersecting)return;
         loader.disconnect();
-        import('./sea/view.js?v=wuwei1').then(({createView})=>{
+        import('./sea/view.js?v=views4').then(({createView})=>{
           view=createView(panel);
           updateSea(current);
         }).catch(error=>{
@@ -2184,7 +2181,7 @@ window.__initTabs = function () {
       const grid=document.getElementById('tab-waves');
       if(!gallery){
         grid.textContent='準備 3D 浪況…';
-        gallery=import('./app/gallery.js?v=wide1').then(({createGallery})=>
+        gallery=import('./app/gallery.js?v=slider1').then(({createGallery})=>
           createGallery(grid,{spots,dates,pretty,hoursFor,tideEvents,models,esc,
             select(d,h){date=d;hour=h;changeDay()}
           }));

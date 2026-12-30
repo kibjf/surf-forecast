@@ -156,15 +156,16 @@ export function createView(panel, media = null, gallery = false) {
     if(field)field.walls=scatterOn?field.barriers:null;
     render();
   };
-  for (const button of views) button.onclick = () => {
+  function setAngle(key) {
     game?.exit();
-    preset = presets[button.dataset.view];
+    preset = presets[key];
     camera.fov = preset.fov ?? 48;
     camera.updateProjectionMatrix();
     yaw = preset.yaw;
-    for (const other of views) other.setAttribute('aria-pressed', String(other === button));
+    for (const other of views) other.setAttribute('aria-pressed', String(other.dataset.view === key));
     render();
-  };
+  }
+  for(const button of views)button.onclick=()=>setAngle(button.dataset.view);
   if(!media)panel.querySelector('[data-view][aria-pressed="true"]')?.onclick();
   let start;
   canvas.onpointerdown = e => {
@@ -198,10 +199,11 @@ export function createView(panel, media = null, gallery = false) {
       scene.fog=site?haze:null;
       active=id;
       const bay=id==='zhongjiao';
-      // Approximate elevated shore views for visual comparison with the live cameras.
+      // Elevated shore camera faces the incoming sets.
       Object.assign(presets.lookout,bay?
-        {yaw:.23,z:-635,height:14.4,tilt:.18,fov:43}:
-        {yaw:-.11,z:-627,height:9.4,tilt:.16,fov:40});
+        {yaw:.23,z:-635,height:32,tilt:.37,fov:44}:
+        site?{yaw:-.11,z:-627,height:28,tilt:.36,fov:40}:
+        {yaw:.12,z:-635,height:38,tilt:.34,fov:39});
       Object.assign(presets.landmark,bay ?
         {x:-360,yaw:Math.PI-.71,z:-372,height:78,tilt:.68,fov:46} :
         site ? {x:-350,yaw:Math.PI+.69,z:-457,height:24,tilt:.23,fov:39} :
@@ -217,8 +219,11 @@ export function createView(panel, media = null, gallery = false) {
         : {yaw:.13,height:evalZhunanWorldHeight(beachX,beachZ)+1.65,fov:24});
       Object.assign(presets.coast,bay ? {yaw:Math.PI+.54,z:-460,height:11,tilt:.085,fov:36} : site ? {yaw:Math.PI+(bay ? .04 : -.24),z:-467,height:10,tilt:.06,fov:42}
         : {yaw:Math.PI+.05,z:-467,height:9,tilt:.094,fov:38});
-      Object.assign(presets.high,bay ? {yaw:Math.PI+.47,z:-429,height:112,tilt:.49,fov:49} : site?{yaw:Math.PI-.55,z:-404,height:149,tilt:.66,fov:59}
-        :{yaw:Math.PI-.48,z:-365,height:38,tilt:.85,fov:48});
+      // Look back across the breakers with the beach and buildings in the upper frame.
+      Object.assign(presets.high,bay ?
+        {x:-54,yaw:Math.PI+.34,z:-418,height:126,tilt:.86,fov:52} :
+        site ? {x:112,yaw:Math.PI-.32,z:-450,height:168,tilt:.88,fov:53} :
+        {x:-52,yaw:Math.PI+.38,z:-391,height:145,tilt:.91,fov:51});
       if(site?.simple)Object.assign(presets.beach,{yaw:.14,z:-640,height:40*site.slope+2.4,fov:29});
       else presets.beach.z=beachZ;
       // A fixed raised observer keeps the waterline visible in wide cards.
@@ -302,6 +307,7 @@ export function createView(panel, media = null, gallery = false) {
     sync();
   }
   // The gallery schedules visible cards independently.
+  if(gallery)update.setAngle=setAngle;
   if(gallery)update.frame=(t,dt)=>{time=t;render(dt)};
   update.join=make=>{
     if(game||!field||media)return;
