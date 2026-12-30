@@ -1,4 +1,4 @@
-import { localConditions } from './localConditions.js?v=scatter6';
+import { localConditions } from './localConditions.js?v=coast7';
 export const GRAVITY = 9.81;
 export const KNOTS_PER_MPS = 1.943844;
 export const DEFAULT_WAVES = {

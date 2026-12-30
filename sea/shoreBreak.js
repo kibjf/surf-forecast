@@ -7,7 +7,7 @@ import { mulberry32 } from './waves.js?v=scatter6';
 // with the same clock for the folding surface, advancing bore and impact spray.
 export const SHORE_GLSL = /* glsl */ `
 ${FLOW_GLSL}
-uniform float uGameFlow,uBayBreak;
+uniform float uGameFlow,uBayBreak,uWaterShift;
 uniform vec2 uWashFit; // Zhongjiao, Wuwei
 uniform vec2 uLipShape; // forward throw, foam spread
 uniform vec4 uSurf; // breaking height, period, alongshore delay (s/m), ground shift
@@ -24,14 +24,19 @@ uniform vec2 uCoastCurve;
 uniform float uTime;
 float beachLine(float x) {
   float dx=x-2720.0;
-  if(uCoastCurve.x>0.) return uLocal.x-600.+dx*(dx*uCoastCurve.x+uCoastCurve.y);
+  if(uCoastCurve.x>0.) return uWaterShift-600.+dx*(dx*uCoastCurve.x+uCoastCurve.y);
   // zhunanBeachZ in the Holiday Forest section, south of the harbor notch.
-  return uLocal.x - 550.0 - 45.0*sin(x*0.00085) - 22.0*cos(x*0.0021)
+  return uWaterShift - 550.0 - 45.0*sin(x*0.00085) - 22.0*cos(x*0.0021)
          + 46.0*(1.0-smoothstep(1985.0,2705.0,x));
 }
-// Keep the game on its collision clock. On the broad Zhunan shelf the
-// incoming ridge stays connected while individual sections spill.
-bool wideShelf(){return uCoastCurve.x==0. && uGameFlow<.5;}
+// Match the original encounter at the board, then blend out to the
+// forecast shoulder. The same function drives the lip, spray and surface.
+uniform float uBoardX; // alongshore metres from the spot origin
+uniform vec4 uShoulder; // span, coherence, contact stretch, peel reduction
+float shelfWeight(float s){
+  if(uGameFlow<.5)return 1.;
+  return smoothstep(0.,clamp(.62*uBreaker.y,12.,24.),abs(s-uBoardX));
+}
 float shoreClock(float x) {
   float s = x-2720.0;
   float r = uLocal.y, phase = uLocal.w;
@@ -41,7 +46,7 @@ float shoreClock(float x) {
   float clock = uTime - s*uSurf.z - 4.0 + 0.20*uSurf.y*sin(phase);
   // Keep long sections of the incident swell coherent in the bay.
   float coherence=max(uBayBreak,dot(uWashFit,vec2(.72,.82)))*(1.-uGameFlow);
-  if(wideShelf())coherence=max(coherence,.78);
+  coherence=max(coherence,uShoulder.y*shelfWeight(s));
   r*=1.-.89*coherence;
   return clock + (0.13+0.37*r)*sin(along+0.25*uTime+phase)
          + (0.025+0.19*r)*sin(0.43*s-0.56*uTime+phase*2.5)
@@ -51,31 +56,37 @@ float shoreClock(float x) {
 // continuous envelope. The shoulder peels after the leading peak.
 float packet(float x,float n) {
   float span=clamp(uBreaker.y*(1.27-.62*uLocal.y)*mix(.78,1.25,uSpan),11.,60.);
-  span*=1.+(1.-uGameFlow)*(.56*uWashFit.x+.29*uWashFit.y);
-  float u=(x-2720.)*6.283185/span;
+  float dx=x-2720., shelf=shelfWeight(dx);
   float a=uLocal.w+2.39996*n;
-  if(wideShelf()){
-    // A long asymmetric shoulder carries a smaller, offset breaking peak.
-    float s=u+.42*sin(.49*u+1.23*a);
+  float shoulder=0.;
+  if(shelf>0.){
+    float w=dx*6.283185/(span*uShoulder.x);
+    float s=w+.42*sin(.49*w+1.23*a);
     float face=.53*cos(s+a)+.29*cos(.48*s+2.17*a)+.18*sin(1.51*s-1.73*a);
-    return .13+.87*smoothstep(-.83,.63,face);
+    shoulder=.13+.87*smoothstep(-.83,.63,face);
+    if(shelf>=1.)return shoulder;
   }
+  // Stretch the encounter's short peak laterally while leaving its
+  // strength and arrival time at the surfer unchanged.
+  if(uGameFlow>.5)dx=mix(uBoardX,dx,uShoulder.z);
+  float u=dx*6.283185/span;
   u+=.98*sin(.46*u+1.23*a)+.31*cos(1.09*u-.72*a);
   float beam=.41*cos(u+a)+.28*sin(1.61*u-1.73*a)+.31*cos(.43*u+2.17*a);
   beam+=.24*(uSpan-.5)+.13*sin(.18*u-.87*a);
-  return smoothstep(-.60,.46,beam);
+  return mix(smoothstep(-.60,.46,beam),shoulder,shelf);
 }
-float peel(float strength) {
-  return (1.-strength)*min(1.2,.16*uSurf.y)*(wideShelf()?.52:1.);
+float peel(float x,float strength) {
+  return (1.-strength)*min(1.2,.16*uSurf.y)*(1.-uShoulder.w*shelfWeight(x-2720.));
 }
 float breakerHeight(float x, float cycle) {
   float r=uLocal.y, p=uLocal.w, s=x-2720.;
   float set = 1.0 + (0.16-0.06*r)*cos((1.57+0.37*sin(p))*cycle+0.027*s+p)
       + (0.022+0.064*r)*sin((0.105+0.17*r)*s+cycle*1.82+p)
       + 0.06*r*sin(0.56*s-cycle*2.35+p*3.0);
-  if(uGameFlow>.5)set*=groupPower(cycle,s,p)*(1.-.38*jetCore(s,p,uLocal.x));
   if(uGameFlow<.5) set=mix(set,1.+.082*cos(1.57*cycle+.017*s+p)+.016*sin(.12*s+1.82*cycle+p),max(uBayBreak,dot(uWashFit,vec2(.76,.84))));
-  if(wideShelf())set=mix(set,1.+.11*cos(1.57*cycle+.024*s+p)+.024*sin(.085*s+1.82*cycle+p),.78);
+  set=mix(set,1.+.11*cos(1.57*cycle+.024*s+p)+.024*sin(.085*s+1.82*cycle+p),uShoulder.y*shelfWeight(s));
+  // Preserve the lulls and rip channels after shaping the shoulder.
+  if(uGameFlow>.5)set*=groupPower(cycle,s,p)*(1.-.38*jetCore(s,p,uLocal.x));
   return uSurf.x*set;
 }
 float travel(float age, float H) {
@@ -117,7 +128,7 @@ void shoalingWave(inout vec3 wp,float windEta,vec2 scattered,out vec4 shore,out 
     if(i==-2 && uGameFlow<.5)continue;
     float n = cycle+float(i);
     float strength=packet(x,n);
-    float age = clock-n*uSurf.y-peel(strength);
+    float age = clock-n*uSurf.y-peel(x,strength);
     float H = breakerHeight(x,n);
     float center = travel(age,H);
     float q = d-center;
@@ -282,7 +293,7 @@ export function createShoreSpray(scene, uniforms) {
           // Start at the lip's touchdown, then throw a fan through the
           // advancing aerated front. Fine drops rise above heavier clumps.
           float delay=.24*position.y;
-          float a=clock-n*uSurf.y-peel(strength)-fallTime(H)*.96-delay;
+          float a=clock-n*uSurf.y-peel(x,strength)-fallTime(H)*.96-delay;
           float life=sqrt(H)*(.34+.39*position.z);
           if(a<=0. || a>=life){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;opacity=0.;return;}
           float h=H*mix(.24,1.1,strength);
@@ -296,7 +307,7 @@ export function createShoreSpray(scene, uniforms) {
           return;
         }
         if(bank>0.){
-          float age=clock-n*uSurf.y-peel(strength);
+          float age=clock-n*uSurf.y-peel(x,strength);
           float center=travel(age,H);
           float size=smoothstep(.05,.73,strength)*smoothstep(0.,8.,center)*(1.-smoothstep(1.58,1.83,age/uSurf.y));
           if(uGameFlow<.5)size*=pitch;
@@ -313,7 +324,7 @@ export function createShoreSpray(scene, uniforms) {
           opacity=power*arc*(.57-.38*position.y)*smoothstep(.12,.63,-eye.z);
           return;
         }
-        float age = clock - n*uSurf.y - launch - peel(strength);
+        float age = clock - n*uSurf.y - launch - peel(x,strength);
         float life = (0.27+0.46*position.z)*sqrt(H)*mix(0.55,1.0,smoothstep(0.28,0.70,uBreaker.w));
         if (age<0.0 || age>life || H<0.05) {
           gl_Position=vec4(2.,2.,2.,1.); gl_PointSize=1.0; opacity=0.0; return;

@@ -1,9 +1,9 @@
 import {flowAt,groupPower,channel} from '../sea/surfFlow.js';
-import {conditions} from '../sea/config.js?v=scatter6';
+import {conditions} from '../sea/config.js?v=coast7';
 import {shoreProfile} from '../sea/shoaling.js';
-import {breakerShape} from '../sea/breakerShape.js?v=surfcast2';
+import {breakerShape} from '../sea/breakerShape.js?v=coast7';
 import {sites} from '../sea/sites.js';
-import {waterline,normalAt,diveLimit} from './beach.js';
+import {waterline,normalAt,diveLimit} from './beach.js?v=coast7';
 import {mulberry32} from '../sea/waves.js?v=scatter6';
 
 const {min,max,sin,cos,sqrt,abs,exp,PI}=Math;
@@ -30,22 +30,37 @@ export function forecasts(data,id='zhunan'){
 
 // CPU counterpart of shoreBreak.js. Evaluate each packet on the same
 // local clock as the mesh, including lateral peel and the falling lip.
-export function surfAt(f,x,d,t,visual=false){
+export function surfAt(f,x,d,t,visual=false,boardX=x){
   const {profile:p,env:{waves:{tp:T},local:{rough:r,phase:v,span,reach,foam}}}=f;
   const b=p.breaking;
   if(!b)return {y:0,fronts:[]};
+  // Visual samples only: keep the board on the original encounter clock.
+  // Mirror shelfWeight(), packet() and breakerHeight() in shoreBreak.js.
+  const shelf=visual && p.curl?.shoulder;
+  const weight=shelf?smooth(0,clamp(.62*b.length,12,24),abs(x-boardX)):0;
+  const coherence=shelf?shelf[1]*weight:0;
+  const chop=r*(1-.89*coherence);
   const clock0=t-x*p.delay-4+.20*T*sin(v);
-  const clock=clock0+(.13+.37*r)*sin(x*(.063+.11*r)+.25*t+v)+(.025+.19*r)*sin(.43*x-.56*t+2.5*v)+.06*T*sin(1.83*clock0/T+v);
+  const clock=clock0+(.13+.37*chop)*sin(x*(.063+.11*r)+.25*t+v)+(.025+.19*chop)*sin(.43*x-.56*t+2.5*v)+.06*T*sin(1.83*clock0/T+v);
   const plunge=smooth(.28,.70,p.similarity)*(1-smooth(2,3.3,p.similarity));
   const fronts=[];
   let y=0;
   for(let n=Math.floor(clock/T)-(visual?2:1);n<=Math.floor(clock/T)+2;n++){
     const a=v+2.39996*n;
-    let u=x*2*PI/clamp(b.length*(1.27-.62*r)*mix(.78,1.25,span),11,60);
+    const widthAlong=clamp(b.length*(1.27-.62*r)*mix(.78,1.25,span),11,60);
+    let u=(shelf?mix(boardX,x,shelf[2]):x)*2*PI/widthAlong;
     u+=.98*sin(.46*u+1.23*a)+.31*cos(1.09*u-.72*a);
-    const strength=smooth(-.60,.46,.41*cos(u+a)+.28*sin(1.61*u-1.73*a)+.31*cos(.43*u+2.17*a)+.24*(span-.5)+.13*sin(.18*u-.87*a));
-    const age=clock-n*T-(1-strength)*min(1.2,.16*T);
-    const ratio=(1+(.16-.06*r)*cos((1.57+.37*sin(v))*n+.027*x+v)+(.022+.064*r)*sin((.105+.17*r)*x+n*1.82+v)+.06*r*sin(.56*x-n*2.35+3*v))*groupPower(n,x,v)*(1-.38*channel(x,v,f.env.local.shift).core);
+    let strength=smooth(-.60,.46,.41*cos(u+a)+.28*sin(1.61*u-1.73*a)+.31*cos(.43*u+2.17*a)+.24*(span-.5)+.13*sin(.18*u-.87*a));
+    if(weight>0){
+      const w=x*2*PI/(widthAlong*shelf[0]);
+      const s=w+.42*sin(.49*w+1.23*a);
+      const face=.53*cos(s+a)+.29*cos(.48*s+2.17*a)+.18*sin(1.51*s-1.73*a);
+      strength=mix(strength,.13+.87*smooth(-.83,.63,face),weight);
+    }
+    const age=clock-n*T-(1-strength)*min(1.2,.16*T)*(shelf?1-shelf[3]*weight:1);
+    let set=(1+(.16-.06*r)*cos((1.57+.37*sin(v))*n+.027*x+v)+(.022+.064*r)*sin((.105+.17*r)*x+n*1.82+v)+.06*r*sin(.56*x-n*2.35+3*v));
+    if(weight>0)set=mix(set,1+.11*cos(1.57*n+.024*x+v)+.024*sin(.085*x+1.82*n+v),coherence);
+    const ratio=set*groupPower(n,x,v)*(1-.38*channel(x,v,f.env.local.shift).core);
     const H=b.height*ratio,speed=b.normalSpeed*sqrt(ratio);
     const accel=age<0?(p.approach.normalSpeed**2-b.normalSpeed**2)/40:p.acceleration;
     const ta=min(age,max(0,speed-1.4)/max(.01,accel));

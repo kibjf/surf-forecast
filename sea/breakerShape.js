@@ -21,5 +21,13 @@ export function breakerShape(profile,site,local){
   const moderate=fade((H-.38)/.84)*(1-fade((H-1.85)/1.18));
   const bayWash=bay?moderate:0;
   const shoreWash=site?.id==='wuwei'?moderate:0;
-  return {power:power*(1-.41*shoreWash),reach,spread,bayWash,shoreWash};
+  // Visual shoulder parameters only. A gentler, curved bay carries a
+  // longer spilling front. The steeper Wuwei shore has shorter sections.
+  const low=unit(-(local.level??0)/.75);
+  const swell=unit(((profile.breaking?.length??0)-12)/46);
+  const chop=local.rough;
+  const shoulder=!site ? [1,.78,.28,.48] : bay ?
+    [1.34+.36*swell+.20*low-.18*chop,.84-.15*chop,.32,.39] :
+    [1.06+.23*swell+.08*low-.11*chop,.69-.19*chop,.47,.24];
+  return {shoulder,power:power*(1-.41*shoreWash),reach,spread,bayWash,shoreWash};
 }

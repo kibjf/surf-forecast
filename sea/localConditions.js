@@ -14,7 +14,8 @@ export function levelAt(events,hour) {
     state:b.height_cm>a.height_cm?'漲潮':'退潮'};
 }
 
-// Invert the cubic beach profile used by zhunanCoast.js. Positive z is seaward.
+import {tidalOffset} from './tidalProfile.js';
+// Preserve the original channel and encounter coordinates independently of the rendered beach.
 function beachShift(level) {
   let lo=0, hi=1;
   for (let i=0;i<22;i++) {
@@ -41,8 +42,8 @@ export function localConditions(slot,windDirDeg,date,events,sst,site) {
   // Haze and panning limit the Wuwei signal. Use a small visual adjustment
   // and a fixed training median for its span. Never infer depths from pixels.
   const ww=model===wuwei;
-  const foam=ww ? .75*unit(.12+H*.24+wind/85)+.25*score('foam') : score('foam');
-  const span=ww ? .55814 : site ? score('span') : .5;
+  const foam=site?.simple ? unit(.09+.14*H+wind/96) : ww ? .75*unit(.12+H*.24+wind/85)+.25*score('foam') : score('foam');
+  const span=site?.simple ? .5 : ww ? .55814 : site ? score('span') : .5;
   const reach=site ? unit(Math.sqrt(H)*T/16) : score('reach');
   const gust=Math.max(0,(slot.gust_kt??wind)-wind);
   const exposure=unit((wind-0.55*off+0.28*gust-2)/30);
@@ -50,10 +51,10 @@ export function localConditions(slot,windDirDeg,date,events,sst,site) {
   // temperatures, so only reinforce already-offshore, light morning winds.
   const cooler=Number.isFinite(sst)&&Number.isFinite(slot.tmp_c) ? unit((sst-slot.tmp_c)/5) : 0;
   const breeze=dawn*unit(off/2)*cooler*unit((12-wind)/6);
-  const rough=(ww ? exposure : unit(0.52*score('rough')+0.48*exposure))*(1-0.12*breeze);
+  const rough=((ww||site?.simple) ? exposure : unit(0.52*score('rough')+0.48*exposure))*(1-0.12*breeze);
   // Reproducible phase per forecast slot. Phase does not change forecast Hs or T.
   let seed=17;
   for(const ch of date+'T'+hour) seed=(Math.imul(seed,31)+ch.charCodeAt(0))>>>0;
   return {seed,phase:((Math.imul(seed,2654435761)>>>0)/4294967296)*6.283185,
-    off,dawn,breeze,rough,foam,span,reach,level,state,shift:site ? -level/site.slope : beachShift(level)};
+    off,dawn,breeze,rough,foam,span,reach,level,state,waterShift:tidalOffset(level,site),shift:site ? -level/site.slope : beachShift(level)};
 }

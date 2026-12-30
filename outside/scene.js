@@ -1,9 +1,9 @@
-import {driftingFoam} from './drift.js?v=surfcast2';
+import {driftingFoam} from './drift.js?v=coast7';
 import {guide} from './guide.js';
 import {armMotion,diveMotion} from './motion.js';
 import * as T from '../sea/three.module.min.js';
-import {waterline,groundAt,normalAt} from './beach.js';
-import {surfAt,clamp} from './session.js?v=surfcast2';
+import {waterline,groundAt,normalAt} from './beach.js?v=coast7';
+import {surfAt,clamp} from './session.js?v=coast7';
 const {sin,cos,PI,max,min,abs}=Math;
 const vec=(...a)=>new T.Vector3(...a);
 
@@ -219,7 +219,7 @@ export function surfer(scene){
     const z=waterline(g.f,localX)+distance;
     const ground=groundAt(g.f,localX,z);
     const phase=entry*7.45, t=g.clock+entry-5;
-    const wave=surfAt(g.f,localX,distance,t,true).y;
+    const wave=surfAt(g.f,localX,distance,t,true,g.x).y;
     const blend=g.f.profile.breaking?smooth((g.d-max(46,1.22*g.f.profile.distance))/29):1;
     const water=wave*(1-blend)+g.f.field.height(x+shift,z,t)*blend;
     drift(g,shift,t);spray(g,x+shift,z,water,t);
@@ -230,7 +230,7 @@ export function surfer(scene){
     const stroke=(sin(PI*clamp((g.t-g.track.left)/.6))-sin(PI*clamp((g.t-g.track.right)/.6)))*(1-motion.grip);
     const noseX=localX-.72*sin(g.yaw);
     const noseD=z+.72*cos(g.yaw)-waterline(g.f,noseX);
-    const slope=surfAt(g.f,noseX,noseD,t,true).y-wave;
+    const slope=surfAt(g.f,noseX,noseD,t,true,g.x).y-wave;
     const pitch=clamp(-slope*.66,-.18,.18)*p+.025*sin(t*2)*p+
       (g.wash?.22*sin(g.roll):(.37*press-.055*foot-.29*rise)*clamp(g.d/6))+.14*g.impact;
     // Keep the rail and lens clear of the sandy bottom at low tide.

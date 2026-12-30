@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js';
-import {SHORE_GLSL} from './shoreBreak.js?v=shelf5';
+import {SHORE_GLSL} from './shoreBreak.js?v=coast7';
 
 // Cross-section doubles back at the falling edge. Two skins meet at a
 // rounded nose; their submerged roots intersect the rising face.
@@ -15,7 +15,7 @@ export function createBayLip(scene,uniforms,quality){
       vec3 lipPoint(float x,float side,out vec4 lip){
         float clock=shoreClock(x),n=floor(clock/uSurf.y);
         float H=breakerHeight(x,n),strength=packet(x,n);
-        float age=clock-n*uSurf.y-peel(strength);
+        float age=clock-n*uSurf.y-peel(x,strength);
         float center=travel(age,H);
         float stage=age/fallTime(H);
         float power=pitchPower(x,strength,center);
@@ -55,6 +55,7 @@ export function createBayLip(scene,uniforms,quality){
       uniform sampler2D uOceanMap;
       uniform vec3 uSkyHorizon,uSunDir,uBodyColor,uScatterColor;
       uniform vec4 uSurf;
+      uniform vec2 uCoastCurve;
       uniform float uTime;
       varying vec3 vP;
       varying vec4 vLip;
@@ -78,6 +79,15 @@ export function createBayLip(scene,uniforms,quality){
         float air=smoothstep(.72,1.09,.27*noise.b+.19*lace+.38*fleck+.26*rim+.28*smoothstep(.5,1.08,vLip.w));
         air=max(air,smoothstep(.89,1.,vLip.x)*(.19+.46*fleck));
         air=max(air,smoothstep(.88,1.16,vLip.w+.17*(fleck-.5))*(.64+.36*lace));
+        {
+          // Fine striations run down the thin translucent sheet, then
+          // break up at the lip. Avoid opaque foam on the open barrel.
+          float steep=uCoastCurve.x>0. && uCoastCurve.x<.0002 ? 1. : 0.;
+          float comb=texture2D(uOceanMap,st*vec2(1.14+.34*steep,.085+.06*steep)+.058*noise.gr).b;
+          float edge=smoothstep(.54,1.,vLip.x)*smoothstep(.23,.82,vLip.w);
+          air=max(air,edge*smoothstep(.38,.79,.54*comb+.28*lace+.18*fleck));
+          col+=vec3(.023,.095,.076)*rim*(1.-air)*(.28+.72*comb);
+        }
         col=mix(col,vec3(.82,.95,.96)*(.53+.47*light),air);
         gl_FragColor=vec4(col,1.);
         #include <tonemapping_fragment>

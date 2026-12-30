@@ -1,5 +1,5 @@
-import {Run,danger} from './session.js?v=surfcast2';
-import {surfer} from './scene.js?v=surfcast2';
+import {Run,danger} from './session.js?v=coast7';
+import {surfer} from './scene.js?v=coast7';
 
 let join;
 export function openGame(panel,view,date,hour){
@@ -181,7 +181,7 @@ function createControls(panel){
     stage.classList.add('surfing');
     start(f);
     stage.scrollIntoView({block:'center',behavior:'instant'});
-    return {advance,pause,exit,wind,running:()=>mode==='play',
+    return {advance,pause,exit,wind,boardX:()=>g.x,running:()=>mode==='play',
       pose:(camera,shift)=>{
         const depth=person.pose(camera,shift,g,entry,first);
         const marker=el('marker'),info=person.target;

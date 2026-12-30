@@ -1,8 +1,8 @@
-import {createBayLip} from './bayLip.js?v=shelf5';
+import {createBayLip} from './bayLip.js?v=coast7';
 import {capacity} from './scattering.js?v=scatter6';
 import * as THREE from './three.module.min.js';
 import { MAX_WAVE_COMPONENTS, WAVE_SURFACE_GLSL, mulberry32 } from './waves.js?v=scatter6';
-import { SURFACE_GLSL, createShoreSpray } from './shoreBreak.js?v=shelf5';
+import { SURFACE_GLSL, createShoreSpray } from './shoreBreak.js?v=coast7';
 import { SKY_COMMON_GLSL } from './sky.js';
 
 /**
@@ -250,9 +250,10 @@ export function createOceanModule(scene, atmos, quality = 'high') {
     side: THREE.DoubleSide,
     uniforms: {
       ...atmos.uniforms,
-      uFlat:{value:0},
+      uFlat:{value:0}, uBeachRun:{value:0},
+      uShoulder:{value:new THREE.Vector4()},
       uWashFit:{value:new THREE.Vector2()},
-      uGameFlow:{value:0}, uBayBreak:{value:0}, uLipShape:{value:new THREE.Vector2(1,1)},
+      uWaterShift:{value:0}, uBoardX:{value:0}, uGameFlow:{value:0}, uBayBreak:{value:0}, uLipShape:{value:new THREE.Vector2(1,1)},
       uEyeDepth:{value:-1},
       uWave: { value: waveVecs },
       uWaveHarm: { value: harmVecs },
@@ -307,6 +308,7 @@ export function createOceanModule(scene, atmos, quality = 'high') {
       varying float vDist;
       varying float vShoreDamp;
       varying vec2 vLightSlope;
+      varying float vCompression;
       varying float vBreakStage;
       varying float vGustSpeed;
 
@@ -340,6 +342,7 @@ export function createOceanModule(scene, atmos, quality = 'high') {
         // Steep hollow face shading boost where the 3D curling lip pitches forward
         vSlope = surf.yz * horizonAtten * (1.0 + 0.55 * shoalCurl * smoothstep(0.05, 0.85, surf.w));
         vLightSlope = vSlope;
+        vCompression = 0.;
         // Evaluate the displaced tangents at vertices so highlights cross
         // triangle boundaries continuously, including the folded front.
         if (vShore.x > .001 && vShore.w > -10.) {
@@ -351,6 +354,9 @@ export function createOceanModule(scene, atmos, quality = 'high') {
           shoalingWave(px,windEta,scattered,unusedShore,unusedTrail);
           shoalingWave(pz,windEta,scattered,unusedShore,unusedTrail);
           vec3 normalSurf = cross(pz-worldPos.xyz,px-worldPos.xyz)/(h*h);
+          // Projected area of the two displaced tangents (horizontal
+          // Jacobian). Reuse the normal samples instead of tracing particles.
+          vCompression = (1.-smoothstep(.18,.89,normalSurf.y))*vShore.x;
           vec2 slopeSurf = -normalSurf.xz/max(.24,abs(normalSurf.y));
           vLightSlope = mix(vSlope,slopeSurf,vShore.x);
         }
@@ -375,6 +381,7 @@ export function createOceanModule(scene, atmos, quality = 'high') {
       varying vec4 vShore;
       varying float vTrail;
       uniform float uFlat;
+      uniform float uBeachRun;
       uniform vec2 uWashFit;
       uniform vec4 uSurf;
       uniform vec4 uLocal;
@@ -399,6 +406,7 @@ export function createOceanModule(scene, atmos, quality = 'high') {
       varying float vDist;
       varying float vShoreDamp;
       varying vec2 vLightSlope;
+      varying float vCompression;
       varying float vBreakStage;
       varying float vGustSpeed;
 
@@ -420,6 +428,11 @@ export function createOceanModule(scene, atmos, quality = 'high') {
         float footprint = max(length(dpx), length(dpy));
         float farRoughBoost = clamp(log2(max(footprint, 0.08) / 0.08) * 0.022, 0.0, 0.16);
 
+        // Fade subpixel capillaries into a broader specular lobe. Use the
+        // projected pixel footprint so close, grazing views also stay stable.
+        float shelf = vShore.x;
+        float filtered = shelf*smoothstep(.015,.14,footprint);
+        farRoughBoost += .037*filtered;
         float midFade = 1.0 - smoothstep(220.0, 2100.0, dist);
         float nearFade = 1.0 - smoothstep(70.0, 520.0, dist);
 
@@ -466,6 +479,8 @@ export function createOceanModule(scene, atmos, quality = 'high') {
         float breakEnergy = smoothstep(0.45, 1.02, vCrest + macroSlope * 1.35);
         vec2 breakJitter = (wDir * (m3.r - 0.5) + wPerp * (m3.g - 0.5)) * 0.95 * breakEnergy * nearFade;
 
+        microWorld *= 1.-.26*filtered;
+        breakJitter *= 1.-.72*filtered;
         vec2 localSlope = vLightSlope;
         vec2 totalSlope = localSlope + microWorld + breakJitter;
         vec3 N = normalize(vec3(-totalSlope.x, 1.0, -totalSlope.y));
@@ -625,10 +640,22 @@ export function createOceanModule(scene, atmos, quality = 'high') {
           churn=smoothstep(.16,.76,vShore.y)*vShore.x;
           fleckMask=mix(fleckMask,.63*clumps+.37*grain,churn*.84);
         }
+        // On a folded face, trapped air starts in compressed patches.
+        // The separate overturning sheet has no horizontal displacement on
+        // its root mesh, so also follow its steep, already aerated shoulder.
+        float rollAir = max(vCompression,.62*smoothstep(.42,1.38,length(vLightSlope))
+                              *smoothstep(.05,.49,vShore.z+vShore.y));
+        float aeration = shelf*rollAir*smoothstep(.04,.4,uSurf.x);
+        vec2 laceUV=vec2(washUV.x+.38*vShore.w, vShore.w+.68*vWorldPos.y+1.45*t);
+        vec4 filaments=texture2D(uOceanMap,laceUV*vec2(.37,.89)+.12*m1.gr);
+        float threads=smoothstep(.33,.71,.54*filaments.b+.31*fleckMask+.15*m2.a);
+        float foamDetail=(1.-filtered)*shelf*smoothstep(.03,.37,vShore.y+vShore.z+vTrail);
+        fleckMask=mix(fleckMask,threads,.38*foamDetail);
         float wash = smoothstep(0.22,0.79,vShore.y+(fleckMask-0.5)*(0.96+uLocal.y*0.8)+0.27*(uLocal.z-0.5));
         float edge = 1.0-smoothstep(0.0,0.18,abs(0.1*vShore.w+vWorldPos.y));
         float foam = max(vShore.z, max(wash, edge*(0.28+0.72*vShore.y)));
         foam = max(foam*mix(0.66,1.1,uLocal.z),windBreak*lip*flecks*0.7);
+        foam=max(foam,aeration*(.18+.72*threads));
         float fit=uWashFit.x+uWashFit.y;
         whitecap*=1.-fit*(.86-.42*windBreak);
         foam*=1.-.27*uWashFit.y;
@@ -652,7 +679,7 @@ export function createOceanModule(scene, atmos, quality = 'high') {
           float lace=texture2D(uOceanMap,uvFlat*vec2(.23,.39)+.09*m0.rg).b;
           float gaps=smoothstep(.31,.69,.45*patchFoam+.33*lace+.22*fleckMask);
           float broken=smoothstep(.015,.48,vTrail+.22*vShore.y);
-          float rim=1.-smoothstep(.0,2.6,abs(vShore.w+10.*vWorldPos.y));
+          float rim=1.-smoothstep(.0,2.6,abs(vShore.w+vWorldPos.y*uBeachRun));
           float flats=max(broken,.63*rim*vShore.x)*uFlat*(.14+.83*gaps);
           totalFoam=max(totalFoam,flats);
           foamLit*=1.+.24*flats;
@@ -669,6 +696,22 @@ export function createOceanModule(scene, atmos, quality = 'high') {
           foamLit*=1.+.19*uWashFit.x*holes;
           float skyFill=dot(uWashFit,vec2(.35,.12));
           col=mix(col,uSkyHorizon*(.68+.27*ndl),skyFill*(.48+.52*fresnel));
+        }
+        // Leave translucent gaps in the receding sheet, with a bright
+        // leading rim. Fine holes merge back into area coverage at distance.
+        totalFoam*=1.-.31*foamDetail*(1.-threads)*(1.-aeration);
+        foamLit*=1.+.12*aeration+.12*foamDetail*(threads-.5);
+        // As a patch dissipates, progressively expose holes rather than
+        // fading the entire patch uniformly. Filter out subpixel bubbles.
+        vec2 cells=vec2(washUV.x+.19*t,vShore.w+.71*t+.34*vWorldPos.y);
+        cells=mat2(1.37,.83,-.83,1.37)*cells;
+        vec2 cellDx=dFdx(cells),cellDy=dFdy(cells);
+        float resolved=shelf*(1.-smoothstep(.009,.055,max(length(cellDx),length(cellDy))));
+        if(resolved>.001 && totalFoam>.025){
+          float pores=textureGrad(uOceanMap,cells+.17*filaments.rg,cellDx,cellDy).b;
+          float coverage=smoothstep(.37,.72,pores+.39*(totalFoam-.45)+.11*(threads-.5));
+          float breakup=resolved*smoothstep(.025,.22,totalFoam);
+          totalFoam=mix(totalFoam,mix(.31*totalFoam,min(.98,1.58*totalFoam),coverage),.75*breakup);
         }
         col = mix(col, foamLit, totalFoam);
 
@@ -708,16 +751,21 @@ export function createOceanModule(scene, atmos, quality = 'high') {
       const oz = Math.round(riderPos.z / 2) * 2;
       mesh.position.set(ox, 0, oz);
       const curl=waves.shoreProfile.curl;
-      // Visual shelf proxy, not surveyed bathymetry. No additional wash
-      // for missing tide data (level defaults to zero), calm seas or other sites.
-      mat.uniforms.uFlat.value=waves.site ? 0 :
-        THREE.MathUtils.smoothstep(-waves.local.level,0,1.65)*
+      mat.uniforms.uShoulder.value.fromArray(curl.shoulder);
+      // Estimated shallow sand coverage, scaled by the intertidal slope.
+      const bay=waves.site?.id==='zhongjiao';
+      const flat=bay ? .58 : waves.site ? .30 : 1;
+      mat.uniforms.uFlat.value=flat*
+        THREE.MathUtils.smoothstep(-waves.local.level,0,bay ? .76 : waves.site ? .5 : 1.65)*
         THREE.MathUtils.smoothstep(waves.shoreProfile.breaking?.height??0,.08,.62);
       mat.uniforms.uWashFit.value.set(curl.bayWash,curl.shoreWash);
       mat.uniforms.uBayBreak.value=curl.power;
       mat.uniforms.uLipShape.value.set(curl.reach,curl.spread);
       sheet.visible=curl.power>0;
-      geo.userData.center(oz,curl.power>0?Math.max(0,waves.shoreProfile.distance+waves.local.shift-26):0);
+      const waterShift=waves.local.waterShift??waves.local.shift;
+      mat.uniforms.uWaterShift.value=waterShift;
+      mat.uniforms.uBeachRun.value=waves.site?1/waves.site.slope:1/(waterShift>0 ? .033+.0028*Math.max(0,waterShift-34):.083);
+      geo.userData.center(oz,Math.max(0,(waves.shoreProfile.distance||0)+waterShift-26));
       const {breaking:b, approach, distance, acceleration, delay, similarity} = waves.shoreProfile;
       const {shift,rough,foam,phase,reach}=waves.local;
       const walls=waves.walls;

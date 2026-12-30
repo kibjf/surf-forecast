@@ -106,9 +106,12 @@ export function createBayCoast(scene,id){
   mesh.setIndex(faces);mesh.computeVertexNormals();
   const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:1});
   mat.onBeforeCompile=shader=>{
-    shader.vertexShader='varying vec2 vGround;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvGround=position.xz;');
-    shader.fragmentShader='varying vec2 vGround;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+    shader.vertexShader='varying float vFreeboard; varying vec2 vGround;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvGround=position.xz;vFreeboard=(modelMatrix*vec4(position,1.)).y;');
+    shader.fragmentShader='varying float vFreeboard; varying vec2 vGround;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
       #include <color_fragment>
+      // Wet sand follows the actual sea level, even when the beach recedes.
+      float wet=1.-smoothstep(.05,.84,vFreeboard+.035*sin(.38*vGround.x));
+      diffuseColor.rgb*=mix(vec3(1.),vec3(.47,.55,.62),wet);
       vec2 p=floor(vGround*21.);
       float grain=fract(sin(dot(p,vec2(13.27,71.91)))*3714.);
       diffuseColor.rgb *= 1.+(grain-.5)*.38*(1.-smoothstep(25.,145.,length(vViewPosition)));

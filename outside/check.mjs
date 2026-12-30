@@ -202,3 +202,30 @@ for(const height of [.2,1.65,3.6]){
     if(height>3)assert.equal(s.power,1);
   }
 }
+
+// The widened shoulder must meet the original water at the surfer, and
+// moving the visual anchor must never change the four collision packets.
+for(const f of ['zhunan','wuwei','zhongjiao'].flatMap(id=>forecasts(forecastData,id))){
+  const d=f.profile.distance??10;
+  for(const x of [-21,0,21]){
+    for(const t of [2.5,5,8,12]){
+      const anchor=surfAt(f,x,d,t,true,x);
+      const original=surfAt({...f,profile:{...f.profile,curl:{...f.profile.curl,shoulder:null}}},x,d,t,true,x);
+      assert.equal(anchor.y,original.y);
+      assert.deepEqual(surfAt(f,x,d,t,false,x-18),surfAt(f,x,d,t));
+      assert(Number.isFinite(surfAt(f,x,d,t,true,x+18).y));
+    }
+  }
+}
+
+// Tide transects use measured levels with a visual shore profile. The
+// channel offset remains independent so tide rendering cannot move a jet.
+import {tidalOffset,sandHeight} from '../sea/tidalProfile.js';
+for(let k=-24;k<=20;k++){
+  const level=k/10,offset=tidalOffset(level,null);
+  assert(Math.abs(sandHeight(-offset)-level)<1e-5);
+  assert(offset>tidalOffset(level+.01,null));
+  for(const slope of [.055,.072])
+    assert(Math.abs(tidalOffset(level,{slope})*slope+level)<1e-6);
+}
+assert(tidalOffset(-1.5,null)-tidalOffset(1.5,null)>55);

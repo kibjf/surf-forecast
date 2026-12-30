@@ -2,8 +2,8 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1"/>
-<link rel="icon" href="data:,"/>
+<meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover"/>
+<link rel="icon" href="./app/icon.svg"/>
 <title>衝浪預報對照 · 後龍／假日之森／松柏港／中角／翡翠灣／石門婚紗／無尾港／烏石</title>
 <meta name="description" content="台灣八個浪點 Windguru GFS + 氣象署潮汐／浮標對照"/>
 <link rel="stylesheet" href="./outside/style.css?v=windcolor1"/>
@@ -53,7 +53,7 @@ h2.section::before {
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 .spot-card {
-  background: linear-gradient(180deg, #f1f6f4, #f1f6f4);
+  background: linear-gradient(180deg, var(--soft,#f1f6f4), var(--soft,#f1f6f4));
   border: 1px solid var(--line); border-radius: calc(var(--radius) + 4px);
   padding: 20px 18px 16px; margin-bottom: 22px;
   box-shadow: 0 12px 40px rgba(24,60,55,.045); position: relative; overflow: hidden;
@@ -77,14 +77,14 @@ h2.section::before {
 }
 .days-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 @media (max-width: 980px) { .days-grid { grid-template-columns: 1fr; } }
-.day-block { background: #f1f6f4; border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
-.day-title { font-weight: 700; font-size: 0.92rem; margin-bottom: 8px; color: #155357; }
+.day-block { background: var(--soft,#f1f6f4); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+.day-title { font-weight: 700; font-size: 0.92rem; margin-bottom: 8px; color: var(--label,#155357); }
 .fc-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
 .fc-table th { text-align: left; color: var(--muted); font-weight: 500; padding: 4px 6px; border-bottom: 1px solid var(--line); font-size: 0.75rem; }
 .fc-table td { padding: 8px 6px; vertical-align: top; border-bottom: 1px solid rgba(255,255,255,0.04); }
 .fc-table tr.slot.hl { background: var(--hl); }
 .fc-table tr.slot.hl td:first-child { box-shadow: inset 3px 0 0 var(--cyan); }
-.t { font-family: "JetBrains Mono", monospace; font-weight: 600; color: #155357; white-space: nowrap; }
+.t { font-family: "JetBrains Mono", monospace; font-weight: 600; color: var(--label,#155357); white-space: nowrap; }
 .arrow { display: inline-block; font-size: 1.05rem; color: var(--cyan); line-height: 1; margin-right: 2px; }
 .wave-a { color: var(--teal); }
 .wspd { font-weight: 700; }
@@ -101,7 +101,7 @@ h2.section::before {
   font-size: 0.8rem; font-family: "JetBrains Mono", monospace;
 }
 .tide-icon { color: var(--teal); }
-.tide-type { color: #155357; font-family: "Noto Sans TC", sans-serif; font-size: 0.78rem; }
+.tide-type { color: var(--label,#155357); font-family: "Noto Sans TC", sans-serif; font-size: 0.78rem; }
 .tide-time { color: var(--cyan); }
 .tide-h { color: var(--muted); text-align: right; }
 .tide-src { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 0.75rem; color: var(--muted); padding-left: 8px; }
@@ -112,7 +112,7 @@ h2.section::before {
 }
 .takeaway h3 { margin: 0 0 8px; font-size: 1rem; color: var(--cyan); }
 .takeaway p { margin: 0 0 8px; font-size: 0.92rem; }
-.takeaway ul { margin: 0; padding-left: 1.2em; color: #155357; font-size: 0.88rem; }
+.takeaway ul { margin: 0; padding-left: 1.2em; color: var(--label,#155357); font-size: 0.88rem; }
 .takeaway li { margin-bottom: 4px; }
 footer.page-foot { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 0.75rem; color: var(--muted); text-align: center; }
 .muted { color: var(--muted); }
@@ -127,7 +127,7 @@ footer.page-foot { margin-top: 32px; padding-top: 16px; border-top: 1px solid va
 .west-cmp .wc strong { color: var(--ok); }
 
 .sea-block {
-  background: linear-gradient(165deg, rgba(14, 116, 144, 0.18), #f1f6f4);
+  background: linear-gradient(165deg, rgba(14, 116, 144, 0.18), var(--soft,#f1f6f4));
   border: 1px solid var(--line); border-radius: calc(var(--radius) + 4px);
   padding: 18px 16px 14px; margin: 8px 0 28px;
   box-shadow: 0 12px 36px rgba(24,60,55,.045);
@@ -152,7 +152,7 @@ footer.page-foot { margin-top: 32px; padding-top: 16px; border-top: 1px solid va
 @media (max-width: 1100px) { .sea-cards { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 700px) { .sea-cards { grid-template-columns: 1fr; } }
 .sea-card {
-  background: #f1f6f4; border: 1px solid var(--line);
+  background: var(--soft,#f1f6f4); border: 1px solid var(--line);
   border-top: 3px solid var(--accent); border-radius: 14px; padding: 12px 12px 10px;
 }
 .sea-head { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; margin-bottom: 10px; }
@@ -171,13 +171,13 @@ footer.page-foot { margin-top: 32px; padding-top: 16px; border-top: 1px solid va
 }
 .sea-metric.wide { grid-column: 1 / -1; }
 .sea-metric .lab { display: block; font-size: 0.68rem; color: var(--muted); margin-bottom: 2px; }
-.sea-metric .val { font-size: 0.88rem; font-weight: 600; color: #155357; line-height: 1.35; }
+.sea-metric .val { font-size: 0.88rem; font-weight: 600; color: var(--label,#155357); line-height: 1.35; }
 .sea-note { margin-top: 10px; font-size: 0.7rem; color: var(--muted); line-height: 1.45; }
 .sea-src { margin-top: 12px; font-size: 0.72rem; color: var(--muted); }
 .sea-src a { color: var(--cyan); }
 
 .scatter-block {
-  background: linear-gradient(165deg, rgba(56,189,248,0.08), #f1f6f4);
+  background: linear-gradient(165deg, rgba(56,189,248,0.08), var(--soft,#f1f6f4));
   border: 1px solid var(--line); border-radius: calc(var(--radius) + 4px);
   padding: 14px 12px 10px; margin: 8px 0 22px;
   box-shadow: 0 12px 36px rgba(24,60,55,.045);
@@ -196,7 +196,7 @@ footer.page-foot { margin-top: 32px; padding-top: 16px; border-top: 1px solid va
 .scatter-cap {
   margin: 8px 4px 0; font-size: 0.72rem; color: var(--muted); line-height: 1.45;
 }
-.scatter-cap strong { color: #155357; }
+.scatter-cap strong { color: var(--label,#155357); }
 
 .sea-grid-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:12px; margin-top:12px; }
 .sea-card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; }
@@ -227,19 +227,19 @@ footer.page-foot { margin-top: 32px; padding-top: 16px; border-top: 1px solid va
 /* scatter-time-css */
 .scatter-time {
   margin: 12px 0 4px; padding: 12px 14px; border-radius: 12px;
-  background: #f1f6f4; border: 1px solid var(--line, #1e3a5f);
+  background: var(--soft,#f1f6f4); border: 1px solid var(--line, #1e3a5f);
 }
 .scatter-time-row {
   display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 14px;
   margin-bottom: 6px;
 }
 .scatter-time-label {
-  font-size: 0.85rem; font-weight: 700; color: var(--text, #155357);
+  font-size: 0.85rem; font-weight: 700; color: var(--text, var(--label,#155357));
   letter-spacing: 0.02em; white-space: nowrap;
 }
 .scatter-time-now {
   font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 1.2rem; font-weight: 700; color: #155357;
+  font-size: 1.2rem; font-weight: 700; color: var(--label,#155357);
   min-width: 7.5rem; letter-spacing: 0.01em;
 }
 .scatter-time-track-wrap {
@@ -257,7 +257,7 @@ footer.page-foot { margin-top: 32px; padding-top: 16px; border-top: 1px solid va
   background: rgba(148, 163, 184, 0.65);
   border-radius: 1px;
   transform: translateX(-50%);
-  box-shadow: 0 0 0 1px #f1f6f4;
+  box-shadow: 0 0 0 1px var(--soft,#f1f6f4);
 }
 .scatter-time input[type=range] {
   position: relative; z-index: 2;
@@ -270,14 +270,14 @@ footer.page-foot { margin-top: 32px; padding-top: 16px; border-top: 1px solid va
 }
 .scatter-time input[type=range]::-webkit-slider-thumb {
   -webkit-appearance: none; appearance: none; width: 22px; height: 22px; margin-top: -8px;
-  border-radius: 50%; background: #38bdf8; border: 2px solid #155357; box-shadow: 0 0 0 3px rgba(56,189,248,.25);
+  border-radius: 50%; background: #38bdf8; border: 2px solid var(--label,#155357); box-shadow: 0 0 0 3px rgba(56,189,248,.25);
 }
 .scatter-time input[type=range]::-moz-range-track {
   height: 6px; border-radius: 999px; background: #1e3a5f; border: none;
 }
 .scatter-time input[type=range]::-moz-range-thumb {
   width: 22px; height: 22px; border-radius: 50%; background: #38bdf8;
-  border: 2px solid #155357;
+  border: 2px solid var(--label,#155357);
 }
 .scatter-time-ticks {
   position: relative;
@@ -304,7 +304,7 @@ footer.page-foot { margin-top: 32px; padding-top: 16px; border-top: 1px solid va
   display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px;
 }
 .archive-card, .similar-card {
-  background: #f1f6f4; border: 1px solid var(--line, #1e3a5f);
+  background: var(--soft,#f1f6f4); border: 1px solid var(--line, #1e3a5f);
   border-radius: 14px; overflow: hidden; display: flex; flex-direction: column;
 }
 .archive-thumb, .similar-thumb, video.archive-thumb, video.similar-thumb {
@@ -327,26 +327,26 @@ video.similar-thumb {
   pointer-events: none;
 }
 .archive-body, .similar-body { padding: 10px 12px 12px; }
-.archive-spot, .similar-spot { font-weight: 700; font-size: 0.95rem; color: var(--text, #155357); }
+.archive-spot, .similar-spot { font-weight: 700; font-size: 0.95rem; color: var(--text, var(--label,#155357)); }
 .archive-meta, .similar-meta { font-size: 0.72rem; color: var(--muted, #8b9bb4); margin-top: 2px; }
 .archive-notes, .similar-notes {
-  margin: 8px 0; font-size: 0.8rem; color: #155357; line-height: 1.45;
+  margin: 8px 0; font-size: 0.8rem; color: var(--label,#155357); line-height: 1.45;
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
 }
 .archive-drive, .similar-drive {
-  font-size: 0.75rem; color: #155357; text-decoration: none; font-weight: 600;
+  font-size: 0.75rem; color: var(--label,#155357); text-decoration: none; font-weight: 600;
 }
 .archive-drive:hover, .similar-drive:hover { text-decoration: underline; }
 .similar-panel {
   margin: 14px 0 4px; padding: 12px 14px; border-radius: 12px;
-  background: #f1f6f4; border: 1px solid var(--line, #1e3a5f);
+  background: var(--soft,#f1f6f4); border: 1px solid var(--line, #1e3a5f);
 }
-.similar-head h3 { margin: 0 0 4px; font-size: 0.95rem; color: var(--text, #155357); }
+.similar-head h3 { margin: 0 0 4px; font-size: 0.95rem; color: var(--text, var(--label,#155357)); }
 .similar-head p { margin: 0; font-size: 0.8rem; color: var(--muted, #8b9bb4); }
 .similar-note { margin: 8px 0 10px; font-size: 0.78rem; color: #fbbf24; }
 .similar-badge {
   display: inline-block; margin-top: 4px; padding: 1px 8px; border-radius: 999px;
-  font-size: 0.68rem; font-weight: 700; color: #155357; border: 1px solid rgba(125,211,252,.45);
+  font-size: 0.68rem; font-weight: 700; color: var(--label,#155357); border: 1px solid rgba(125,211,252,.45);
 }
 .similar-empty { color: var(--muted, #8b9bb4); font-size: 0.8rem; grid-column: 1 / -1; }
 @media (max-width: 560px) {
@@ -392,7 +392,7 @@ video.similar-thumb {
 }
 .seg {
   display: inline-flex; padding: 3px; gap: 2px;
-  background: #f1f6f4; border: 1px solid var(--line);
+  background: var(--soft,#f1f6f4); border: 1px solid var(--line);
   border-radius: 999px;
 }
 .seg-btn {
@@ -428,9 +428,9 @@ video.similar-thumb {
   margin-top: 8px; font-size: 0.75rem; color: var(--muted);
 }
 /* data-split-css */
-.data-status{margin:18px 0;padding:16px 18px;border-radius:12px;border:1px solid var(--line,#1e3a5f);background:#f1f6f4;color:var(--muted,#8b9bb4);text-align:center}
-.data-status-error{border-color:#fb7185;color:#155357}
-.data-status a{color:#155357}
+.data-status{margin:18px 0;padding:16px 18px;border-radius:12px;border:1px solid var(--line,#1e3a5f);background:var(--soft,#f1f6f4);color:var(--muted,#8b9bb4);text-align:center}
+.data-status-error{border-color:#fb7185;color:var(--label,#155357)}
+.data-status a{color:var(--label,#155357)}
 /* /data-split-css */
 [hidden]{display:none!important}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
@@ -801,15 +801,23 @@ button.cross:hover,button.cross:focus-visible{border-color:#228779}
 .tide-time.last{left:clamp(50% + 27px,var(--x),100% - 26px)}
 }
 </style>
+<meta name="theme-color" content="#09181f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="浪況誌">
+<link rel="apple-touch-icon" href="./app/icon-180.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="stylesheet" href="./app/shell.css">
+<script src="./app/shell.js"></script>
 </head>
 <body>
+<dialog id="install-help" aria-labelledby="install-title"><form method="dialog"><h2 id="install-title">將浪況誌加入主畫面</h2><p><b>iPhone 或 iPad</b><br>在 Safari 點「分享」，選「加入主畫面」。若看到「打開為網頁 App」，請開啟。</p><p><b>Android</b><br>在 Chrome 開啟選單，選「加到主畫面」或「安裝應用程式」。</p><p>預報和 3D 浪況需要網路連線。</p><button>知道了</button></form></dialog>
 <div class="wrap">
   <div class="data-status" id="data-status" role="status">載入預報資料中…</div>
 <div id="data-content" hidden>
   <header class="mast">
     <h1><svg viewBox="0 0 48 40" width="46" aria-hidden="true"><circle cx="33" cy="11" r="8" fill="#f37743"/><path fill="#076866" d="M0 31C12 30 11 2 33 6 20 11 24 30 47 24 32 38 17 25 14 22 11 27 6 31 0 31M3 36Q10 34 15 28Q29 37 43 30Q32 41 16 34Q10 38 3 36"/></svg>浪況誌<small>SURF REPORT</small></h1>
-    <nav class="main-tabs" role="tablist" aria-label="主分頁"><button type="button" role="tab" id="tab-btn-today" data-tab="today" aria-controls="tab-today" aria-selected="true">今日浪況</button><button type="button" role="tab" id="tab-btn-forecast" data-tab="forecast" aria-controls="tab-forecast" aria-selected="false">浪點預報</button><button type="button" role="tab" id="tab-btn-scatter" data-tab="scatter" aria-controls="tab-scatter" aria-selected="false">風速 × 浪高</button></nav>
-    <div id="stamp"></div>
+    <nav class="main-tabs" role="tablist" aria-label="主分頁"><button type="button" role="tab" id="tab-btn-today" data-tab="today" aria-controls="tab-today" aria-selected="true">今日浪況</button><button type="button" role="tab" id="tab-btn-forecast" data-tab="forecast" aria-controls="tab-forecast" aria-selected="false">浪點預報</button><button type="button" role="tab" id="tab-btn-waves" data-tab="waves" aria-controls="tab-waves" aria-selected="false">3D 浪況</button><button type="button" role="tab" id="tab-btn-scatter" data-tab="scatter" aria-controls="tab-scatter" aria-selected="false">風速 × 浪高</button></nav>
+    <div class="app-actions"><div id="stamp"></div><button id="install-app" type="button" aria-label="加入主畫面" title="加入主畫面"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg></button><button type="button" id="theme-toggle" aria-label="切換亮暗色"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path class="moon" d="M21 13A9 9 0 0 1 11 3 9 9 0 1 0 21 13Z"/></svg></button></div>
   </header>
 <div class="main-tab-panel" id="tab-today" role="tabpanel" aria-labelledby="tab-btn-today">
 
@@ -861,6 +869,7 @@ button.cross:hover,button.cross:focus-visible{border-color:#228779}
   <p class="surf-rule">玩浪首選比較各浪點 05:00–15:00 的浪高、週期、風速與東岸浪向，清晨 05:00 扣 2 分。今天優先看尚未過的時次。潮勢供對照，未納入評分。下水前請確認現場海況與警示。</p>
   <nav class="shortcuts" id="shortcuts" aria-label="跳至浪點"></nav><div id="spot-cards"></div>
 </div>
+<section class="main-tab-panel" id="tab-waves" role="tabpanel" aria-labelledby="tab-btn-waves" hidden></section>
 <div class="main-tab-panel" id="tab-scatter" role="tabpanel" aria-labelledby="tab-btn-scatter" hidden>
 <h2 class="section" id="wws-section-title"></h2>
   <div class="scatter-block">
@@ -1406,6 +1415,7 @@ window.__initTabs = function () {
   var panels = {
     today: document.getElementById("tab-today"),
     forecast: document.getElementById("tab-forecast"),
+    waves: document.getElementById("tab-waves"),
     scatter: document.getElementById("tab-scatter")
   };
   function show(name) {
@@ -1419,6 +1429,7 @@ window.__initTabs = function () {
       btn.setAttribute("aria-selected", on ? "true" : "false");
     });
     try { history.replaceState(null, "", "#" + name); } catch (e) {}
+    window.dispatchEvent(new CustomEvent('surf-tab',{detail:name}));
     if (name === "scatter") {
       try { window.dispatchEvent(new Event("resize")); } catch (e) {}
     }
@@ -1491,6 +1502,7 @@ window.__initTabs = function () {
     pin:'M12 22S4 14 4 10a8 8 0 1 1 16 0c0 4-8 12-8 12M15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
     arrow:'M3 12h17m-6-6 6 6-6 6',
     calendar:'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4',
+    cube:'M12 2 3 7v10l9 5 9-5V7ZM3 7l9 5 9-5m-9 5v10',
     chart:'M3 3v18h18M8 14h.1M11 8h.1M16 12h.1M20 5h.1'
   };
   function icon(name) {
@@ -1507,7 +1519,7 @@ window.__initTabs = function () {
     const md = date => esc((date || '').slice(5).replace('-','/'));
     const hours = D.tomorrow_morning?.hours || [];
     const metric = (key,label,v,unit) => `<div><span>${icon(key)}${label}</span><b>${v}</b> ${unit}</div>`;
-    ['wave','calendar','chart'].forEach((key,i)=>document.querySelectorAll('.main-tabs button')[i].insertAdjacentHTML('afterbegin',icon(key)));
+    ['wave','calendar','cube','chart'].forEach((key,i)=>document.querySelectorAll('.main-tabs button')[i].insertAdjacentHTML('afterbegin',icon(key)));
     setHTML('stamp',`${md(D.today)}　${esc(hm(D.generated_at))} 更新`);
     const cards = hours.map(h => `
       <article class="morning">
@@ -1976,7 +1988,7 @@ window.__initTabs = function () {
           <button data-scattering aria-pressed="true" title="暫停後可比較同一瞬間的浪面，係數為估計值">堤防反射與繞射</button>
           <span>左右拖曳環視 · 風線亮端指向下風處</span>
         </div>
-        <a id="archive-comparison" hidden href="./compare.html" style="margin-top:12px;color:#076d6c;font-weight:700">實拍影片與 3D 預報對照 ↗</a>
+        <a id="archive-comparison" hidden href="./compare.html" style="margin-top:12px;color:var(--cyan);font-weight:700">實拍影片與 3D 預報對照 ↗</a>
         <div class="sea-local" aria-live="polite"></div>
         <div class="sea-estimate"></div>
         <div class="sea-estimate"><span data-rain></span> · 天氣資料 <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></div>
@@ -1989,7 +2001,7 @@ window.__initTabs = function () {
     const sort=root.querySelector('select');
     const times=root.querySelector('.compare-hours');
     const models=[
-      ['zhunan','竹南假日之森','假日之森沙徑、林帶與龍鳳漁港為概略重建。竹南歷史影片校正白沫與浪面。假設淺灘坡度 8.5%。'],
+      ['zhunan','竹南假日之森','假日之森沙徑、林帶與龍鳳漁港為概略重建。竹南歷史影片校正白沫與浪面。潮間帶按緩坡估算，非實測地形。'],
       ['wuwei','無尾港','無尾港礫灘、港邊聚落與澳仔角舊海防據點。假設淺灘坡度 7.2%。'],
       ['zhongjiao','中角','採中角預報，含衝浪基地和中角灣突堤。假設淺灘坡度 5.5%。']
     ].map(([id,key,note])=>({id,sp:spots.find(sp=>sp.key===key),note}));
@@ -2002,7 +2014,7 @@ window.__initTabs = function () {
     launch.onclick=async()=>{
       launch.disabled=true;
       try {
-        const {openGame}=await import('./outside/game.js?v=windcolor1');
+        const {openGame}=await import('./outside/game.js?v=coast7');
         openGame(panel,view,date,hour);
       } catch(error){
         console.error(error);
@@ -2090,7 +2102,7 @@ window.__initTabs = function () {
       const loader=new IntersectionObserver(([entry])=>{
         if(!entry.isIntersecting)return;
         loader.disconnect();
-        import('./sea/view.js?v=shelf5').then(({createView})=>{
+        import('./sea/view.js?v=coast7').then(({createView})=>{
           view=createView(panel);
           updateSea(current);
         }).catch(error=>{
@@ -2165,6 +2177,21 @@ window.__initTabs = function () {
       syncSelection();
       const row=Array.from(root.querySelectorAll('button.cross')).find(b=>b.dataset.jump===id);
       if(row) window.scrollBy(0,row.getBoundingClientRect().top-before);
+    });
+    let gallery;
+    window.addEventListener('surf-tab',({detail})=>{
+      if(detail!=='waves')return;
+      const grid=document.getElementById('tab-waves');
+      if(!gallery){
+        grid.textContent='準備 3D 浪況…';
+        gallery=import('./app/gallery.js').then(({createGallery})=>
+          createGallery(grid,{spots,dates,pretty,hoursFor,tideEvents,models,esc,
+            select(d,h){date=d;hour=h;changeDay()}
+          }));
+      }
+      gallery.then(show=>{if(!grid.hidden)show(date,hour)}).catch(error=>{
+        console.error(error);grid.textContent='無法載入 3D 浪況，請確認瀏覽器支援 WebGL 2。';
+      });
     });
     sort.onchange=draw;
     changeDay();

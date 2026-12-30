@@ -410,7 +410,7 @@ export function createBreakingWaveModule(scene, atmos, quality = 'high', oceanUn
           }
 
           // Near the beach the plunging mesh owns both foam and spray.
-          const shoreDistance = wz - (waves.site ? shoreline(waves.site,wx-groundShift-2720)-600 : zhunanBeachZ(wx-groundShift)) - (waves.local?.shift ?? 0);
+          const shoreDistance = wz - (waves.site ? shoreline(waves.site,wx-groundShift-2720)-600 : zhunanBeachZ(wx-groundShift)) - (waves.local?.waterShift ?? waves.local?.shift ?? 0);
           const start=Math.max(46,1.22*(waves.shoreProfile?.distance??0));
           const offshore = Math.max(smoothstep(start,start+29,shoreDistance),smoothstep(115,180,Math.abs(wx-groundShift-2720)));
           if (!offshore) { alphas[pi]=0; continue; }

@@ -3,20 +3,22 @@ import {daylight,describe} from './daylight.js?v=rain2';
 import {barriers} from './scattering.js?v=scatter6';
 import {sites,shoreline} from './sites.js';
 import {zhunanBeachZ} from './zhunan.js?v=scatter6';
-import {breakerShape} from './breakerShape.js?v=surfcast2';
-import {createBayCoast} from './bayCoast.js?v=guishan1';
+import {breakerShape} from './breakerShape.js?v=coast7';
+import {createBayCoast} from './bayCoast.js?v=coast7';
 import * as THREE from './three.module.min.js';
 import { WaveField } from './waves.js?v=windcolor1';
-import { createOceanModule } from './ocean.js?v=shelf5';
+import { createOceanModule } from './ocean.js?v=coast7';
 import { createAtmosphere, createSkyModule } from './sky.js?v=light3';
-import { createZhunanCoastModule, evalZhunanWorldHeight } from './zhunanCoast.js?v=scatter6';
-import { createBreakingWaveModule } from './breakingWave.js?v=surfcast2';
+import { createZhunanCoastModule, evalZhunanWorldHeight } from './zhunanCoast.js?v=coast7';
+import { createBreakingWaveModule } from './breakingWave.js?v=coast7';
 import { createWindFlow, windColor } from './windFlow.js?v=windcolor1';
-import { KNOTS_PER_MPS } from './config.js?v=scatter6';
+import { KNOTS_PER_MPS } from './config.js?v=coast7';
 import { shoreProfile } from './shoaling.js';
-import { conditions } from './config.js?v=scatter6';
+import { conditions } from './config.js?v=coast7';
 
-export function createView(panel, media = null) {
+import {simpleSite,simpleCoast} from './simpleCoast.js';
+
+export function createView(panel, media = null, gallery = false) {
   const canvas = panel.querySelector('canvas');
   const renderer = new THREE.WebGLRenderer({canvas, antialias: true});
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -30,7 +32,7 @@ export function createView(panel, media = null) {
   const rainLabel=panel.querySelector('[data-rain]');
   const rain=rainLabel?createRain(scene):null;
   let rainRequest=0;
-  const quality = canvas.clientWidth < 600 ? 'low' : 'mid';
+  const quality = gallery || canvas.clientWidth < 600 ? 'low' : 'mid';
   const ocean = createOceanModule(scene, atmos, quality);
   ocean.setPalette(0x457f6c, 0x699472, 0x6cb086);
 
@@ -62,7 +64,7 @@ export function createView(panel, media = null) {
   windButton.setAttribute('aria-pressed',String(windOn));
   camera.fov = preset.fov ?? 48;
   let paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let visible = false, frame = 0, last = 0, time = 4;
+  let visible = gallery, frame = 0, last = 0, time = 4;
   let currentSlot,field, weather, yaw = preset.yaw, game;
   const playing=()=>game && game.running();
 
@@ -73,16 +75,17 @@ export function createView(panel, media = null) {
     const local=weather.local;
     const height = preset===presets.camera ? preset.height-local.level : preset===presets.beach ? Math.max(1.55,preset.height-local.level) : preset === presets.sea ? Math.max(preset.height, field.hsTotal * 1.1) : preset.height;
     camera.position.set(beachX + (preset.x??0) + shift, height, preset.z);
-    const tilt=preset===presets.beach ? Math.min(0.115,0.055+0.38*height/Math.max(8,20+local.shift+(field.shoreProfile.distance||12))) : preset.tilt;
+    const tilt=gallery ? .092 : preset===presets.beach ? Math.min(0.115,0.055+0.38*height/Math.max(8,20+local.waterShift+(field.shoreProfile.distance||12))) : preset.tilt;
     camera.lookAt(camera.position.x - Math.sin(yaw), camera.position.y - tilt, preset.z + Math.cos(yaw));
     const underwater=game?game.pose(camera,shift): -1;
+    ocean.uniforms.uBoardX.value=game?game.boardX():0;
     ocean.uniforms.uGameFlow.value=game?1:0;
     ocean.uniforms.uEyeDepth.value=underwater;
     const speed = field.windAt(camera.position.x, camera.position.z, time, weather.wind);
     const direction = THREE.MathUtils.degToRad(weather.windDirDeg);
     coast.update(camera.position.x, shift, dt, speed, local.level, direction);
     breakers.update(camera.position, field, time, dt, speed * Math.cos(direction), speed * Math.sin(direction));
-    wind.update(time, shift, weather, canvas.clientWidth, canvas.clientHeight, speed, windOn && underwater<=0, game?camera.position.y:preset.height);
+    wind.update(time, shift, weather, canvas.clientWidth||canvas.width, canvas.clientHeight||canvas.height, speed, windOn && underwater<=0, game?camera.position.y:preset.height);
     if(game){
       const knots=(speed*KNOTS_PER_MPS).toFixed(1);
       game.wind(knots,windColor(Number(knots)),windOn);
@@ -110,6 +113,7 @@ export function createView(panel, media = null) {
     if(!game||playing())frame = requestAnimationFrame(tick);
   }
   function sync() {
+    if(gallery)return;
     cancelAnimationFrame(frame);
     last = 0;
     if (media) paused=media.paused;
@@ -129,13 +133,19 @@ export function createView(panel, media = null) {
     camera.updateProjectionMatrix();
     render();
   }
-  new ResizeObserver(resize).observe(canvas);
-  new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
-    if(!visible)game?.pause();
-    sync();
-  }).observe(canvas);
-  document.addEventListener('visibilitychange', sync);
+  if(gallery){
+    renderer.setSize(640,360,false);
+    camera.aspect=16/9;
+    camera.updateProjectionMatrix();
+  }else{
+    new ResizeObserver(resize).observe(canvas);
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if(!visible)game?.pause();
+      sync();
+    }).observe(canvas);
+    document.addEventListener('visibilitychange', sync);
+  }
   if (media) {
     for(const event of ['play','pause','loadedmetadata','seeked']) media.addEventListener(event,sync);
   } else play.onclick = () => { paused = !paused; sync(); };
@@ -181,12 +191,12 @@ export function createView(panel, media = null) {
   };
   resize();
   const summary=panel.querySelector('.sea-local');
-  function update(slot,date,events,sst,id='zhunan',initialYaw,spot) {
+  function update(slot,date,events,sst,id="zhunan",initialYaw,spot,skyData) {
     game?.exit();
-    const site=sites[id];
+    const site=sites[id]??simpleSite(id);
     if(active!==id){
       coast?.setVisible(false);
-      if(!coasts.has(id))coasts.set(id,site?createBayCoast(scene,id):createZhunanCoastModule(scene,atmos,quality));
+      if(!coasts.has(id))coasts.set(id,site?.simple?simpleCoast(scene,site):site?createBayCoast(scene,id):createZhunanCoastModule(scene,atmos,quality));
       coast=coasts.get(id);
       coast.setVisible(true);
       scene.fog=site?haze:null;
@@ -213,6 +223,10 @@ export function createView(panel, media = null) {
         : {yaw:Math.PI+.05,z:-467,height:9,tilt:.094,fov:38});
       Object.assign(presets.high,bay ? {yaw:Math.PI+.47,z:-429,height:112,tilt:.49,fov:49} : site?{yaw:Math.PI-.55,z:-404,height:149,tilt:.66,fov:59}
         :{yaw:Math.PI-.48,z:-365,height:38,tilt:.85,fov:48});
+      if(site?.simple)Object.assign(presets.beach,{yaw:.14,z:-640,height:40*site.slope+2.4,fov:29});
+      else presets.beach.z=beachZ;
+      // A fixed raised observer keeps the waterline visible in wide cards.
+      if(gallery)Object.assign(presets.beach,{height:site?.simple?10:site?6.2:11,z:site?.simple?-642:beachZ,fov:site?29:23});
       yaw=preset.yaw;
       camera.fov=preset.fov??48;
       camera.updateProjectionMatrix();
@@ -237,8 +251,8 @@ export function createView(panel, media = null) {
       }
       rainLabel.textContent=slot?'查詢逐時天氣…':'天氣資料不足';
       if(slot&&spot){
-        apply(null);
-        hourlyWeather(spot,date,slot.hour).then(w=>{
+        apply(skyData??null);
+        if(!gallery)hourlyWeather(spot,date,slot.hour).then(w=>{
           if(request!==rainRequest)return;
           rainLabel.textContent=describe(w);
           apply(w);render();
@@ -253,11 +267,14 @@ export function createView(panel, media = null) {
         reading.title='預報風速 '+slot.wspd_kt+' kt'+(Number.isFinite(slot.gust_kt)?' · 陣風 '+slot.gust_kt+' kt':'');
       }
       const {level,state,off,rough,foam,breeze}=weather.local;
-      const tide=state.includes('缺')?state:state+' '+(level>0?'+':'')+level.toFixed(2)+' m';
+      const tide=state.includes('缺')?state:state+' '+(level>=.005?'+':'')+(Math.abs(level)<.005?0:level).toFixed(2)+' m';
+      const offset=weather.local.waterShift;
+      const move=state.includes('缺')?'':Math.abs(offset)<.5?'水線接近平均位置':
+        '水線估計比平均位置向'+(offset>0?'海':'岸')+'移 '+Math.round(Math.abs(offset))+' m';
       const wind=slot.wspd_kt<2?'微風':Math.abs(off)<0.25*slot.wspd_kt?'側岸風':off>0?'偏離岸風':'偏向岸風';
       const texture=rough<0.26?'較平順':rough<0.57?'有短浪':'風浪較亂';
       const white=foam<0.22?'白沫稀疏':foam<0.59?'間歇白沫':'白沫較密';
-      summary.textContent=[tide,wind,texture,white].join('　·　');
+      summary.textContent=[tide,move,wind,texture,white].filter(Boolean).join('　·　');
       if(breeze>0.1)
         summary.textContent+='　·　清晨弱風修正（預報氣溫 '+slot.tmp_c+'°C，參考海溫 '+sst+'°C）';
       field = new WaveField(weather.waves);
@@ -276,7 +293,7 @@ export function createView(panel, media = null) {
       const line=site?shoreline(site,x)-600:zhunanBeachZ(beachX+x);
       const priorYaw=presets.curl.yaw;
       Object.assign(presets.curl,{x,yaw:side*angle,
-        z:line+weather.local.shift+(profile.distance??12)-3.9*h,height:1.16*h});
+        z:line+weather.local.waterShift+(profile.distance??12)-3.9*h,height:1.16*h});
       if(preset===presets.curl)yaw+=presets.curl.yaw-priorYaw;
       const b = profile.breaking;
       estimate.textContent = b
@@ -288,6 +305,9 @@ export function createView(panel, media = null) {
     }
     sync();
   }
+  // Gallery draws into one shared WebGL context and copies each completed
+  // frame into a card. The caller schedules only the selected animation.
+  if(gallery)update.frame=(t,dt)=>{time=t;render(dt)};
   update.join=make=>{
     if(game||!field||media)return;
     const oldFov=camera.fov;

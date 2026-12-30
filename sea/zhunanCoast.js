@@ -1,3 +1,4 @@
+import {sandHeight} from './tidalProfile.js';
 import {buildForest} from './holidayForest.js?v=scatter6';
 import {blocks} from './scattering.js?v=scatter6';
 import { jetties, zhunanBeachZ } from './zhunan.js?v=scatter6';
@@ -21,13 +22,15 @@ const DEPTH_Z = 2200;
 
 function evalZhunanHeight(x, zInland) {
   const inland = zInland + 460 + zhunanBeachZ(x) + 35;
-  if (inland <= -25) return -4.0;
+  // Blend back into the existing coast beyond the playable beach.
+  const flat=1-THREE.MathUtils.smoothstep(Math.abs(x-2720),125,235);
+  if (inland <= -25) return -4+(sandHeight(inland-35)+4)*flat;
 
   // Wide gentle sandy beach rising smoothly above monsoon surf to +4.0m dry berm
   let baseH;
   if (inland < 95) {
     const u = (inland + 25) / 120;
-    baseH = -4.0 + 8.0 * u * u * (3 - 2 * u);
+    baseH = THREE.MathUtils.lerp(-4 + 8*u*u*(3-2*u),sandHeight(inland-35),flat);
   } else {
     const pastBeach = inland - 95;
     const dune = 4.0 + Math.min(4.5, (pastBeach / 90) * 4.5);
@@ -1603,12 +1606,14 @@ export function createZhunanCoastModule(scene, atmos, quality = 'high') {
         // Damp sand at the waterline, dry grains higher on the berm.
         if (vWorldPos.y < 3.6 && vWorldPos.z > -700.0) {
           float flecks = fract(sin(dot(floor((vWorldPos.xz-vec2(uShift,0.0))*65.0),vec2(17.13,91.71)))*4312.7);
-          float dry = smoothstep(0.05,1.45,vWorldPos.y);
+          float dry = smoothstep(.06,1.24,vWorldPos.y+.03*sin(vWorldPos.x*.34));
           albedo = mix(vec3(0.113,0.085,0.054),vec3(0.31,0.247,0.16),dry)
             * (0.77+0.46*flecks)*grain;
         }
         vec3 ambient = mix(vec3(0.22, 0.25, 0.24), vec3(0.45, 0.56, 0.65), 0.5 + 0.5 * N.y);
         vec3 col = albedo * (ambient + uSunColor * ndl * 1.45);
+        float wet=1.-smoothstep(.0,.72,vWorldPos.y);
+        col=mix(col,uSkyHorizon*.48,.29*wet*(1.-abs(normalize(cameraPosition-vWorldPos).y)));
         float dist = length(cameraPosition - vWorldPos);
         col = applyPacificHaze(col, dist);
         gl_FragColor = vec4(col, 1.0);
