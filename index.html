@@ -114,7 +114,28 @@ h2.section::before {
 .takeaway p { margin: 0 0 8px; font-size: 0.92rem; }
 .takeaway ul { margin: 0; padding-left: 1.2em; color: var(--label,#155357); font-size: 0.88rem; }
 .takeaway li { margin-bottom: 4px; }
-footer.page-foot { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 0.75rem; color: var(--muted); text-align: center; }
+footer.page-foot{margin-top:20px;padding:16px 0 6px;border-top:1px solid var(--line);font-size:13px;color:var(--muted);text-align:left;line-height:1.65}
+.page-foot p{margin:0}
+.page-foot .foot-notice{color:var(--text);text-wrap:pretty}
+.foot-notice strong{color:var(--warm);margin-right:10px;white-space:nowrap}
+#foot-times{display:flex;gap:2px 18px;flex-wrap:wrap;margin-top:8px;font-variant-numeric:tabular-nums;font-size:12px}
+#foot-times span,.foot-sources dd span{white-space:nowrap}
+#foot-times b{font-weight:500}
+.page-foot summary{display:flex;align-items:center;gap:10px;cursor:pointer;color:var(--cyan);font-weight:700;min-height:44px;list-style:none}
+.page-foot summary::-webkit-details-marker{display:none}
+.page-foot summary:after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
+.page-foot details[open] summary:after{transform:translateY(2px) rotate(225deg)}
+.foot-sources{display:grid;grid-template-columns:1fr 1.2fr;gap:16px 32px;align-items:start;margin:0 0 10px}
+.foot-sources dl{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;margin:0}
+.foot-sources dd{margin:0}
+.foot-sources dt,.foot-sources th{color:var(--text);font-weight:600}
+.foot-sources table{width:100%;border-collapse:collapse;font-size:inherit}
+.foot-sources :is(th,td){text-align:left;padding:5px 8px 5px 0;border-bottom:1px solid var(--line)}
+.foot-sources tr>:not(:first-child){white-space:nowrap}
+.foot-sources tr>:last-child{text-align:right;padding-right:0}
+@media(max-width:760px){.foot-sources{grid-template-columns:1fr}#foot-times{column-gap:10px}}
+@media(max-width:350px){#foot-times{display:grid;grid-template-columns:1fr 1fr}#foot-times span:last-child{grid-column:1/-1}}
+
 .muted { color: var(--muted); }
 .west-cmp {
   display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px;
@@ -946,11 +967,34 @@ button.cross:hover,button.cross:focus-visible{border-color:#228779}
 </div>
 
 <footer class="page-foot">
-    風浪預報：Windguru GFS 13 km + GFS-Wave ·
-    即時海況：中央氣象署浮標／潮位站 O-B0075-001（後龍／假日之森→新竹浮標 46757B；松柏港→臺中浮標 C6F01；北海岸三點即時共用富貴角浮標（只顯示一點）C6AH2；無尾港→蘇澳資料浮標 46706A；烏石→龜山島浮標 46708A）·
-    潮汐預報：中央氣象署 F-A0021-001（相對當地平均海平面）·
-    天文潮不含氣象增水 · 下水前請再對現場 · <span id="foot-times"></span>
-  </footer>
+  <p class="foot-notice"><strong>免責聲明</strong>預報與 3D 模擬僅供參考，無法保證下水安全。下水前請確認現場海況與警示。</p>
+  <div id="foot-times">
+    <span>預報擷取 <b id="foot-forecast">—</b></span>
+    <span>浮標擷取 <b id="foot-buoy">—</b></span>
+    <span>台北時間</span>
+  </div>
+  <details>
+    <summary>資料來源與浮標對照</summary>
+    <div class="foot-sources">
+      <dl>
+        <dt>風浪預報</dt><dd>Windguru GFS 13 km + GFS-Wave</dd>
+        <dt>即時海況</dt><dd>中央氣象署浮標與潮位站 <span>O-B0075-001</span></dd>
+        <dt>潮汐預報</dt><dd>中央氣象署 <span>F-A0021-001</span><br>潮位以當地平均海平面為基準</dd>
+      </dl>
+      <table aria-label="浪點與浮標對照">
+        <thead><tr><th>浪點</th><th>浮標</th><th>站號</th></tr></thead>
+        <tbody>
+          <tr><td>後龍、竹南假日之森</td><td>新竹</td><td>46757B</td></tr>
+          <tr><td>松柏港</td><td>臺中</td><td>C6F01</td></tr>
+          <tr><td>中角灣、翡翠灣、石門婚紗廣場</td><td>富貴角</td><td>C6AH2</td></tr>
+          <tr><td>無尾港</td><td>蘇澳</td><td>46706A</td></tr>
+          <tr><td>烏石</td><td>龜山島</td><td>46708A</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>北海岸三個浪點共用富貴角浮標，圖上只顯示一個即時觀測點。</p>
+  </details>
+</footer>
 </div>
 </div>
 <script>
@@ -2300,7 +2344,11 @@ window.__initTabs = function () {
   function renderMeta(D) {
     var m = D.meta || {};
     setText("meta-line", "預報擷取 " + dt(m.windguru_fetched_at) + " · 浮標擷取 " + dt(m.buoy_fetched_at) + " · 模式 init " + (m.model_init || ""));
-    setText("foot-times", "預報擷取 " + dt(m.windguru_fetched_at) + " · 浮標擷取 " + dt(m.buoy_fetched_at) + "（台北時間）");
+    for(const [id,value] of [["foot-forecast",m.windguru_fetched_at],["foot-buoy",m.buoy_fetched_at]]){
+      const stamp=dt(value)||"—";
+      setText(id,stamp.replace(/^\d{4}-(\d{2})-(\d{2})/,"$1/$2"));
+      document.getElementById(id).title=stamp;
+    }
   }
 
   function renderAll(D) {
