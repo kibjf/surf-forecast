@@ -75,7 +75,7 @@ export function createView(panel, media = null, gallery = false) {
     const local=weather.local;
     const height = preset===presets.camera ? preset.height-local.level : preset===presets.beach ? Math.max(1.55,preset.height-local.level) : preset === presets.sea ? Math.max(preset.height, field.hsTotal * 1.1) : preset.height;
     camera.position.set(beachX + (preset.x??0) + shift, height, preset.z);
-    const tilt=gallery ? .092 : preset===presets.beach ? Math.min(0.115,0.055+0.38*height/Math.max(8,20+local.waterShift+(field.shoreProfile.distance||12))) : preset.tilt;
+    const tilt=gallery && preset===presets.beach ? .092 : preset===presets.beach ? Math.min(0.115,0.055+0.38*height/Math.max(8,20+local.waterShift+(field.shoreProfile.distance||12))) : preset.tilt;
     camera.lookAt(camera.position.x - Math.sin(yaw), camera.position.y - tilt, preset.z + Math.cos(yaw));
     const underwater=game?game.pose(camera,shift): -1;
     ocean.uniforms.uBoardX.value=game?game.boardX():0;
@@ -305,8 +305,7 @@ export function createView(panel, media = null, gallery = false) {
     }
     sync();
   }
-  // Gallery draws into one shared WebGL context and copies each completed
-  // frame into a card. The caller schedules only the selected animation.
+  // The gallery schedules visible cards independently.
   if(gallery)update.frame=(t,dt)=>{time=t;render(dt)};
   update.join=make=>{
     if(game||!field||media)return;

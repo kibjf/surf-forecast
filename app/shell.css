@@ -80,7 +80,7 @@ html[data-theme=dark] body{background:var(--bg);color:var(--text)}
 .frame:disabled canvas{visibility:hidden}
 .wave-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,318px),1fr));gap:16px}
 .wave-cards article{padding:14px;background:var(--card);border:1px solid var(--line);border-radius:19px}
-.wave-cards article:has([aria-pressed=true]){border-color:var(--cyan)}
+.wave-cards article:has(.frame[aria-pressed=true]){border-color:var(--cyan)}
 .spot-title h3{font-size:18px;margin:0}
 .spot-title span{font-size:12px;padding:3px 9px;background:var(--card2);color:var(--muted);border-radius:8px}
 .spot-title .specific{color:var(--cyan);background:var(--hl)}
@@ -88,6 +88,10 @@ html[data-theme=dark] body{background:var(--bg);color:var(--text)}
 .frame canvas{display:block;width:100%;aspect-ratio:16/9}
 .frame span{position:absolute;bottom:10px;left:10px;font-size:12px;padding:5px 10px;border-radius:16px;background:#05171cca;color:white;font-weight:bold}
 .frame:disabled span{inset:0;display:grid;place-items:center;border-radius:0}
+.gallery-angles{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:12px}
+#tab-waves .gallery-angles button{padding:0 2px;min-height:40px;font:inherit;font-size:14px;font-weight:600;background:var(--card2);color:var(--text);border-radius:9px;border:1px solid transparent;cursor:pointer}
+#tab-waves .gallery-angles button:hover{border-color:var(--cyan)}
+#tab-waves .gallery-angles button[aria-pressed=true]{background:var(--active);color:var(--on)}
 .wave-values{font-size:14px;font-variant-numeric:tabular-nums}
 .wave-values b{font-size:21px}
 .wave-values span:last-child{margin-left:auto}

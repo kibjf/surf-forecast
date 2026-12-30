@@ -1,8 +1,12 @@
-import {createView} from '../sea/view.js?v=wuwei1';
+import {createView} from '../sea/view.js?v=angles1';
 import {levelAt} from '../sea/localConditions.js?v=coast7';
 import {windColor} from '../sea/windFlow.js?v=windcolor1';
 import {hourlyWeather} from '../sea/rain.js?v=rain2';
 
+const angles=id=>[
+  ['beach','岸邊看海'],['high','俯瞰浪組'],['curl','浪唇近看'],
+  ['sea','海面視角'],['coast','看向岸邊'],['landmark',{zhunan:'龍鳳漁港',wuwei:'海防據點',zhongjiao:'中角突堤'}[id]]
+];
 const clock=h=>String(h).padStart(2,'0')+':00';
 export function createGallery(root,{spots,dates,pretty,hoursFor,tideEvents,models,esc,select}){
   const items=spots.filter(sp=>models.some(m=>m.sp===sp)).map(sp=>({
@@ -18,6 +22,9 @@ export function createGallery(root,{spots,dates,pretty,hoursFor,tideEvents,model
       <div class="spot-title"><h3>${esc(item.name)}</h3></div>
       <div hidden><button data-wind></button><button data-play></button><span data-rain></span><p class="sea-local"></p><p class="sea-estimate"></p></div>
       <button class="frame" type="button" aria-label="播放${esc(item.name)}" aria-pressed="false"><canvas width="640" height="360"></canvas><span>準備中</span></button>
+      <div class="gallery-angles" role="group" aria-label="${esc(item.name)}視角">
+        ${angles(item.id).map(([key,label])=>`<button type="button" data-view="${key}" aria-pressed="${key==='beach'}">${label}</button>`).join('')}
+      </div>
       <div class="wave-values"></div><div class="wave-footer"><small></small><a></a></div>
     </article>`).join('')}</div>`;
   const days=root.querySelector('.gallery-days'),times=root.querySelector('.gallery-hours');
@@ -82,7 +89,12 @@ export function createGallery(root,{spots,dates,pretty,hoursFor,tideEvents,model
       i.valid=!!valid;i.frame.disabled=!valid;i.dirty=!!valid;status(i);
       link.textContent='預報與遊戲 ›';
       link.hidden=!valid;
-      link.href='./?'+new URLSearchParams({spot:i.id,date:d,hour:h,view:'beach'})+'#forecast';
+      const syncLink=()=>{
+        const view=card.querySelector('[data-view][aria-pressed="true"]').dataset.view;
+        link.href='./?'+new URLSearchParams({spot:i.id,date:d,hour:h,view})+'#forecast';
+      };
+      card.querySelector('.gallery-angles').onclick=syncLink;
+      syncLink();
       const values=card.querySelector('.wave-values'),tide=card.querySelector('small');
       values.textContent=tide.textContent='';
       if(!valid)continue;
