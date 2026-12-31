@@ -1,4 +1,4 @@
-import {createView} from '../sea/view.js?v=ww1';
+import {createView} from '../sea/view.js?v=set1';
 import {levelAt} from '../sea/localConditions.js?v=spots1';
 import {windColor} from '../sea/windFlow.js?v=windcolor1';
 import {hourlyWeather} from '../sea/rain.js?v=rain2';
@@ -62,7 +62,7 @@ export function createGallery(root,{spots,dates,pretty,hoursFor,tideEvents,model
     <div class="wave-cards">${items.map(item=>`<article>
       <div hidden><button data-wind></button><button data-play></button><span data-rain></span><p class="sea-local"></p><p class="sea-estimate"></p></div>
       <div class="wave-screen">
-        <button class="frame" type="button" aria-label="播放${esc(item.name)}" aria-pressed="false"><canvas width="640" height="360"></canvas><span>準備中</span></button>
+        <button class="frame" title="左右拖曳轉視角，點一下播放或暫停" type="button" aria-label="播放${esc(item.name)}" aria-pressed="false"><canvas width="640" height="360"></canvas><span>準備中</span></button>
         <div class="wave-overlay">
           <div><h3>${esc(item.name)}</h3><div class="wave-values"></div></div>
           <div class="tide-mini"></div>

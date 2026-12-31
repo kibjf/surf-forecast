@@ -1,8 +1,9 @@
-import {createBayLip} from './bayLip.js?v=ww1';
+import {swellHeight} from './outerSwell.js?v=set1';
+import {createBayLip} from './bayLip.js?v=set1';
 import {capacity} from './scattering.js?v=scatter6';
 import * as THREE from './three.module.min.js';
 import { MAX_WAVE_COMPONENTS, WAVE_SURFACE_GLSL, mulberry32 } from './waves.js?v=scatter6';
-import { SURFACE_GLSL, createShoreSpray } from './shoreBreak.js?v=ww1';
+import { SURFACE_GLSL, createShoreSpray } from './shoreBreak.js?v=set1';
 import { SKY_COMMON_GLSL } from './sky.js';
 
 /**
@@ -254,7 +255,7 @@ export function createOceanModule(scene, atmos, quality = 'high') {
       uShoulder:{value:new THREE.Vector4()},
       uLines:{value:new THREE.Vector3()},
       uWashFit:{value:new THREE.Vector2()},
-      uWaterShift:{value:0}, uRail:{value:new THREE.Vector4()}, uBoardX:{value:0}, uGameFlow:{value:0}, uBayBreak:{value:0}, uLipShape:{value:new THREE.Vector2(1,1)},
+      uWaterShift:{value:0}, uRail:{value:new THREE.Vector4()}, uBoardX:{value:0}, uGameFlow:{value:0}, uOuterHeight:{value:0}, uBreakActivity:{value:1}, uLipTide:{value:1}, uBayBreak:{value:0}, uLipShape:{value:new THREE.Vector2(1,1)},
       uEyeDepth:{value:-1},
       uWave: { value: waveVecs },
       uWaveHarm: { value: harmVecs },
@@ -697,7 +698,7 @@ export function createOceanModule(scene, atmos, quality = 'high') {
         foam=max(foam,aeration*(.18+.72*threads));
         float fit=uWashFit.x+uWashFit.y;
         whitecap*=1.-fit*(.86-.42*windBreak);
-        foam*=1.-.27*uWashFit.y;
+        foam*=1.-.27*uWashFit.y*(1.-uLines.z);
         whitecap = mix(whitecap, foam*(0.72+0.38*fleckMask)*smoothstep(0.0,0.2,uSurf.x),vShore.x);
         col *= 1.0-0.19*vShore.x*(1.0-wash);
         float totalFoam = clamp(whitecap + boatWakeFoam + windrows + wakeFoam, 0.0, 0.94);
@@ -760,8 +761,10 @@ export function createOceanModule(scene, atmos, quality = 'high') {
           totalFoam=max(totalFoam,front*dot(uLines,vec3(.74,.82,.87))*(.55+.45*threads));
           // Open water between broken sections, retaining the leading edge.
           float gaps=1.-smoothstep(.32,.74,washPatch);
-          totalFoam*=1.-(1.-front)*(.22*uLines.y+.66*uLines.z)*(.45+.55*gaps);
-          foamLit*=1.+.19*cleanSurf*edgeNet;
+          totalFoam*=1.-(1.-front)*(.22*uLines.y+.29*uLines.z)*(.45+.55*gaps);
+          float rolling=smoothstep(.17,.79,vShore.y+.62*vShore.z)*vShore.x*uLines.z;
+          totalFoam=max(totalFoam,rolling*(.61+.39*threads));
+          foamLit*=1.+.19*cleanSurf*edgeNet+.28*rolling;
         }
         // Leave translucent gaps in the receding sheet, with a bright
         // leading rim. Fine holes merge back into area coverage at distance.
@@ -843,9 +846,12 @@ export function createOceanModule(scene, atmos, quality = 'high') {
         THREE.MathUtils.smoothstep(-waves.local.level,0,bay ? .76 : waves.site ? .5 : 1.65)*
         THREE.MathUtils.smoothstep(waves.shoreProfile.breaking?.height??0,.08,.62);
       mat.uniforms.uWashFit.value.set(curl.bayWash,curl.shoreWash);
-      mat.uniforms.uBayBreak.value=curl.power;
+      mat.uniforms.uOuterHeight.value=swellHeight({site:waves.site,profile:waves.shoreProfile,env:{waves:waves.params,local:waves.local}});
+      mat.uniforms.uBreakActivity.value=waves.local.breakActivity??1;
+      mat.uniforms.uLipTide.value=curl.lipTide??1;
+      mat.uniforms.uBayBreak.value=curl.power*mat.uniforms.uBreakActivity.value;
       mat.uniforms.uLipShape.value.set(curl.reach,curl.spread);
-      sheet.visible=curl.power>0;
+      sheet.visible=curl.power>0&&mat.uniforms.uBreakActivity.value>0;
       const waterShift=waves.local.waterShift??waves.local.shift;
       mat.uniforms.uWaterShift.value=waterShift;
       mat.uniforms.uBeachRun.value=waves.site?1/waves.site.slope:1/(waterShift>0 ? .033+.0028*Math.max(0,waterShift-34):.083);

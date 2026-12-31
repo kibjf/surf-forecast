@@ -91,7 +91,8 @@ html[data-theme=dark] body{background:var(--bg);color:var(--text)}
 .frame:disabled canvas{visibility:hidden}
 .wave-cards article{padding:10px 0}
 .wave-screen{position:relative;min-width:0;border-radius:16px;overflow:hidden}
-#tab-waves .frame{display:block;position:relative;width:100%;padding:0;border:0;overflow:hidden;background:#122f38;border-radius:16px;margin:0;cursor:pointer}
+#tab-waves .frame{display:block;position:relative;width:100%;padding:0;border:0;overflow:hidden;background:#122f38;border-radius:16px;margin:0;cursor:grab;touch-action:pan-y pinch-zoom;-webkit-user-select:none;user-select:none}
+#tab-waves .frame.turning{cursor:grabbing}
 .frame canvas{display:block;width:100%;height:clamp(300px,35vw,430px)}
 .frame span{position:absolute;bottom:10px;left:10px;font-size:12px;padding:5px 10px;border-radius:16px;background:#05171cca;color:white;font-weight:bold}
 .frame:disabled span{inset:0;display:grid;place-items:center;border-radius:0}

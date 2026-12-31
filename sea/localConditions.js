@@ -14,6 +14,35 @@ export function levelAt(events,hour) {
     state:b.height_cm>a.height_cm?'漲潮':'退潮'};
 }
 
+// Local observation at Wuwei, not a measured current. Use the range
+// of this half-cycle as a continuous proxy, never the absolute level.
+export function wuweiLipTide(events,hour){
+  const i=events.findIndex(e=>e.hour>=hour);
+  const a=events[i-1],b=events[i];
+  if(!b||!Number.isFinite(b.height_cm))return 1;
+  if(b.hour===hour)return .43;
+  if(!a||!Number.isFinite(a.height_cm)||a.type===b.type||b.hour-a.hour>10)return 1;
+  const u=(hour-a.hour)/(b.hour-a.hour);
+  const mid=4*u*(1-u);
+  const change=a.height_cm-b.height_cm;
+  // Provisional range ramp in centimetres. Stronger ebb only between turns.
+  const ebb=unit((change-60)/50);
+  return .43+.57*(1-(1-mid)**2)+.38*ebb*mid*mid;
+}
+
+// South of Waipu harbour only. Preserve offshore swell and use actual
+// local high-water times including adjacent days. Recovery is provisional.
+export function waipuBreakActivity(events,hour){
+  let activity=1;
+  for(const e of events){
+    if(e.type!=='滿潮'||!Number.isFinite(e.hour)||!Number.isFinite(e.height_cm))continue;
+    const dt=hour-e.hour;
+    const u=unit(dt<0?(-dt-1)/.5:dt);
+    activity=Math.min(activity,u*u*(3-2*u));
+  }
+  return activity;
+}
+
 import {tidalOffset} from './tidalProfile.js';
 // Preserve the original channel and encounter coordinates independently of the rendered beach.
 function beachShift(level) {
@@ -56,5 +85,7 @@ export function localConditions(slot,windDirDeg,date,events,sst,site) {
   let seed=17;
   for(const ch of date+'T'+hour) seed=(Math.imul(seed,31)+ch.charCodeAt(0))>>>0;
   return {seed,phase:((Math.imul(seed,2654435761)>>>0)/4294967296)*6.283185,
+    breakActivity:site?.id==='houlong'?waipuBreakActivity(events,hour):1,
+    lipTide:ww?wuweiLipTide(events,hour):1,
     off,dawn,breeze,rough,foam,span,reach,level,state,waterShift:tidalOffset(level,site),shift:site ? -level/site.slope : beachShift(level)};
 }

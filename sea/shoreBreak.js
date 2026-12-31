@@ -1,3 +1,4 @@
+import {OUTER_SWELL_GLSL} from './outerSwell.js?v=set1';
 import {FLOW_GLSL} from './surfFlow.js';
 import * as THREE from './three.module.min.js';
 import { mulberry32 } from './waves.js?v=scatter6';
@@ -7,7 +8,7 @@ import { mulberry32 } from './waves.js?v=scatter6';
 // with the same clock for the folding surface, advancing bore and impact spray.
 export const SHORE_GLSL = /* glsl */ `
 ${FLOW_GLSL}
-uniform float uGameFlow,uBayBreak,uWaterShift;
+uniform float uGameFlow,uBayBreak,uWaterShift,uLipTide,uBreakActivity;
 uniform vec3 uLines; // Zhunan, Zhongjiao, Wuwei (also in game)
 uniform vec2 uWashFit; // Zhongjiao, Wuwei
 uniform vec2 uLipShape; // forward throw, foam spread
@@ -36,7 +37,7 @@ uniform float uBoardX; // alongshore metres from the spot origin
 uniform vec4 uShoulder; // span, coherence, contact stretch, peel reduction
 float shelfWeight(float s){
   if(uGameFlow<.5)return 1.;
-  return smoothstep(0.,clamp(.62*uBreaker.y,12.,24.),abs(s-uBoardX));
+  return mix(.30*uLines.z,1.,smoothstep(0.,clamp(.62*uBreaker.y,12.,24.),abs(s-uBoardX)));
 }
 float shoreClock(float x) {
   float s = x-2720.0;
@@ -68,7 +69,7 @@ float packet(float x,float n) {
     shoulder=.13+.87*smoothstep(-.83,.63,face);
     // Keep an unbroken shoulder between peaks but let only the higher
     // portions spill. A separate packet still seeds each new wave.
-    shoulder+=dot(uLines,vec3(.09,.26,.19))*(1.-shoulder);
+    shoulder+=dot(uLines,vec3(.09,.26,.24))*(1.-shoulder);
     if(shelf>=1.)return shoulder;
   }
   // Stretch the encounter's short peak laterally while leaving its
@@ -112,6 +113,7 @@ float pitchPower(float x,float strength,float center){
 
 export const SURFACE_GLSL = /* glsl */ `
 ${SHORE_GLSL}
+${OUTER_SWELL_GLSL}
 uniform float uFlat;
 varying float vTrail;
 varying vec4 vShore; // blend, foam, curling lip, beach distance
@@ -123,7 +125,7 @@ void shoalingWave(inout vec3 wp,float windEta,vec2 scattered,out vec4 shore,out 
   shore = vec4(blend,0.,0.,d);
   trail=0.;
   if (uSurf.x <= 0.001) { shore.x=0.0; return; }
-  if (blend <= 0.0) return;
+  if (blend <= 0.0){wp.y=outerSurface(x-2720.,d,wp.y);return;}
   float plunge = smoothstep(0.28,0.70,uBreaker.w)*(1.0-smoothstep(2.0,3.3,uBreaker.w));
   float clock = shoreClock(x);
   float cycle = floor(clock/uSurf.y);
@@ -153,11 +155,15 @@ void shoalingWave(inout vec3 wp,float windEta,vec2 scattered,out vec4 shore,out 
     // Steepen the shoreward face, then pitch a narrow section of the crest
     // over it. The horizontal displacement folds the actual mesh back on
     // itself. Its tip falls faster than the shoulder and merges into the bore.
+    // Draw the face up before the lip falls. Only change the wave near
+    // breaking, leaving the incoming swell and forecast period intact.
+    float drawUp=uLines.z*smoothstep(-3.,-.25,stage)*(1.-impact);
     float faceWidth = mix(1.8, mix(0.52,1.55,smoothstep(-0.35,0.55,q/width)),rise)*width;
+    faceWidth*=1.-.29*drawUp*(1.-smoothstep(-.4,.25,q/width));
     float ridge = exp(-pow(abs(q)/faceWidth,2.0));
     float tip = exp(-pow(abs(q)/(0.30*width),2.0));
     float throwLip = strength*roll*(1.0-impact)*plunge*(1.-0.32*uLocal.y);
-    throwLip*=1.-.68*uWashFit.y*(1.-uGameFlow);
+    throwLip*=uLipTide;
     float crest = ridge*(0.49+0.27*rise) + tip*(0.11*rise-plunge*drop);
     float pitch=pitchPower(x,strength,center);
     if(pitch>0.){
@@ -169,17 +175,18 @@ void shoalingWave(inout vec3 wp,float windEta,vec2 scattered,out vec4 shore,out 
       crest=mix(crest,(.47+.36*draw)*exp(-section*section)-.105*draw*hollow,pitch);
       throwLip*=1.-pitch;
     }
-    float wake = exp(-max(0.0,q)/((1.05+2.45*uLocal.z)*width))*smoothstep(-0.6,0.15,q/width);
+    crest*=1.+.25*drawUp;
+    float wake = exp(-max(0.0,q)/((1.05+2.45*uLocal.z+1.15*uLines.z)*width))*smoothstep(-0.6,0.15,q/width);
     float trough = exp(-pow(abs(q+1.6*width)/(1.55*width),2.0));
     float bore = (0.24*ridge+0.22*wake)*mix(0.58+0.25*uReach,1.0,smoothstep(0.0,12.0,center));
     // A steep aerated leading edge, hollow ahead and thinner trailing wake.
     // Keep the board sampler in outside/session.js in phase with the mesh.
     float cap=0.;
     if(uGameFlow>.5 || pitch>0.){
-      float roller=exp(-pow(abs(q)/(width*mix(.31,.71,smoothstep(-.23,.34,q/width))),2.));
+      float roller=exp(-pow(abs(q)/(width*(1.+.35*uLines.z)*mix(.31,.71,smoothstep(-.23,.34,q/width))),2.));
       float size=smoothstep(.05,.73,strength)*smoothstep(0.,8.,center)*(1.-smoothstep(1.58,2.28,age/uSurf.y));
-      if(uGameFlow<.5)size*=pitch;
-      bore+=size*(.32*roller-.11*wake-.085*exp(-pow(abs(q+.64*width)/(.43*width),2.)));
+      if(uGameFlow<.5)size*=max(pitch,.88*uLines.z);
+      bore+=size*((.32+.18*uLines.z)*roller-.11*wake-.085*exp(-pow(abs(q+.64*width)/(.43*width),2.)));
       cap=impact*size*roller;
       float churn=sin(2.7*x+3.1*q+uTime*4.)*cos(4.1*x-2.5*q-uTime*5.4);
       elevation+=min(.19,.061*energy)*cap*churn;
@@ -194,11 +201,13 @@ void shoalingWave(inout vec3 wp,float windEta,vec2 scattered,out vec4 shore,out 
     // follows this crest and local wavelength, not a fixed shoreline stripe.
     float inside=uLines.z*life*wash*smoothstep(.16,.65,strength)
       *smoothstep(.3,3.,d)*(1.-smoothstep(.55,1.06,d/max(1.,uBreaker.x)));
-    float innerFront=secondary-.79*uLines.z;
-    float pulse=exp(-innerFront*innerFront*2.7)*inside;
-    elevation+=.12*H*pulse;
-    shore.y=max(shore.y,1.12*pulse);
-    elevation += energy*(1.-.26*ww)*mix(crest-0.16*trough,bore,impact);
+    // Uneven run-up across the sand; the same offset drives board contact.
+    float scallop=.28*sin(.51*(x-2720.)+1.63*n)+.14*sin(1.17*(x-2720.)-.87*n);
+    float innerFront=secondary-(.79+scallop)*uLines.z;
+    float pulse=exp(-innerFront*innerFront*1.65)*inside;
+    elevation+=.25*H*pulse;
+    shore.y=max(shore.y,1.43*pulse);
+    elevation += energy*mix(crest-(.16+.12*drawUp)*trough,bore,impact);
     offset -= 1.48*energy*tip*throwLip;
     shore.z = max(shore.z,strength*tip*(0.13*rise+0.75*throwLip)*wash);
     float froth = max(ridge,0.87*wake)*smoothstep(mix(0.16,0.82,plunge),1.12,stage);
@@ -239,9 +248,12 @@ void shoalingWave(inout vec3 wp,float windEta,vec2 scattered,out vec4 shore,out 
       float spilling=passed*shoal*life*smoothstep(-6.*H,0.,center)*(.28+.72*strength);
       trail=max(trail,spilling);
     }
-    froth*=1.-uWashFit.y*(.17+.49*(1.-smoothstep(.42,.96,strength)));
+    froth*=1.-uWashFit.y*(1.-uLines.z)*(.17+.49*(1.-smoothstep(.42,.96,strength)));
+    // A moving roller and its fading wake, not a stationary foam band.
+    float surge=impact*(1.-smoothstep(1.58,2.28,age/uSurf.y));
+    froth=max(froth,uLines.z*surge*max(1.52*ridge,.96*wake));
     // Slow the decay of the spent wash without sustaining a solid crest.
-    trail=max(trail,uLines.z*life*tail*smoothstep(.62,1.45,stage)*wash*(.3+.5*strength));
+    trail=max(trail,uLines.z*life*tail*smoothstep(.62,1.45,stage)*wash*(.45+.79*strength));
     froth *= life;
     shore.y = max(shore.y,froth*wash*smoothstep(.08,.71,strength));
   }
@@ -249,6 +261,12 @@ void shoalingWave(inout vec3 wp,float windEta,vec2 scattered,out vec4 shore,out 
     float lane=jetCore(x-2720.,uLocal.w,uLocal.x);
     shore.y*=1.-.65*lane;
   }
+  // Local surf zone only. Let wind chop and reflected swell survive.
+  float swell=.22*wp.y*smoothstep(0.,max(10.,uBreaker.x),d);
+  elevation=mix(swell,elevation,uBreakActivity);
+  offset*=uBreakActivity;
+  shore.yz*=uBreakActivity;
+  trail*=uBreakActivity;
   float agitation = sin(3.7*x + d*4.7 - uTime*6.7)*sin(1.37*x-d*2.3+uTime*4.6);
   // Retain directional wind chop from the spectral surface inside the surf zone.
   float windSea = windEta*smoothstep(0.0,13.0,d)*mix(.6,.95,uLocal.y);
@@ -270,6 +288,7 @@ void shoalingWave(inout vec3 wp,float windEta,vec2 scattered,out vec4 shore,out 
     shore.y=max(shore.y,band*(.59+.33*swash)*rim);
     trail=max(trail,band*(.4+.54*swash)*(1.-smoothstep(.08,.47,depth)));
   }
+  wp.y=outerSurface(x-2720.,d,wp.y);
   wp.z += blend*offset;
 }
 `;
@@ -294,7 +313,7 @@ export function createShoreSpray(scene, uniforms) {
       void main() {
         grain=position.yz;
         float bank=floor(position.x);
-        if(bank>0. && uGameFlow<.5 && uBayBreak<=0.){
+        if(uBreakActivity<=0. || (bank>0. && uGameFlow<.5 && uBayBreak<=0.)){
           gl_Position=vec4(2.,2.,2.,1.); gl_PointSize=1.; opacity=0.;return;
         }
         float x = 2720.0+(fract(position.x)-0.5)*150.0;
@@ -324,14 +343,14 @@ export function createShoreSpray(scene, uniforms) {
           vec4 eye=viewMatrix*vec4(x+uSurf.w+a*(position.y-.5)*1.8*uLipShape.y,y,z,1.);
           gl_Position=projectionMatrix*eye;
           gl_PointSize=clamp(390.*projectionMatrix[1][1]*h*(.009+.135*pow(1.-position.z,2.))/max(.5,-eye.z),1.,68.);
-          opacity=pitch*(.43+.41*position.z)*sin(3.14159*a/life)*smoothstep(.1,.7,-eye.z);
+          opacity=uBreakActivity*pitch*(.43+.41*position.z)*sin(3.14159*a/life)*smoothstep(.1,.7,-eye.z);
           return;
         }
         if(bank>0.){
           float age=clock-n*uSurf.y-peel(x,strength);
           float center=travel(age,H);
           float size=smoothstep(.05,.73,strength)*smoothstep(0.,8.,center)*(1.-smoothstep(1.58,1.83,age/uSurf.y));
-          if(uGameFlow<.5)size*=pitch;
+          if(uGameFlow<.5)size*=max(pitch,.88*uLines.z);
           float power=size*smoothstep(1.,1.4,age/fallTime(H))*smoothstep(.22,1.6,H);
           if(power<.01){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;opacity=0.;return;}
           float a=fract(age/(.32+.39*position.z)+position.y);
@@ -350,7 +369,7 @@ export function createShoreSpray(scene, uniforms) {
           vec4 eye=viewMatrix*vec4(x+uSurf.w+windDrift.x,y,z+windDrift.y,1.);
           gl_Position=projectionMatrix*eye;
           gl_PointSize=clamp(380.*projectionMatrix[1][1]*min(h,3.)*(.014+.16*pow(position.y,4.))/max(.4,-eye.z),1.,78.);
-          opacity=power*arc*(.57-.38*position.y)*smoothstep(.12,.63,-eye.z);
+          opacity=uBreakActivity*power*arc*(.57-.38*position.y)*smoothstep(.12,.63,-eye.z);
           if(uGameFlow>.5){
             float mist=fract(997.43*position.x);
             gl_PointSize*=.32+1.14*mist*mist;
@@ -370,7 +389,7 @@ export function createShoreSpray(scene, uniforms) {
         vec4 eye = viewMatrix*vec4(world,1.0);
         gl_Position = projectionMatrix*eye;
         gl_PointSize = clamp(260.0*projectionMatrix[1][1]*H*(0.05+position.y*0.23)/max(1.0,-eye.z),1.0,28.0);
-        opacity = smoothstep(.1,.8,strength)*(0.24+0.40*uLocal.z)*sin(3.14159*age/life);
+        opacity = uBreakActivity*smoothstep(.1,.8,strength)*(0.24+0.40*uLocal.z)*sin(3.14159*age/life);
       }
     `,
     fragmentShader: /* glsl */ `

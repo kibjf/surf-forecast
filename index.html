@@ -755,7 +755,7 @@ button.cross:hover,button.cross:focus-visible{border-color:#228779}
 <meta name="apple-mobile-web-app-title" content="浪況誌">
 <link rel="apple-touch-icon" href="./app/icon-180.png">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="stylesheet" href="./app/shell.css?v=timeline3">
+<link rel="stylesheet" href="./app/shell.css?v=pan1">
 <script src="./app/shell.js"></script>
 </head>
 <body>
@@ -1968,7 +1968,7 @@ window.__initTabs = function () {
     launch.onclick=async()=>{
       launch.disabled=true;
       try {
-        const {openGame}=await import('./outside/game.js?v=ww1');
+        const {openGame}=await import('./outside/game.js?v=set1');
         openGame(panel,view,date,hour);
       } catch(error){
         console.error(error);
@@ -2074,7 +2074,7 @@ window.__initTabs = function () {
     }
     async function loadView(){
       if(view)return;
-      const {createView}=await import('./sea/view.js?v=ww1');
+      const {createView}=await import('./sea/view.js?v=set1');
       if(!view){
         view=createView(panel);
         updateSea(current);
@@ -2082,7 +2082,7 @@ window.__initTabs = function () {
     }
     // Reuse the single-site game and renderer, keeping the overview in place.
     async function playInline(card,id,angle,d,h,windOn){
-      const [{openGame}]=await Promise.all([import('./outside/game.js?v=ww1'),loadView()]);
+      const [{openGame}]=await Promise.all([import('./outside/game.js?v=set1'),loadView()]);
       if(card.closest('[hidden]')||d!==date||h!==hour)return;
       const home=panel.parentElement,link=card.querySelector('.paddle-link');
       const previousY=window.scrollY;
@@ -2199,7 +2199,7 @@ window.__initTabs = function () {
       const grid=document.getElementById('tab-waves');
       if(!gallery){
         grid.textContent='準備 3D 浪況…';
-        gallery=import('./app/gallery.js?v=ww1').then(({createGallery})=>
+        gallery=import('./app/gallery.js?v=set1').then(({createGallery})=>
           createGallery(grid,{spots,dates,pretty,hoursFor,tideEvents,models,esc,playInline,surfScore,
             select(d,h){date=d;hour=h;changeDay()}
           }));

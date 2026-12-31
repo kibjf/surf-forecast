@@ -1,22 +1,22 @@
-import {waitingSurfer} from '../outside/waiting.js?v=ww1';
+import {waitingSurfer} from '../outside/waiting.js?v=set1';
 import {createRain,hourlyWeather} from './rain.js?v=rain2';
 import {daylight,describe} from './daylight.js?v=rain2';
 import {barriers} from './scattering.js?v=spots1';
 import {sites,shoreline} from './sites.js?v=spots1';
 import {zhunanBeachZ} from './zhunan.js?v=scatter6';
-import {breakerShape} from './breakerShape.js?v=lines2';
+import {breakerShape} from './breakerShape.js?v=ww4';
 import {createBayCoast} from './bayCoast.js?v=wuwei1';
 import {createExtraCoast} from './extraCoasts.js?v=spots1';
 import * as THREE from './three.module.min.js';
 import { WaveField } from './waves.js?v=windcolor1';
-import { createOceanModule } from './ocean.js?v=ww1';
+import { createOceanModule } from './ocean.js?v=set1';
 import { createAtmosphere, createSkyModule } from './sky.js?v=light3';
 import { createZhunanCoastModule, evalZhunanWorldHeight } from './zhunanCoast.js?v=coast7';
 import { createBreakingWaveModule } from './breakingWave.js?v=coast7';
 import { createWindFlow, windColor } from './windFlow.js?v=windcolor1';
-import { KNOTS_PER_MPS } from './config.js?v=spots1';
+import { KNOTS_PER_MPS } from './config.js?v=ww4';
 import { shoreProfile } from './shoaling.js';
-import { conditions } from './config.js?v=spots1';
+import { conditions } from './config.js?v=ww4';
 
 import {simpleSite,simpleCoast} from './simpleCoast.js';
 
@@ -175,23 +175,48 @@ export function createView(panel, media = null, gallery = false, requestRedraw =
   }
   for(const button of views)button.onclick=()=>setAngle(button.dataset.view);
   if(!media)panel.querySelector('[data-view][aria-pressed="true"]')?.onclick();
-  let start;
-  canvas.onpointerdown = e => {
-    canvas.setPointerCapture(e.pointerId);
-    start = [e.clientX, yaw];
-  };
+  // In the overview the frame button owns taps and the canvas is inert.
+  const surface=gallery?canvas.closest('.frame'):canvas;
+  let drag,skipClick=false;
   function rotate(value) {
-    yaw = value;
+    yaw=value;
     redraw();
   }
-  canvas.onpointermove = e => {
-    if (canvas.hasPointerCapture(e.pointerId) && start)
-      rotate(start[1] - (e.clientX - start[0]) * Math.PI / canvas.clientWidth);
+  surface.onpointerdown=e=>{
+    if(game||!e.isPrimary||e.button!==0)return;
+    skipClick=false;
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,turning:false};
+    surface.setPointerCapture(e.pointerId);
   };
-  canvas.onkeydown = e => {
-    if (['ArrowLeft','ArrowRight'].includes(e.key)) {
+  surface.onpointermove=e=>{
+    if(!drag||drag.id!==e.pointerId||game)return;
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    if(!drag.turning){
+      if(Math.max(Math.abs(dx),Math.abs(dy))<6)return;
+      skipClick=true;
+      if(Math.abs(dy)>Math.abs(dx)){drag=null;return}
+      drag.turning=true;
+      surface.classList.add('turning');
+    }
+    rotate(drag.yaw-dx*Math.PI/Math.max(1,surface.clientWidth));
+  };
+  surface.onpointerup=surface.onpointercancel=surface.onlostpointercapture=e=>{
+    if(drag?.id===e.pointerId){
+      drag=null;
+      surface.classList.remove('turning');
+    }
+  };
+  if(gallery)surface.addEventListener('click',e=>{
+    if(skipClick&&e.detail>0){
       e.preventDefault();
-      rotate(yaw + (e.key === 'ArrowLeft' ? -0.12 : 0.12));
+      e.stopImmediatePropagation();
+    }
+    skipClick=false;
+  },true);
+  surface.onkeydown=e=>{
+    if(!game&&['ArrowLeft','ArrowRight'].includes(e.key)){
+      e.preventDefault();
+      rotate(yaw+(e.key==='ArrowLeft'?-.12:.12));
     }
   };
   resize();
@@ -294,6 +319,7 @@ export function createView(panel, media = null, gallery = false, requestRedraw =
       }
       // A fixed raised observer keeps the waterline visible in wide cards.
       if(gallery)Object.assign(presets.beach,{height:site?.simple?10:site?6.8:11,z:site?.simple?-642:beachZ,fov:site?30:23});
+      if(gallery&&id==='wuwei')Object.assign(presets.beach,{height:5.45,fov:24});
       yaw=preset.yaw;
       camera.fov=preset.fov??48;
       camera.updateProjectionMatrix();

@@ -33,5 +33,10 @@ export function breakerShape(profile,site,local){
   // show smoother outer lines than the foam left by an earlier breaker.
   const clean=1-fade((chop-.12)/.38);
   const lines=[0,bayWash*clean,shoreWash*clean];
-  return {lines,shoulder,power:power*(1-.41*shoreWash),reach,spread,bayWash,shoreWash};
+  // Wuwei 07:00 and 11:00 clips: even moderate faces pitch in sections.
+  // Keep the original calm-water and storm limits.
+  const pitch=Math.max(power*(1-.41*shoreWash),.88*lines[2]);
+  const lipTide=site?.id==='wuwei'?(local.lipTide??1):1;
+  return {lines,shoulder,power:unit(pitch*lipTide),lipTide,
+    reach:reach*Math.sqrt(lipTide),spread,bayWash,shoreWash};
 }

@@ -1,4 +1,4 @@
-import { localConditions } from './localConditions.js?v=spots1';
+import { localConditions } from './localConditions.js?v=ww4';
 export const GRAVITY = 9.81;
 export const KNOTS_PER_MPS = 1.943844;
 export const DEFAULT_WAVES = {

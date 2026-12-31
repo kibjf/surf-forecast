@@ -1,11 +1,12 @@
-import {shortboardSurfer} from './model.js?v=ww1';
+import {outerSurface} from '../sea/outerSwell.js?v=set1';
+import {shortboardSurfer} from './model.js?v=ww4';
 import {railSpray} from './railSpray.js';
-import {driftingFoam} from './drift.js?v=ww1';
-import {guide} from './guide.js?v=ww1';
+import {driftingFoam} from './drift.js?v=ww4';
+import {guide} from './guide.js?v=ww4';
 import {armMotion,diveMotion} from './motion.js';
 import * as T from '../sea/three.module.min.js';
 import {waterline,groundAt,normalAt} from './beach.js?v=coast7';
-import {surfAt,clamp} from './session.js?v=ww1';
+import {surfAt,clamp} from './session.js?v=ww4';
 const {sin,cos,PI,max,min,abs}=Math;
 const vec=(...a)=>new T.Vector3(...a);
 
@@ -116,7 +117,10 @@ export function surfer(scene){
     const phase=entry*7.45, t=g.clock+entry-5;
     const wave=surfAt(g.f,localX,distance,t,true,g.x).y;
     const blend=g.f.profile.breaking?smooth((g.d-max(46,1.22*g.f.profile.distance))/29):1;
-    const water=wave*(1-blend)+g.f.field.height(x+shift,z,t)*blend;
+    const calm=1-(g.f.env.local.breakActivity??1);
+    const swell=.22*calm*smooth(distance/max(10,g.f.profile.distance||0));
+    const baseWater=wave*(1-blend)+g.f.field.height(x+shift,z,t)*(blend+swell*(1-blend));
+    const water=outerSurface(g.f,localX,distance,t,baseWater);
     drift(g,shift,t);
     const y=ground+(water+.047-ground)*p;
     const dive=clamp(g.depth*2.2),flip=sin(g.roll/2);
@@ -127,7 +131,8 @@ export function surfer(scene){
     const noseD=z+.72*cos(g.yaw)-waterline(g.f,noseX);
     const oncoming=surfAt(g.f,noseX,noseD,t,true,g.x).y;
     const openSlope=blend?g.f.field.height(2720+noseX+shift,z+.72*cos(g.yaw),t)-water:0;
-    const slope=(oncoming-wave)*(1-blend)+openSlope*blend;
+    const slope=g.buddy?outerSurface(g.f,noseX,noseD,t,oncoming*(1-blend)+(water+openSlope)*blend)-water:
+      (oncoming-wave)*(1-blend)+openSlope*blend;
     const pitch=clamp(-slope*.66,-.18,.18)*p+.025*sin(t*2)*p+
       (g.wash?.22*sin(g.roll):(.37*press-.055*foot-.29*rise)*clamp(g.d/6))+.14*g.impact;
     // Keep the rail and lens clear of the sandy bottom at low tide.

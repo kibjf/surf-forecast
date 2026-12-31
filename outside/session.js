@@ -1,7 +1,7 @@
 import {flowAt,groupPower,channel} from '../sea/surfFlow.js';
-import {conditions} from '../sea/config.js?v=spots1';
+import {conditions} from '../sea/config.js?v=ww4';
 import {shoreProfile} from '../sea/shoaling.js';
-import {breakerShape} from '../sea/breakerShape.js?v=coast7';
+import {breakerShape} from '../sea/breakerShape.js?v=ww4';
 import {sites} from '../sea/sites.js?v=spots1';
 import {waterline,normalAt,diveLimit} from './beach.js?v=coast7';
 import {mulberry32} from '../sea/waves.js?v=scatter6';
@@ -37,13 +37,16 @@ export function outsideDistance(profile,period){
 export function surfAt(f,x,d,t,visual=false,boardX=x,preview=false){
   const {profile:p,env:{waves:{tp:T},local:{rough:r,phase:v,span,reach,foam}}}=f;
   const b=p.breaking;
-  if(!b)return {y:0,fronts:[]};
+  const activity=f.env.local.breakActivity??1;
+  if(!b||activity===0)return {y:0,fronts:[]};
   // Visual samples only: keep the board on the original encounter clock.
   // Mirror shelfWeight(), packet() and breakerHeight() in shoreBreak.js.
-  const shelf=visual && p.curl?.shoulder;
   const wuwei=f.id==='wuwei';
   const line=wuwei?(p.curl?.lines?.[2]??0):0;
-  const weight=preview?1:shelf?smooth(0,clamp(.62*b.length,12,24),abs(x-boardX)):0;
+  // Mirror the Wuwei shoulder at board contact, not just in the distance.
+  const shelf=(visual||line>0)&&p.curl?.shoulder;
+  if(!visual)boardX=x;
+  const weight=preview?1:shelf?mix(.30*line,1,smooth(0,clamp(.62*b.length,12,24),abs(x-boardX))):0;
   const coherence=shelf?shelf[1]*weight:0;
   const chop=r*(1-.89*(preview?max(coherence,p.curl.power,.82*p.curl.shoreWash):coherence));
   const clock0=t-x*p.delay-4+.20*T*sin(v);
@@ -62,7 +65,7 @@ export function surfAt(f,x,d,t,visual=false,boardX=x,preview=false){
       const s=w+.42*sin(.49*w+1.23*a);
       const face=.53*cos(s+a)+.29*cos(.48*s+2.17*a)+.18*sin(1.51*s-1.73*a);
       const shoulder=.13+.87*smooth(-.83,.63,face);
-      strength=mix(strength,shoulder+.19*line*(1-shoulder),weight);
+      strength=mix(strength,shoulder+.24*line*(1-shoulder),weight);
     }
     const age=clock-n*T-(1-strength)*min(1.2,.16*T)*(shelf?1-shelf[3]*weight:1);
     let set=(1+(.16-.06*r)*cos((1.57+.37*sin(v))*n+.027*x+v)+(.022+.064*r)*sin((.105+.17*r)*x+n*1.82+v)+.06*r*sin(.56*x-n*2.35+3*v));
@@ -77,10 +80,12 @@ export function surfAt(f,x,d,t,visual=false,boardX=x,preview=false){
     const width=max(.65,mix(b.length,p.approach.length,outer)*mix(.089,.061,plunge));
     const stage=age/(.34+sqrt(1.6*H/9.81));
     const rise=smooth(-2,.05,stage),impact=smooth(.92,1.24,stage);
-    const ridge=exp(-((q/(width*mix(1.8,mix(.52,1.55,smooth(-.35,.55,q/width)),rise)))**2));
+    const drawUp=line*smooth(-3,-.25,stage)*(1-impact);
+    const faceWidth=width*mix(1.8,mix(.52,1.55,smooth(-.35,.55,q/width)),rise)*(1-.29*drawUp*(1-smooth(-.4,.25,q/width)));
+    const ridge=exp(-((q/faceWidth)**2));
     const tip=exp(-((q/(width*.30))**2));
     const crest=ridge*(.49+.27*rise)+tip*(.11*rise-plunge*clamp(4.905*max(0,age-.34)**2/H,0,.8));
-    const wake=exp(-max(0,q)/((1.05+2.45*foam)*width))*smooth(-.6,.15,q/width);
+    const wake=exp(-max(0,q)/((1.05+2.45*foam+1.15*line)*width))*smooth(-.6,.15,q/width);
     const bore=(.24*ridge+.22*wake)*mix(.58+.25*reach,1,smooth(0,12,center));
     // Same moving inside front as shoreBreak.js. Its wash fades out
     // near the sand and offshore. A spent patch cannot hit a second time.
@@ -88,18 +93,19 @@ export function surfAt(f,x,d,t,visual=false,boardX=x,preview=false){
     const life=(visual||wuwei)&&!preview?1-smooth(1.82,2.82,abs(age)/T):1-smooth(1.65,2,abs(age)/T);
     const wash=smooth(-1.3-(1.3+1.9*reach)*H,1,center);
     const energy=mix(.24,1.1,strength)*mix(H,p.approach.height*ratio,outer)*wash*life;
-    const innerGap=center-d-(.43-.094*.79*line)*length;
+    const scallop=.28*sin(.51*x+1.63*n)+.14*sin(1.17*x-.87*n);
+    const innerGap=center-d-(.43-.094*(.79+scallop)*line)*length;
     const inside=line*life*wash*smooth(.16,.65,strength)*smooth(.3,3,d)*(1-smooth(.55,1.06,d/max(1,p.distance)));
     const speedNow=max(1.4,speed-accel*ta);
     if(inside>0){
-      if(visual)y+=.12*H*inside*exp(-2.7*(innerGap/(.094*length))**2);
-      else fronts.push({n:'inside'+n,inner:true,gap:innerGap,stage:2,energy:.85*H*inside,
+      if(visual)y+=.25*H*inside*exp(-1.65*(innerGap/(.094*length))**2);
+      else fronts.push({n:'inside'+n,inner:true,gap:innerGap,stage:2,energy:.96*H*inside,
         strength,speed:speedNow,plunge:0,foam:inside});
     }
     if(visual){
-      const roller=exp(-((q/(width*mix(.31,.71,smooth(-.23,.34,q/width))))**2));
+      const roller=exp(-((q/(width*(1+.35*line)*mix(.31,.71,smooth(-.23,.34,q/width))))**2));
       const size=smooth(.05,.73,strength)*smooth(0,8,center)*(1-smooth(1.58,2.28,age/T));
-      const wall=bore+size*(preview?p.curl.power:1)*(.32*roller-.11*wake-.085*exp(-(((q+.64*width)/(.43*width))**2)));
+      const wall=bore+size*(preview?max(p.curl.power,.88*line):1)*((.32+.18*line)*roller-.11*wake-.085*exp(-(((q+.64*width)/(.43*width))**2)));
       // Match the local face and impact mound under the board.
       // The free-falling lip overhead is separate from the flotation surface.
       let face=crest,boil=0;
@@ -112,19 +118,28 @@ export function surfAt(f,x,d,t,visual=false,boardX=x,preview=false){
         const toe=(q+H*p.curl.reach*(.86-.42*smooth(1,1.8,stage)))/(.49*H*p.curl.spread);
         boil=.31*pitch*smooth(.89,1.08,stage)*(1-smooth(1.23,1.92,stage))*exp(-toe*toe);
       }
-      y+=energy*(preview?1-.26*p.curl.shoreWash:1)*(mix(face-.16*exp(-(((q+1.6*width)/(1.55*width))**2)),wall,impact)+boil);
+      y+=energy*(mix(face*(1+.25*drawUp)-(.16+.12*drawUp)*exp(-(((q+1.6*width)/(1.55*width))**2)),wall,impact)+boil);
       continue;
     }
     y+=energy*mix(crest-.16*exp(-(((q+1.6*width)/(1.55*width))**2)),bore,impact);
-    const lip=1.48*energy*strength*smooth(-.12,.9,stage)*(1-impact)*plunge*(1-.32*r);
+    const lipTide=wuwei?(f.env.local.lipTide??1):1;
+    const lip=lipTide*1.48*energy*strength*smooth(-.12,.9,stage)*(1-impact)*plunge*(1-.32*r);
     const front={n,gap:center-d-lip,stage,energy,strength,speed:speedNow,plunge};
     if(wuwei){
+      front.lipTide=lipTide;
       const breaking=smooth(.16+.66*plunge,1.12,stage);
       front.foam=life*wash*smooth(.08,.71,strength)*breaking;
+      front.energy*=1+.25*drawUp+.18*line*front.foam;
+      // Leading whitewater reaches the nose before the crest centre.
+      front.gap-=.38*width*front.foam*line;
       // The turbulent wake slows a board, but never rolls it again.
       front.drag=front.foam*wake*smooth(0,.45,q/width);
     }
     fronts.push(front);
+  }
+  if(activity<1){
+    y*=activity;
+    for(const front of fronts)front.energy*=activity;
   }
   return {y,fronts};
 }
@@ -132,9 +147,10 @@ export function surfAt(f,x,d,t,visual=false,boardX=x,preview=false){
 export function danger(w){
   if(w.inner)return {label:"內側白花",risk:.08*smooth(.19,.8,w.energy)};
   if(w.stage< -1.1)return {label:'湧浪',risk:.02};
-  const curl=w.stage<1.22 && w.strength>.43;
+  const lip=w.lipTide??1;
+  const curl=w.stage<1.22 && w.strength*lip>.43;
   const risk=curl ? .52+.25*w.plunge+.17*smooth(.4,1.9,w.energy) : .08+.48*smooth(.22,1.6,w.energy);
-  return {label:curl?'捲浪':w.stage<0?'隆起':w.energy>.82?'厚白花':'白花',risk:risk*smooth(-1.3,-.22,w.stage)};
+  return {label:curl?'捲浪':w.stage<0?'隆起':w.energy>.82?'厚白花':'白花',risk:clamp(risk*(curl?Math.sqrt(lip):1))*smooth(-1.3,-.22,w.stage)};
 }
 export class Run{
   constructor(f){
@@ -191,7 +207,10 @@ export class Run{
       this.perfect++;this.say('完美潛越  ·  PERFECT',1.2);this.v+=.28;return;
     }
     const chance=clamp(risk*(1+.37*abs(this.yaw)+.25*(1-this.stamina/100))*(1-.96*cover),0,.96);
-    const roll=mulberry32(this.f.env.local.seed^Math.imul(w.n+71,7919))();
+    // Salt the separate inside line by cycle; string keys otherwise
+    // coerce to NaN and give every inside hit the very same roll.
+    const cycle=w.inner?Number(w.n.slice(6))+100003:w.n;
+    const roll=mulberry32(this.f.env.local.seed^Math.imul(cycle+71,7919))();
     if(roll<chance){
       this.pulls.length=0;this.flips++;this.wash=this.washMax=2.25+min(2.2,w.energy);
       this.push=clamp(2.7+3*w.energy+foam*(1.2+2*w.energy),3,16);this.lastDive=-10;this.taps=0;
@@ -199,7 +218,7 @@ export class Run{
     }else if(risk>.04||w.stage>=1.22){
       const loss=(1-cover)*clamp(w.energy*.84,0,1);
       this.pulls.length=0;this.v*=.18*(1-loss);this.impact=loss;
-      const shove=foam*(w.inner?1.05:1.65+2.4*w.energy);
+      const shove=foam*(w.inner?1.2:1.78+2.58*w.energy);
       this.recoil=(this.buddy?this.recoil:0)+(1-cover)*clamp(.52+1.85*w.energy+shove,.55,foam?8:4.6);
       this.say(this.diving?'潛越稍淺':label+'  ·  往岸推退',.9);
     }
@@ -261,7 +280,7 @@ export class Run{
     this.next=null;
     if(this.buddy&&!this.wash){
       const wake=fronts.reduce((peak,w)=>max(peak,(w.drag||0)*w.energy),0);
-      this.v*=exp(-dt*1.35*wake*(1-smooth(.05,.63,this.depth)));
+      this.v*=exp(-dt*1.68*wake*(1-smooth(.05,.63,this.depth)));
     }
     for(const w of fronts){
       if(this.hit.has(w.n))continue;

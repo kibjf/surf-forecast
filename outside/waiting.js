@@ -1,6 +1,7 @@
+import {outerSurface} from '../sea/outerSwell.js?v=set1';
 import * as T from '../sea/three.module.min.js';
-import {shortboardSurfer} from './model.js?v=ww1';
-import {outsideDistance,surfAt,clamp} from './session.js?v=ww1';
+import {shortboardSurfer} from './model.js?v=ww4';
+import {outsideDistance,surfAt,clamp} from './session.js?v=ww4';
 import {waterline} from './beach.js?v=coast7';
 
 const v=(...p)=>new T.Vector3(...p);
@@ -46,9 +47,9 @@ export function waitingSurfer(scene){
       const k=profile.breaking?clamp((d-start)/29):1;
       const blend=k*k*(3-2*k);
       const sea=field.height(2720+x+shift,zz,t);
-      if(blend===1)return sea;
+      if(blend===1)return outerSurface(f,x,d,t,sea);
       const surf=surfAt(f,x,d,t,true,boardX??0,boardX==null).y;
-      return surf*(1-blend)+sea*blend;
+      return outerSurface(f,x,d,t,surf*(1-blend)+sea*blend);
     }
     const nose=sample(0,.78),tail=sample(0,-.68),left=sample(-.23,0),right=sample(.23,0);
     rig.visible=true;

@@ -1,6 +1,6 @@
 import {surfSound} from './surfSound.js';
-import {Run,danger} from './session.js?v=ww1';
-import {surfer} from './scene.js?v=ww1';
+import {Run,danger} from './session.js?v=ww4';
+import {surfer} from './scene.js?v=set1';
 
 let join;
 export function openGame(panel,view,date,hour){

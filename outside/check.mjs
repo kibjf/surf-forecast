@@ -192,9 +192,12 @@ for(const id of ['zhunan','wuwei','zhongjiao']){
     for(const t of [3,5,6,8,15]){
       assert(Number.isFinite(surfAt(f,0,d,t,true).y));
       const current=surfAt(f,0,d,t),base=surfAt(baseline,0,d,t);
-      // Only the independent Wuwei inside line may add a contact.
-      if(id==='wuwei')current.fronts=current.fronts.filter(w=>!w.inner);
-      assert.deepEqual(current,base);
+      if(id==='wuwei'&&f.profile.curl.lines[2]>0){
+        // Primary cycles remain unique when a breaking inside line is present.
+        assert.equal(new Set(current.fronts.map(w=>w.n)).size,current.fronts.length);
+        assert.equal(current.fronts.filter(w=>!w.inner).length,base.fronts.length);
+        assert(current.fronts.every(w=>Number.isFinite(w.gap+w.energy)&&w.energy>=0));
+      }else assert.deepEqual(current,base);
     }
   }
 }
@@ -221,7 +224,8 @@ for(const f of ['zhunan','wuwei','zhongjiao'].flatMap(id=>forecasts(forecastData
     for(const t of [2.5,5,8,12]){
       const anchor=surfAt(f,x,d,t,true,x);
       const original=surfAt({...f,profile:{...f.profile,curl:{...f.profile.curl,shoulder:null}}},x,d,t,true,x);
-      assert.equal(anchor.y,original.y);
+      if(f.id!=='wuwei'||!f.profile.curl.lines[2])assert.equal(anchor.y,original.y);
+      else assert(Number.isFinite(anchor.y));
       assert.deepEqual(surfAt(f,x,d,t,false,x-18),surfAt(f,x,d,t));
       assert(Number.isFinite(surfAt(f,x,d,t,true,x+18).y));
     }
@@ -280,3 +284,25 @@ deep.encounter(inside);shallow.encounter(inside);
 assert(deep.perfect===1&&deep.recoil===0&&deep.wash===0);
 assert(shallow.recoil>1.45||shallow.wash>0);
 console.log('Wuwei inside foam, duck dive and seated target passed');
+const south=forecasts(report,'houlong').find(f=>f.profile.breaking);
+if(south){
+  const slack={...south,env:{...south.env,local:{...south.env.local,breakActivity:0}}};
+  assert.deepEqual(surfAt(slack,0,10,7),{y:0,fronts:[]});
+  assert.equal(surfAt(slack,0,10,7,true).y,0);
+}
+
+// The outside transition is local to Wuwei. Offshore swell must not change
+// whitewater contacts or the nominal finish distance.
+import {outerSurface} from '../sea/outerSwell.js';
+for(const id of ['zhunan','zhongjiao','wuwei']){
+  for(const f of forecasts(report,id)){
+    const d=new Run(f).target;
+    const samples=Array.from({length:60},(_,i)=>outerSurface(f,0,d,i/3,.2));
+    assert(samples.every(Number.isFinite));
+    if(id!=='wuwei'||!f.profile.breaking)assert(samples.every(y=>y===.2));
+    else{
+      assert.equal(outerSurface(f,0,f.profile.distance,3,.2),.2);
+      assert.equal(outerSurface(f,0,f.profile.distance+111,3,.2),.2);
+    }
+  }
+}
