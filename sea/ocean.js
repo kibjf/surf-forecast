@@ -1,8 +1,8 @@
-import {createBayLip} from './bayLip.js?v=lines2';
+import {createBayLip} from './bayLip.js?v=ww1';
 import {capacity} from './scattering.js?v=scatter6';
 import * as THREE from './three.module.min.js';
 import { MAX_WAVE_COMPONENTS, WAVE_SURFACE_GLSL, mulberry32 } from './waves.js?v=scatter6';
-import { SURFACE_GLSL, createShoreSpray } from './shoreBreak.js?v=lines2';
+import { SURFACE_GLSL, createShoreSpray } from './shoreBreak.js?v=ww1';
 import { SKY_COMMON_GLSL } from './sky.js';
 
 /**
@@ -834,7 +834,7 @@ export function createOceanModule(scene, atmos, quality = 'high') {
       const curl=waves.shoreProfile.curl;
       mat.uniforms.uShoulder.value.fromArray(curl.shoulder);
       const lines=mat.uniforms.uLines.value;
-      if(mat.uniforms.uGameFlow.value)lines.set(0,0,0);
+      if(mat.uniforms.uGameFlow.value)lines.set(0,0,curl.lines[2]);
       else lines.fromArray(curl.lines);
       // Estimated shallow sand coverage, scaled by the intertidal slope.
       const bay=waves.site?.id==='zhongjiao';

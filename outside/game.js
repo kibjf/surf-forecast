@@ -1,6 +1,6 @@
 import {surfSound} from './surfSound.js';
-import {Run,danger} from './session.js?v=coast7';
-import {surfer} from './scene.js?v=rail1';
+import {Run,danger} from './session.js?v=ww1';
+import {surfer} from './scene.js?v=ww1';
 
 let join;
 export function openGame(panel,view,date,hour){
@@ -84,7 +84,7 @@ function createControls(panel){
     el('instructions').hidden=end;
     el('goal').textContent=end?
       g.t.toFixed(1)+' 秒 · 划水 '+g.strokes+' 次 · 潛越 '+g.dives+' 次\n完美潛越 '+g.perfect+' 次 · 翻板 '+g.flips+' 次 · 後退 '+g.lost.toFixed(1)+' m · 體力 '+Math.round(g.stamina)+'%':
-      '4 分鐘內划出 '+Math.ceil(g.target-g.start)+' 公尺，在外海停留 5 秒。';
+      g.buddy?'4 分鐘內靠近坐板的衝浪者，在他身邊 5 公尺內停留 5 秒。':'4 分鐘內划出 '+Math.ceil(g.target-g.start)+' 公尺，在外海停留 5 秒。';
     el('start').textContent=end?'再玩一次':state==='pause'?'繼續挑戰':'開始挑戰';
     el('start').focus({preventScroll:true});
   }
@@ -151,11 +151,11 @@ function createControls(panel){
   };
   win.querySelectorAll('[data-act]').forEach(b=>b.onclick=e=>{if(!e.detail)act(b.dataset.act)});
   function hud(){
-    el('distance').textContent=g.hold?'保持 '+Math.max(0,5-g.hold).toFixed(1)+' 秒':Math.max(0,Math.ceil(g.target-g.d))+' m';
+    el('distance').textContent=g.hold?'保持 '+Math.max(0,5-g.hold).toFixed(1)+' 秒':Math.ceil(g.remaining)+' m';
     const flow=g.flow;
     const conditions=flow.jet>.28?'離岸流 · 模擬':Math.abs(flow.along)>.21?'沿岸流向'+(flow.along>0?'左':'右')+' · 模擬':'';
     const w=g.next;
-    el('cue').textContent=entry<5?(entry<3.4?'拖曳海面或按 Q / E 轉頭':'準備趴板 · 左右交替划水'):g.air<24?'氧氣偏低 · '+Math.round(g.air)+'%':g.t<g.until?g.note:g.diving?'潛越 × '+g.taps+'　'+g.depth.toFixed(1)+' m':
+    el('cue').textContent=entry<5?(entry<3.4?(g.buddy?'划到坐板者身邊 5 m 內，停留 5 秒':'拖曳海面或按 Q / E 轉頭'):'準備趴板 · 左右交替划水'):g.air<24?'氧氣偏低 · '+Math.round(g.air)+'%':g.t<g.until?g.note:g.diving?'潛越 × '+g.taps+'　'+g.depth.toFixed(1)+' m':
       w&&w.eta<3?danger(w).label+'　'+w.eta.toFixed(1)+' 秒'+(w.eta<1.15&&w.stage>=-1.1?' · 潛越！':''):
       g.stamina<16?'體力偏低 · 放慢划頻':g.hold?'':flow.group<.61&&g.f.profile.breaking?'浪組空檔':conditions;
   }
@@ -186,8 +186,8 @@ function createControls(panel){
     start(f);
     stage.scrollIntoView({block:'center',behavior:'instant'});
     return {advance,pause,exit,wind,wake:person.wake,boardX:()=>g.x,running:()=>mode==='play',
-      pose:(camera,shift)=>{
-        const depth=person.pose(camera,shift,g,entry,first);
+      pose:(camera,shift,goalY)=>{
+        const depth=person.pose(camera,shift,g,entry,first,goalY);
         sound.frame(g,depth,person.wake.w);
         const marker=el('marker'),info=person.target;
         marker.style.left=info.x*100+'%';marker.style.top=info.y*100+'%';

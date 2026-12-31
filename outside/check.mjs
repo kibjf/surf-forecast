@@ -22,7 +22,14 @@ function play(f,duck){
   const g=new Run(f);
   for(let i=0;i<14500&&!g.result;i++){
     if(duck&&(!g.diving&&g.next?.eta<.93||g.diving&&g.t-g.lastTap>=.15))g.act('dive');
-    if(i%20===0)g.act(i%40?'left':'right');
+    if(i%20===0){
+      if(!g.buddy)g.act(i%40?'left':'right');
+      else if(g.remaining>4){
+        const delta=Math.atan2(g.x,g.goalZ-g.z)-g.yaw-g.turn/5.4;
+        const error=Math.atan2(Math.sin(delta),Math.cos(delta));
+        g.act(Math.abs(error)>.1?(error>0?'left':'right'):g.side>0?'right':'left');
+      }
+    }
     step(g);
   }
   assert(Number.isFinite(g.d)&&g.air>=0&&g.stamina>=0);
@@ -184,7 +191,10 @@ for(const id of ['zhunan','wuwei','zhongjiao']){
     const baseline={...f,profile:{...f.profile,curl:null}};
     for(const t of [3,5,6,8,15]){
       assert(Number.isFinite(surfAt(f,0,d,t,true).y));
-      assert.deepEqual(surfAt(f,0,d,t),surfAt(baseline,0,d,t));
+      const current=surfAt(f,0,d,t),base=surfAt(baseline,0,d,t);
+      // Only the independent Wuwei inside line may add a contact.
+      if(id==='wuwei')current.fronts=current.fronts.filter(w=>!w.inner);
+      assert.deepEqual(current,base);
     }
   }
 }
@@ -242,3 +252,31 @@ for(const id of ['houlong','songbai','feicui','shimen','wushi']){
 }
 console.log('All 5 upgraded coastal spots (houlong, songbai, feicui, shimen, wushi) passed');
 assert(tidalOffset(-1.5,null)-tidalOffset(1.5,null)>55);
+
+// A stationary surfer replaces the finish line only at Wuwei.
+import {waitingSurfer} from './waiting.js';
+const buddy=waitingSurfer(new T.Scene());
+for(const f of forecasts(report,'wuwei')){
+  const run=new Run(f);
+  const field={site:f.site,shoreProfile:f.profile,height:()=>0};
+  for(const boardX of [undefined,0,25]){
+    buddy.update(field,f.env,5,31,boardX);
+    assert.equal(buddy.rig.position.z,run.goalZ);
+    assert.equal(buddy.rig.position.x,2751);
+    assert(Number.isFinite(buddy.rig.position.y));
+  }
+  run.d=run.target;run.x=14;
+  step(run);assert.equal(run.hold,0);
+}
+const ww=forecasts(report,'wuwei')[0];
+const quiet=new Run({...ww,profile:{...ww.profile,breaking:null}});
+quiet.d=quiet.target;
+for(let i=0;i<305;i++)step(quiet);
+assert.equal(quiet.result,'成功出 Outside');
+const inside={inner:true,n:'inside1',energy:.5,stage:2,foam:.85,strength:.9};
+const shallow=new Run(ww),deep=new Run(ww);
+deep.lastDive=0;deep.depth=1.2;
+deep.encounter(inside);shallow.encounter(inside);
+assert(deep.perfect===1&&deep.recoil===0&&deep.wash===0);
+assert(shallow.recoil>1.45||shallow.wash>0);
+console.log('Wuwei inside foam, duck dive and seated target passed');

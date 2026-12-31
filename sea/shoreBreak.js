@@ -8,7 +8,7 @@ import { mulberry32 } from './waves.js?v=scatter6';
 export const SHORE_GLSL = /* glsl */ `
 ${FLOW_GLSL}
 uniform float uGameFlow,uBayBreak,uWaterShift;
-uniform vec3 uLines; // Zhunan, Zhongjiao, Wuwei (forecast view only)
+uniform vec3 uLines; // Zhunan, Zhongjiao, Wuwei (also in game)
 uniform vec2 uWashFit; // Zhongjiao, Wuwei
 uniform vec2 uLipShape; // forward throw, foam spread
 uniform vec4 uSurf; // breaking height, period, alongshore delay (s/m), ground shift

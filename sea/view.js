@@ -1,3 +1,4 @@
+import {waitingSurfer} from '../outside/waiting.js?v=ww1';
 import {createRain,hourlyWeather} from './rain.js?v=rain2';
 import {daylight,describe} from './daylight.js?v=rain2';
 import {barriers} from './scattering.js?v=spots1';
@@ -8,7 +9,7 @@ import {createBayCoast} from './bayCoast.js?v=wuwei1';
 import {createExtraCoast} from './extraCoasts.js?v=spots1';
 import * as THREE from './three.module.min.js';
 import { WaveField } from './waves.js?v=windcolor1';
-import { createOceanModule } from './ocean.js?v=lines2';
+import { createOceanModule } from './ocean.js?v=ww1';
 import { createAtmosphere, createSkyModule } from './sky.js?v=light3';
 import { createZhunanCoastModule, evalZhunanWorldHeight } from './zhunanCoast.js?v=coast7';
 import { createBreakingWaveModule } from './breakingWave.js?v=coast7';
@@ -38,7 +39,7 @@ export function createView(panel, media = null, gallery = false, requestRedraw =
   ocean.setPalette(0x457f6c, 0x699472, 0x6cb086);
 
   const coasts = new Map();
-  let coast, active;
+  let coast, active, waiting;
   const haze=new THREE.FogExp2(0xb7cfd9,.00065);
   const breakers = createBreakingWaveModule(scene, atmos, quality, ocean.uniforms);
   breakers.setPalette(0x457f6c);
@@ -78,7 +79,11 @@ export function createView(panel, media = null, gallery = false, requestRedraw =
     camera.position.set(beachX + (preset.x??0) + shift, height, preset.z);
     const tilt=gallery && preset===presets.beach ? .092 : preset===presets.beach ? Math.min(0.115,0.055+0.38*height/Math.max(8,20+local.waterShift+(field.shoreProfile.distance||12))) : preset.tilt;
     camera.lookAt(camera.position.x - Math.sin(yaw), camera.position.y - tilt, preset.z + Math.cos(yaw));
-    const underwater=game?game.pose(camera,shift): -1;
+    if(active==='wuwei'&&!media){
+      waiting??=waitingSurfer(scene);
+      waiting.update(field,weather,time,shift,game?.boardX());
+    }else if(waiting)waiting.rig.visible=false;
+    const underwater=game?game.pose(camera,shift,waiting?.rig.position.y): -1;
     if(game)ocean.uniforms.uRail.value.copy(game.wake);
     ocean.uniforms.uBoardX.value=game?game.boardX():0;
     ocean.uniforms.uGameFlow.value=game?1:0;
