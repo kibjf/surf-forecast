@@ -22,6 +22,7 @@ import {simpleSite,simpleCoast} from './simpleCoast.js';
 
 export function createView(panel, media = null, gallery = false, requestRedraw = null) {
   const canvas = panel.querySelector('canvas');
+  const portrait = panel.hasAttribute('data-wallpaper');
   const renderer = new THREE.WebGLRenderer({canvas, antialias: true});
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -77,7 +78,7 @@ export function createView(panel, media = null, gallery = false, requestRedraw =
     const local=weather.local;
     const height = preset===presets.camera ? preset.height-local.level : preset===presets.beach ? Math.max(1.55,preset.height-local.level) : preset === presets.sea ? Math.max(preset.height, field.hsTotal * 1.1) : preset.height;
     camera.position.set(beachX + (preset.x??0) + shift, height, preset.z);
-    const tilt=gallery && preset===presets.beach ? .092 : preset===presets.beach ? Math.min(0.115,0.055+0.38*height/Math.max(8,20+local.waterShift+(field.shoreProfile.distance||12))) : preset.tilt;
+    const tilt=portrait ? .065 : gallery && preset===presets.beach ? .092 : preset===presets.beach ? Math.min(0.115,0.055+0.38*height/Math.max(8,20+local.waterShift+(field.shoreProfile.distance||12))) : preset.tilt;
     camera.lookAt(camera.position.x - Math.sin(yaw), camera.position.y - tilt, preset.z + Math.cos(yaw));
     if(active==='wuwei'&&!media){
       waiting??=waitingSurfer(scene);
@@ -135,7 +136,7 @@ export function createView(panel, media = null, gallery = false, requestRedraw =
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
-    const scale = Math.min(devicePixelRatio, 1.6, Math.sqrt(760000 / (w*h)));
+    const scale = portrait ? 3 : Math.min(devicePixelRatio, 1.6, Math.sqrt(760000 / (w*h)));
     renderer.setSize(Math.round(w*scale), Math.round(h*scale), false);
     camera.aspect = w/h;
     camera.updateProjectionMatrix();
@@ -319,6 +320,7 @@ export function createView(panel, media = null, gallery = false, requestRedraw =
       }
       // A fixed raised observer keeps the waterline visible in wide cards.
       if(gallery)Object.assign(presets.beach,{height:site?.simple?10:site?6.8:11,z:site?.simple?-642:beachZ,fov:site?30:23});
+      if(portrait)Object.assign(presets.beach,{height:5.7,z:-620,fov:39,yaw:.135});
       if(gallery&&id==='wuwei')Object.assign(presets.beach,{height:5.45,fov:24});
       yaw=preset.yaw;
       camera.fov=preset.fov??48;

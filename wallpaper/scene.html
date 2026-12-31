@@ -1,0 +1,65 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>竹南假日之森 · 浪況桌布</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#06151d;color:white;font:500 14px -apple-system,BlinkMacSystemFont,"Noto Sans CJK TC",sans-serif}
+main,canvas{width:402px;height:874px;display:block}
+main{position:relative;margin:auto;overflow:hidden;background:#123}
+main:after{content:"";position:absolute;inset:0;background:linear-gradient(#04223da6,transparent 40%,transparent 52%,#001c2899 67%,#031925ed 88%,#02151f)}
+section{position:absolute;bottom:164px;left:31px;right:31px;z-index:2;text-shadow:0 1px 7px #001e28a6}
+header,.row{display:flex;align-items:center;justify-content:space-between}
+header{font-size:17px;font-weight:650;letter-spacing:1.5px}
+time{font-size:12px;letter-spacing:.6px;font-variant-numeric:tabular-nums}
+.row{margin:13px 0 17px;align-items:baseline}
+b{font-size:36px;font-weight:550;letter-spacing:-1px;margin-right:4px}
+small{color:#bfe6e9;font-size:13px}
+svg{display:block;width:100%}
+footer{display:flex;justify-content:space-between;align-items:center;font-size:12px;letter-spacing:.6px;color:#daeeee}
+</style>
+<main class="frame" data-wallpaper><canvas></canvas><div hidden><button data-play></button><button data-wind></button><span data-rain></span><p class="sea-local"></p><p class="sea-estimate"></p></div>
+<section><header>竹南假日之森<time></time></header>
+<div class="row"><div><b></b><small>m</small></div><div><b></b><small>s</small></div><div><span id="dir"></span> <b></b><small>kt</small></div></div>
+<svg viewBox="0 0 340 44"><defs><linearGradient id="fill" x2="0" y2="1"><stop stop-color="#75fce2" stop-opacity=".35"/><stop offset="1" stop-color="#75fce2" stop-opacity="0"/></linearGradient></defs><path fill="url(#fill)"/><path fill="none" stroke="#8bf2e0" stroke-width="1.7"/><circle r="4.5" fill="#ffce7c" stroke="#0a303b" stroke-width="2"/></svg>
+<footer><span id="level"></span><span id="next"></span></footer></section></main>
+<script type="module">
+import {createView} from '../sea/view.js';
+import {levelAt} from '../sea/localConditions.js';
+import {hourlyWeather} from '../sea/rain.js';
+const $=s=>document.querySelector(s);
+const view=createView($('main'),null,true,()=>{});
+view.setAngle('beach');
+$('[data-wind]').click();
+window.paint=async (spot,date,hour,live)=>{
+ const day=spot.days.find(d=>d.date===date);
+ const slot=day.slots.find(s=>s.hour===hour);
+ const events=spot.days.flatMap(d=>(d.tides||[]).map(e=>{
+   const [h,m]=e.time.split(':').map(Number);
+   return {...e,hour:h+m/60+(Date.parse(d.date)-Date.parse(date))/3600000};
+ })).filter(e=>Number.isFinite(e.height_cm)).sort((a,b)=>a.hour-b.hour);
+ const weather=live?await hourlyWeather(spot,date,hour):null;
+ view(slot,date,events,parseFloat(spot.sst),'zhunan',undefined,spot,weather);
+ $('time').textContent=date.slice(5).replace('-','/')+'   '+slot.time+' 預報';
+ document.querySelectorAll('b').forEach((b,i)=>b.textContent=[slot.wave_m,slot.wave_per_s,slot.wspd_kt][i].toFixed(1));
+ $('#dir').textContent=slot.dir_zh+'風';
+ const tide=levelAt(events,hour), next=events.find(e=>e.hour>hour);
+ $('#level').textContent=tide.state.includes('缺')?'潮位待更新':tide.state+'  '+tide.level.toFixed(2)+' m';
+ $('#next').textContent=next?(next.hour>=24?'明日 ':'')+next.time+'  '+next.type:'';
+ const y=t=>22-8*t.level;
+ let line='',area='',start;
+ for(let x=0;x<=340;x++){
+   const t=levelAt(events,x*24/340);
+   if(t.state.includes('缺')){start=undefined;continue}
+   if(start===undefined)start=x;
+   const point=(start===x?'M':'L')+x+' '+y(t);
+   line+=point;area+=point;
+   if(x===340||levelAt(events,(x+1)*24/340).state.includes('缺'))area+='L'+x+' 44L'+start+' 44Z';
+ }
+ $('path').setAttribute('d',area);$('path+path').setAttribute('d',line);
+ $('circle').setAttribute('cx',hour/24*340);$('circle').setAttribute('cy',y(tide));
+ $('circle').style.display=tide.state.includes('缺')?'none':'';
+ await document.fonts.ready;
+ await new Promise(requestAnimationFrame);
+ view.frame(6+hour*.37,.05);
+ return $('section').innerText;
+};
+</script></html>
