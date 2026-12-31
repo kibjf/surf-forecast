@@ -2074,7 +2074,7 @@ window.__initTabs = function () {
     }
     async function loadView(){
       if(view)return;
-      const {createView}=await import('./sea/view.js?v=rail1');
+      const {createView}=await import('./sea/view.js?v=lines2');
       if(!view){
         view=createView(panel);
         updateSea(current);
@@ -2199,7 +2199,7 @@ window.__initTabs = function () {
       const grid=document.getElementById('tab-waves');
       if(!gallery){
         grid.textContent='準備 3D 浪況…';
-        gallery=import('./app/gallery.js?v=spots-visible1').then(({createGallery})=>
+        gallery=import('./app/gallery.js?v=lines2').then(({createGallery})=>
           createGallery(grid,{spots,dates,pretty,hoursFor,tideEvents,models,esc,playInline,surfScore,
             select(d,h){date=d;hour=h;changeDay()}
           }));

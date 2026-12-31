@@ -1,8 +1,8 @@
-import {createBayLip} from './bayLip.js?v=coast7';
+import {createBayLip} from './bayLip.js?v=lines2';
 import {capacity} from './scattering.js?v=scatter6';
 import * as THREE from './three.module.min.js';
 import { MAX_WAVE_COMPONENTS, WAVE_SURFACE_GLSL, mulberry32 } from './waves.js?v=scatter6';
-import { SURFACE_GLSL, createShoreSpray } from './shoreBreak.js?v=rail1';
+import { SURFACE_GLSL, createShoreSpray } from './shoreBreak.js?v=lines2';
 import { SKY_COMMON_GLSL } from './sky.js';
 
 /**
@@ -252,6 +252,7 @@ export function createOceanModule(scene, atmos, quality = 'high') {
       ...atmos.uniforms,
       uFlat:{value:0}, uBeachRun:{value:0},
       uShoulder:{value:new THREE.Vector4()},
+      uLines:{value:new THREE.Vector3()},
       uWashFit:{value:new THREE.Vector2()},
       uWaterShift:{value:0}, uRail:{value:new THREE.Vector4()}, uBoardX:{value:0}, uGameFlow:{value:0}, uBayBreak:{value:0}, uLipShape:{value:new THREE.Vector2(1,1)},
       uEyeDepth:{value:-1},
@@ -399,7 +400,9 @@ export function createOceanModule(scene, atmos, quality = 'high') {
       varying float vTrail;
       uniform float uFlat;
       uniform float uBeachRun;
+      uniform vec3 uLines;
       uniform vec2 uWashFit;
+      uniform vec4 uBreaker;
       uniform vec4 uSurf;
       uniform vec4 uLocal;
       uniform sampler2D uOceanMap;
@@ -499,6 +502,8 @@ export function createOceanModule(scene, atmos, quality = 'high') {
 
         microWorld *= 1.-.26*filtered;
         breakJitter *= 1.-.72*filtered;
+        float cleanSurf=dot(uLines,vec3(1.));
+        microWorld*=1.-cleanSurf*(.14+.23*shelf);
         vec2 localSlope = vLightSlope;
         float railFoam=0.;
         if(uGameFlow>.5){
@@ -731,6 +736,33 @@ export function createOceanModule(scene, atmos, quality = 'high') {
           float skyFill=dot(uWashFit,vec2(.35,.12));
           col=mix(col,uSkyHorizon*(.68+.27*ndl),skyFill*(.48+.52*fresnel));
         }
+        if(cleanSurf>.001){
+          // Reveal the incoming face using the actual swell slope.
+          float outer=smoothstep(.72,1.35,vShore.w/max(1.,uBreaker.x));
+          float face=smoothstep(.012,.105,abs(vLightSlope.y));
+          col*=1.-outer*face*(.21*uLines.y+.105*uLines.z);
+          // Preserve the face between fronts. A draining sheet leaves a
+          // porous network of thin white rims rather than a grey blanket.
+          vec2 returnUV=vec2(washUV.x+.12*t,vShore.w+.51*t);
+          vec2 uv=returnUV*vec2(.068,.115);
+          float washPatch=textureGrad(uOceanMap,uv+.016*m1.rg,dFdx(uv),dFdy(uv)).b;
+          float pores=smoothstep(.36,.65,.62*washPatch+.38*filaments.b);
+          float edgeNet=1.-smoothstep(.008,.079-.022*uLines.y,abs(washPatch-.56));
+          float front=smoothstep(.46,.89,vShore.y+vShore.z);
+          float lace=.035+.33*pores+.59*edgeNet;
+          float behind=smoothstep(.04,.66,vTrail);
+          // Thin wash between Wuwei sets persists nearer the beach.
+          behind=max(behind,uLines.z*.52*smoothstep(.01,.19,vTrail));
+          float inner=1.-smoothstep(.65,1.12,vShore.w/max(1.,uBreaker.x));
+          float backwash=inner*behind*lace;
+          totalFoam*=1.-cleanSurf*(1.-front)*(.94-.81*lace);
+          totalFoam=max(totalFoam,backwash*dot(uLines,vec3(.28,.41,1.06)));
+          totalFoam=max(totalFoam,front*dot(uLines,vec3(.74,.82,.87))*(.55+.45*threads));
+          // Open water between broken sections, retaining the leading edge.
+          float gaps=1.-smoothstep(.32,.74,washPatch);
+          totalFoam*=1.-(1.-front)*(.22*uLines.y+.66*uLines.z)*(.45+.55*gaps);
+          foamLit*=1.+.19*cleanSurf*edgeNet;
+        }
         // Leave translucent gaps in the receding sheet, with a bright
         // leading rim. Fine holes merge back into area coverage at distance.
         totalFoam*=1.-.31*foamDetail*(1.-threads)*(1.-aeration);
@@ -801,6 +833,9 @@ export function createOceanModule(scene, atmos, quality = 'high') {
       mesh.position.set(ox, 0, oz);
       const curl=waves.shoreProfile.curl;
       mat.uniforms.uShoulder.value.fromArray(curl.shoulder);
+      const lines=mat.uniforms.uLines.value;
+      if(mat.uniforms.uGameFlow.value)lines.set(0,0,0);
+      else lines.fromArray(curl.lines);
       // Estimated shallow sand coverage, scaled by the intertidal slope.
       const bay=waves.site?.id==='zhongjiao';
       const flat=bay ? .58 : waves.site ? .30 : 1;

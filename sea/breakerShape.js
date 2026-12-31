@@ -29,5 +29,9 @@ export function breakerShape(profile,site,local){
   const shoulder=!site ? [1,.78,.28,.48] : bay ?
     [1.34+.36*swell+.20*low-.18*chop,.84-.15*chop,.32,.39] :
     [1.06+.23*swell+.08*low-.11*chop,.69-.19*chop,.47,.24];
-  return {shoulder,power:power*(1-.41*shoreWash),reach,spread,bayWash,shoreWash};
+  // Light-wind, small-to-moderate surf. The two east-facing cameras
+  // show smoother outer lines than the foam left by an earlier breaker.
+  const clean=1-fade((chop-.12)/.38);
+  const lines=[0,bayWash*clean,shoreWash*clean];
+  return {lines,shoulder,power:power*(1-.41*shoreWash),reach,spread,bayWash,shoreWash};
 }

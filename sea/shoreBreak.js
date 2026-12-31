@@ -8,6 +8,7 @@ import { mulberry32 } from './waves.js?v=scatter6';
 export const SHORE_GLSL = /* glsl */ `
 ${FLOW_GLSL}
 uniform float uGameFlow,uBayBreak,uWaterShift;
+uniform vec3 uLines; // Zhunan, Zhongjiao, Wuwei (forecast view only)
 uniform vec2 uWashFit; // Zhongjiao, Wuwei
 uniform vec2 uLipShape; // forward throw, foam spread
 uniform vec4 uSurf; // breaking height, period, alongshore delay (s/m), ground shift
@@ -60,10 +61,14 @@ float packet(float x,float n) {
   float a=uLocal.w+2.39996*n;
   float shoulder=0.;
   if(shelf>0.){
-    float w=dx*6.283185/(span*uShoulder.x);
+    float stretch=1.+dot(uLines,vec3(.45,.32,.28));
+    float w=dx*6.283185/(span*uShoulder.x*stretch);
     float s=w+.42*sin(.49*w+1.23*a);
     float face=.53*cos(s+a)+.29*cos(.48*s+2.17*a)+.18*sin(1.51*s-1.73*a);
     shoulder=.13+.87*smoothstep(-.83,.63,face);
+    // Keep an unbroken shoulder between peaks but let only the higher
+    // portions spill. A separate packet still seeds each new wave.
+    shoulder+=dot(uLines,vec3(.09,.26,.19))*(1.-shoulder);
     if(shelf>=1.)return shoulder;
   }
   // Stretch the encounter's short peak laterally while leaving its
@@ -185,6 +190,14 @@ void shoalingWave(inout vec3 wp,float windEta,vec2 scattered,out vec4 shore,out 
     float secondary=(q+.43*localLength)/(.094*localLength);
     float ripple=exp(-secondary*secondary)-.34*exp(-.29*secondary*secondary);
     elevation+=ww*life*wash*H*.19*ripple*smoothstep(0.,8.,d)*(1.-smoothstep(.2,1.,stage));
+    // A smaller inside line forms in the wash at Wuwei. Its position
+    // follows this crest and local wavelength, not a fixed shoreline stripe.
+    float inside=uLines.z*life*wash*smoothstep(.16,.65,strength)
+      *smoothstep(.3,3.,d)*(1.-smoothstep(.55,1.06,d/max(1.,uBreaker.x)));
+    float innerFront=secondary-.79*uLines.z;
+    float pulse=exp(-innerFront*innerFront*2.7)*inside;
+    elevation+=.12*H*pulse;
+    shore.y=max(shore.y,1.12*pulse);
     elevation += energy*(1.-.26*ww)*mix(crest-0.16*trough,bore,impact);
     offset -= 1.48*energy*tip*throwLip;
     shore.z = max(shore.z,strength*tip*(0.13*rise+0.75*throwLip)*wash);
@@ -227,6 +240,8 @@ void shoalingWave(inout vec3 wp,float windEta,vec2 scattered,out vec4 shore,out 
       trail=max(trail,spilling);
     }
     froth*=1.-uWashFit.y*(.17+.49*(1.-smoothstep(.42,.96,strength)));
+    // Slow the decay of the spent wash without sustaining a solid crest.
+    trail=max(trail,uLines.z*life*tail*smoothstep(.62,1.45,stage)*wash*(.3+.5*strength));
     froth *= life;
     shore.y = max(shore.y,froth*wash*smoothstep(.08,.71,strength));
   }

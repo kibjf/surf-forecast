@@ -3,12 +3,12 @@ import {daylight,describe} from './daylight.js?v=rain2';
 import {barriers} from './scattering.js?v=spots1';
 import {sites,shoreline} from './sites.js?v=spots1';
 import {zhunanBeachZ} from './zhunan.js?v=scatter6';
-import {breakerShape} from './breakerShape.js?v=coast7';
+import {breakerShape} from './breakerShape.js?v=lines2';
 import {createBayCoast} from './bayCoast.js?v=wuwei1';
 import {createExtraCoast} from './extraCoasts.js?v=spots1';
 import * as THREE from './three.module.min.js';
 import { WaveField } from './waves.js?v=windcolor1';
-import { createOceanModule } from './ocean.js?v=rail1';
+import { createOceanModule } from './ocean.js?v=lines2';
 import { createAtmosphere, createSkyModule } from './sky.js?v=light3';
 import { createZhunanCoastModule, evalZhunanWorldHeight } from './zhunanCoast.js?v=coast7';
 import { createBreakingWaveModule } from './breakingWave.js?v=coast7';
@@ -261,6 +261,7 @@ export function createView(panel, media = null, gallery = false, requestRedraw =
         // Elevated shore camera faces the incoming sets.
         Object.assign(presets.lookout,bay?
           {yaw:.23,z:-635,height:32,tilt:.37,fov:44}:
+          site?.id==="wuwei"?{yaw:-.11,z:-641,height:22,tilt:.32,fov:40}:
           site?{yaw:-.11,z:-627,height:28,tilt:.36,fov:40}:
           {yaw:.12,z:-635,height:38,tilt:.34,fov:39});
         Object.assign(presets.landmark,bay ?
