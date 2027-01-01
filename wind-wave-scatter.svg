@@ -1,117 +1,113 @@
 <svg id="wws-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 600" role="img" aria-label="風速與浪高散佈圖，可拖曳時間軸切換預報時次" style="width:100%;height:auto;display:block">
 <rect width="980" height="600" fill="#0b1220" rx="16"/>
 <rect x="58" y="58" width="880" height="460" fill="#111a2e" rx="8"/>
-<rect x="58.0" y="58" width="189.2" height="460" fill="#34d399" opacity="0.07"/>
-<rect x="247.2" y="58" width="165.6" height="460" fill="#fbbf24" opacity="0.07"/>
-<rect x="412.8" y="58" width="525.2" height="460" fill="#fb7185" opacity="0.07"/>
+<rect x="58.0" y="58" width="202.9" height="460" fill="#34d399" opacity="0.07"/>
+<rect x="260.9" y="58" width="177.5" height="460" fill="#fbbf24" opacity="0.07"/>
+<rect x="438.4" y="58" width="499.6" height="460" fill="#fb7185" opacity="0.07"/>
 <defs><marker id="arrow-38bdf8" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#38bdf8"/></marker><marker id="arrow-fbbf24" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#fbbf24"/></marker></defs>
 <text id="wws-title" x="58" y="24" fill="#e2e8f0" font-size="16" font-weight="700" font-family="Noto Sans TC,system-ui,sans-serif">今日 15:00 風速 × 浪高　預報 vs 即時浮標</text>
 <text x="58" y="44" fill="#8b9bb4" font-size="11" font-family="Noto Sans TC,system-ui,sans-serif">圓點＝預報 · 菱形＝即時 · 縮寫標在點旁 · 箭頭為去向（北風→朝南；北=0°、東=90°）· 青＝風 · 金＝浪 · 拖曳下方時間軸切換預報時次</text>
 <line x1="58.0" y1="58" x2="58.0" y2="518" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.7"/>
 <text x="58.0" y="536" text-anchor="middle" fill="#8b9bb4" font-size="11">0</text>
-<line x1="105.3" y1="58" x2="105.3" y2="518" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.7"/>
-<text x="105.3" y="536" text-anchor="middle" fill="#8b9bb4" font-size="11">2</text>
-<line x1="152.6" y1="58" x2="152.6" y2="518" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.7"/>
-<text x="152.6" y="536" text-anchor="middle" fill="#8b9bb4" font-size="11">4</text>
-<line x1="199.9" y1="58" x2="199.9" y2="518" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.7"/>
-<text x="199.9" y="536" text-anchor="middle" fill="#8b9bb4" font-size="11">6</text>
-<line x1="247.2" y1="58" x2="247.2" y2="518" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.7"/>
-<text x="247.2" y="536" text-anchor="middle" fill="#8b9bb4" font-size="11">8</text>
-<line x1="294.6" y1="58" x2="294.6" y2="518" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.7"/>
-<text x="294.6" y="536" text-anchor="middle" fill="#8b9bb4" font-size="11">10</text>
-<line x1="341.9" y1="58" x2="341.9" y2="518" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.7"/>
-<text x="341.9" y="536" text-anchor="middle" fill="#8b9bb4" font-size="11">12</text>
-<line x1="389.2" y1="58" x2="389.2" y2="518" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.7"/>
-<text x="389.2" y="536" text-anchor="middle" fill="#8b9bb4" font-size="11">14</text>
-<line x1="436.5" y1="58" x2="436.5" y2="518" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.7"/>
-<text x="436.5" y="536" text-anchor="middle" fill="#8b9bb4" font-size="11">16</text>
-<line x1="483.8" y1="58" x2="483.8" y2="518" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.7"/>
-<text x="483.8" y="536" text-anchor="middle" fill="#8b9bb4" font-size="11">18</text>
-<line x1="531.1" y1="58" x2="531.1" y2="518" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.7"/>
-<text x="531.1" y="536" text-anchor="middle" fill="#8b9bb4" font-size="11">20</text>
-<line x1="578.4" y1="58" x2="578.4" y2="518" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.7"/>
-<text x="578.4" y="536" text-anchor="middle" fill="#8b9bb4" font-size="11">22</text>
-<line x1="625.7" y1="58" x2="625.7" y2="518" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.7"/>
-<text x="625.7" y="536" text-anchor="middle" fill="#8b9bb4" font-size="11">24</text>
-<line x1="673.1" y1="58" x2="673.1" y2="518" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.7"/>
-<text x="673.1" y="536" text-anchor="middle" fill="#8b9bb4" font-size="11">26</text>
-<line x1="720.4" y1="58" x2="720.4" y2="518" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.7"/>
-<text x="720.4" y="536" text-anchor="middle" fill="#8b9bb4" font-size="11">28</text>
-<line x1="767.7" y1="58" x2="767.7" y2="518" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.7"/>
-<text x="767.7" y="536" text-anchor="middle" fill="#8b9bb4" font-size="11">30</text>
-<line x1="815.0" y1="58" x2="815.0" y2="518" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.7"/>
-<text x="815.0" y="536" text-anchor="middle" fill="#8b9bb4" font-size="11">32</text>
-<line x1="862.3" y1="58" x2="862.3" y2="518" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.7"/>
-<text x="862.3" y="536" text-anchor="middle" fill="#8b9bb4" font-size="11">34</text>
-<line x1="909.6" y1="58" x2="909.6" y2="518" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.7"/>
-<text x="909.6" y="536" text-anchor="middle" fill="#8b9bb4" font-size="11">36</text>
-<line x1="58" y1="486.9" x2="938" y2="486.9" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.5"/>
-<text x="50" y="486.9" text-anchor="end" dominant-baseline="middle" fill="#8b9bb4" font-size="11">0.6</text>
-<line x1="58" y1="462.1" x2="938" y2="462.1" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.5"/>
-<text x="50" y="462.1" text-anchor="end" dominant-baseline="middle" fill="#8b9bb4" font-size="11">0.8</text>
-<line x1="58" y1="437.2" x2="938" y2="437.2" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.5"/>
-<text x="50" y="437.2" text-anchor="end" dominant-baseline="middle" fill="#8b9bb4" font-size="11">1.0</text>
-<line x1="58" y1="424.8" x2="938" y2="424.8" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.5"/>
-<text x="50" y="424.8" text-anchor="end" dominant-baseline="middle" fill="#8b9bb4" font-size="11">1.1</text>
-<line x1="58" y1="387.5" x2="938" y2="387.5" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.5"/>
-<text x="50" y="387.5" text-anchor="end" dominant-baseline="middle" fill="#8b9bb4" font-size="11">1.4</text>
-<line x1="58" y1="362.6" x2="938" y2="362.6" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.5"/>
-<text x="50" y="362.6" text-anchor="end" dominant-baseline="middle" fill="#8b9bb4" font-size="11">1.6</text>
-<line x1="58" y1="337.7" x2="938" y2="337.7" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.5"/>
-<text x="50" y="337.7" text-anchor="end" dominant-baseline="middle" fill="#8b9bb4" font-size="11">1.8</text>
-<line x1="58" y1="312.9" x2="938" y2="312.9" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.5"/>
-<text x="50" y="312.9" text-anchor="end" dominant-baseline="middle" fill="#8b9bb4" font-size="11">2.0</text>
-<line x1="58" y1="300.4" x2="938" y2="300.4" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.5"/>
-<text x="50" y="300.4" text-anchor="end" dominant-baseline="middle" fill="#8b9bb4" font-size="11">2.1</text>
-<line x1="58" y1="263.1" x2="938" y2="263.1" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.5"/>
-<text x="50" y="263.1" text-anchor="end" dominant-baseline="middle" fill="#8b9bb4" font-size="11">2.4</text>
-<line x1="58" y1="238.3" x2="938" y2="238.3" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.5"/>
-<text x="50" y="238.3" text-anchor="end" dominant-baseline="middle" fill="#8b9bb4" font-size="11">2.6</text>
-<line x1="58" y1="213.4" x2="938" y2="213.4" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.5"/>
-<text x="50" y="213.4" text-anchor="end" dominant-baseline="middle" fill="#8b9bb4" font-size="11">2.8</text>
-<line x1="58" y1="188.5" x2="938" y2="188.5" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.5"/>
-<text x="50" y="188.5" text-anchor="end" dominant-baseline="middle" fill="#8b9bb4" font-size="11">3.0</text>
-<line x1="58" y1="163.7" x2="938" y2="163.7" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.5"/>
-<text x="50" y="163.7" text-anchor="end" dominant-baseline="middle" fill="#8b9bb4" font-size="11">3.2</text>
-<line x1="58" y1="138.8" x2="938" y2="138.8" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.5"/>
-<text x="50" y="138.8" text-anchor="end" dominant-baseline="middle" fill="#8b9bb4" font-size="11">3.4</text>
-<line x1="58" y1="113.9" x2="938" y2="113.9" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.5"/>
-<text x="50" y="113.9" text-anchor="end" dominant-baseline="middle" fill="#8b9bb4" font-size="11">3.6</text>
-<line x1="58" y1="89.1" x2="938" y2="89.1" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.5"/>
-<text x="50" y="89.1" text-anchor="end" dominant-baseline="middle" fill="#8b9bb4" font-size="11">3.8</text>
-<line x1="58" y1="64.2" x2="938" y2="64.2" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.5"/>
-<text x="50" y="64.2" text-anchor="end" dominant-baseline="middle" fill="#8b9bb4" font-size="11">4.0</text>
+<line x1="108.7" y1="58" x2="108.7" y2="518" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.7"/>
+<text x="108.7" y="536" text-anchor="middle" fill="#8b9bb4" font-size="11">2</text>
+<line x1="159.4" y1="58" x2="159.4" y2="518" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.7"/>
+<text x="159.4" y="536" text-anchor="middle" fill="#8b9bb4" font-size="11">4</text>
+<line x1="210.2" y1="58" x2="210.2" y2="518" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.7"/>
+<text x="210.2" y="536" text-anchor="middle" fill="#8b9bb4" font-size="11">6</text>
+<line x1="260.9" y1="58" x2="260.9" y2="518" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.7"/>
+<text x="260.9" y="536" text-anchor="middle" fill="#8b9bb4" font-size="11">8</text>
+<line x1="311.6" y1="58" x2="311.6" y2="518" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.7"/>
+<text x="311.6" y="536" text-anchor="middle" fill="#8b9bb4" font-size="11">10</text>
+<line x1="362.3" y1="58" x2="362.3" y2="518" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.7"/>
+<text x="362.3" y="536" text-anchor="middle" fill="#8b9bb4" font-size="11">12</text>
+<line x1="413.0" y1="58" x2="413.0" y2="518" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.7"/>
+<text x="413.0" y="536" text-anchor="middle" fill="#8b9bb4" font-size="11">14</text>
+<line x1="463.8" y1="58" x2="463.8" y2="518" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.7"/>
+<text x="463.8" y="536" text-anchor="middle" fill="#8b9bb4" font-size="11">16</text>
+<line x1="514.5" y1="58" x2="514.5" y2="518" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.7"/>
+<text x="514.5" y="536" text-anchor="middle" fill="#8b9bb4" font-size="11">18</text>
+<line x1="565.2" y1="58" x2="565.2" y2="518" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.7"/>
+<text x="565.2" y="536" text-anchor="middle" fill="#8b9bb4" font-size="11">20</text>
+<line x1="615.9" y1="58" x2="615.9" y2="518" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.7"/>
+<text x="615.9" y="536" text-anchor="middle" fill="#8b9bb4" font-size="11">22</text>
+<line x1="666.6" y1="58" x2="666.6" y2="518" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.7"/>
+<text x="666.6" y="536" text-anchor="middle" fill="#8b9bb4" font-size="11">24</text>
+<line x1="717.4" y1="58" x2="717.4" y2="518" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.7"/>
+<text x="717.4" y="536" text-anchor="middle" fill="#8b9bb4" font-size="11">26</text>
+<line x1="768.1" y1="58" x2="768.1" y2="518" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.7"/>
+<text x="768.1" y="536" text-anchor="middle" fill="#8b9bb4" font-size="11">28</text>
+<line x1="818.8" y1="58" x2="818.8" y2="518" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.7"/>
+<text x="818.8" y="536" text-anchor="middle" fill="#8b9bb4" font-size="11">30</text>
+<line x1="869.5" y1="58" x2="869.5" y2="518" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.7"/>
+<text x="869.5" y="536" text-anchor="middle" fill="#8b9bb4" font-size="11">32</text>
+<line x1="920.2" y1="58" x2="920.2" y2="518" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.7"/>
+<text x="920.2" y="536" text-anchor="middle" fill="#8b9bb4" font-size="11">34</text>
+<line x1="58" y1="486.1" x2="938" y2="486.1" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.5"/>
+<text x="50" y="486.1" text-anchor="end" dominant-baseline="middle" fill="#8b9bb4" font-size="11">0.5</text>
+<line x1="58" y1="460.5" x2="938" y2="460.5" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.5"/>
+<text x="50" y="460.5" text-anchor="end" dominant-baseline="middle" fill="#8b9bb4" font-size="11">0.7</text>
+<line x1="58" y1="434.9" x2="938" y2="434.9" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.5"/>
+<text x="50" y="434.9" text-anchor="end" dominant-baseline="middle" fill="#8b9bb4" font-size="11">0.9</text>
+<line x1="58" y1="409.4" x2="938" y2="409.4" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.5"/>
+<text x="50" y="409.4" text-anchor="end" dominant-baseline="middle" fill="#8b9bb4" font-size="11">1.1</text>
+<line x1="58" y1="396.6" x2="938" y2="396.6" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.5"/>
+<text x="50" y="396.6" text-anchor="end" dominant-baseline="middle" fill="#8b9bb4" font-size="11">1.2</text>
+<line x1="58" y1="358.3" x2="938" y2="358.3" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.5"/>
+<text x="50" y="358.3" text-anchor="end" dominant-baseline="middle" fill="#8b9bb4" font-size="11">1.5</text>
+<line x1="58" y1="332.7" x2="938" y2="332.7" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.5"/>
+<text x="50" y="332.7" text-anchor="end" dominant-baseline="middle" fill="#8b9bb4" font-size="11">1.7</text>
+<line x1="58" y1="307.2" x2="938" y2="307.2" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.5"/>
+<text x="50" y="307.2" text-anchor="end" dominant-baseline="middle" fill="#8b9bb4" font-size="11">1.9</text>
+<line x1="58" y1="294.4" x2="938" y2="294.4" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.5"/>
+<text x="50" y="294.4" text-anchor="end" dominant-baseline="middle" fill="#8b9bb4" font-size="11">2.0</text>
+<line x1="58" y1="268.8" x2="938" y2="268.8" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.5"/>
+<text x="50" y="268.8" text-anchor="end" dominant-baseline="middle" fill="#8b9bb4" font-size="11">2.2</text>
+<line x1="58" y1="230.5" x2="938" y2="230.5" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.5"/>
+<text x="50" y="230.5" text-anchor="end" dominant-baseline="middle" fill="#8b9bb4" font-size="11">2.5</text>
+<line x1="58" y1="204.9" x2="938" y2="204.9" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.5"/>
+<text x="50" y="204.9" text-anchor="end" dominant-baseline="middle" fill="#8b9bb4" font-size="11">2.7</text>
+<line x1="58" y1="179.4" x2="938" y2="179.4" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.5"/>
+<text x="50" y="179.4" text-anchor="end" dominant-baseline="middle" fill="#8b9bb4" font-size="11">2.9</text>
+<line x1="58" y1="153.8" x2="938" y2="153.8" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.5"/>
+<text x="50" y="153.8" text-anchor="end" dominant-baseline="middle" fill="#8b9bb4" font-size="11">3.1</text>
+<line x1="58" y1="141.1" x2="938" y2="141.1" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.5"/>
+<text x="50" y="141.1" text-anchor="end" dominant-baseline="middle" fill="#8b9bb4" font-size="11">3.2</text>
+<line x1="58" y1="102.7" x2="938" y2="102.7" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.5"/>
+<text x="50" y="102.7" text-anchor="end" dominant-baseline="middle" fill="#8b9bb4" font-size="11">3.5</text>
+<line x1="58" y1="77.2" x2="938" y2="77.2" stroke="#1e3a5f" stroke-dasharray="4 4" opacity="0.5"/>
+<text x="50" y="77.2" text-anchor="end" dominant-baseline="middle" fill="#8b9bb4" font-size="11">3.7</text>
 <text x="498" y="552" text-anchor="middle" fill="#e2e8f0" font-size="12">風速（kt）</text>
 <text x="52" y="54" text-anchor="end" fill="#8b9bb4" font-size="11">浪高 m</text>
 <g id="wws-forecast-layer">
-<line x1="793.1" y1="170.7" x2="774.4" y2="195.6" stroke="#38bdf8" stroke-width="2.4" marker-end="url(#arrow-38bdf8)" /><line x1="795.6" y1="172.0" x2="785.4" y2="201.5" stroke="#fbbf24" stroke-width="2.4" marker-end="url(#arrow-fbbf24)" /><circle cx="798.4" cy="163.7" r="8.0" fill="#38bdf8" stroke="#fff" stroke-width="1.6" opacity="0.95"/>
-<line x1="644.1" y1="220.4" x2="625.3" y2="245.4" stroke="#38bdf8" stroke-width="2.4" marker-end="url(#arrow-38bdf8)" /><line x1="647.1" y1="221.9" x2="639.0" y2="252.0" stroke="#fbbf24" stroke-width="2.4" marker-end="url(#arrow-fbbf24)" /><circle cx="649.4" cy="213.4" r="8.0" fill="#2dd4bf" stroke="#fff" stroke-width="1.6" opacity="0.95"/>
-<line x1="703.9" y1="158.7" x2="687.3" y2="185.2" stroke="#38bdf8" stroke-width="2.4" marker-end="url(#arrow-38bdf8)" /><line x1="705.8" y1="159.6" x2="696.2" y2="189.3" stroke="#fbbf24" stroke-width="2.4" marker-end="url(#arrow-fbbf24)" /><circle cx="708.5" cy="151.2" r="8.0" fill="#fbbf24" stroke="#fff" stroke-width="1.6" opacity="0.95"/>
-<line x1="427.1" y1="183.6" x2="410.6" y2="210.0" stroke="#38bdf8" stroke-width="2.4" marker-end="url(#arrow-38bdf8)" /><line x1="429.3" y1="184.6" x2="420.7" y2="214.6" stroke="#fbbf24" stroke-width="2.4" marker-end="url(#arrow-fbbf24)" /><circle cx="431.8" cy="176.1" r="8.0" fill="#4ade80" stroke="#fff" stroke-width="1.6" opacity="0.95"/>
-<line x1="405.9" y1="220.9" x2="389.9" y2="247.7" stroke="#38bdf8" stroke-width="2.4" marker-end="url(#arrow-38bdf8)" /><line x1="407.6" y1="221.7" x2="397.5" y2="251.2" stroke="#fbbf24" stroke-width="2.4" marker-end="url(#arrow-fbbf24)" /><circle cx="410.5" cy="213.4" r="8.0" fill="#22d3ee" stroke="#fff" stroke-width="1.6" opacity="0.95"/>
-<line x1="464.1" y1="182.9" x2="444.4" y2="207.2" stroke="#38bdf8" stroke-width="2.4" marker-end="url(#arrow-38bdf8)" /><line x1="467.0" y1="184.5" x2="457.9" y2="214.4" stroke="#fbbf24" stroke-width="2.4" marker-end="url(#arrow-fbbf24)" /><circle cx="469.6" cy="176.1" r="8.0" fill="#fb923c" stroke="#fff" stroke-width="1.6" opacity="0.95"/>
-<line x1="406.8" y1="184.8" x2="410.6" y2="215.8" stroke="#38bdf8" stroke-width="2.4" marker-end="url(#arrow-38bdf8)" /><line x1="403.8" y1="184.7" x2="396.7" y2="215.1" stroke="#fbbf24" stroke-width="2.4" marker-end="url(#arrow-fbbf24)" /><circle cx="405.7" cy="176.1" r="8.0" fill="#a78bfa" stroke="#fff" stroke-width="1.6" opacity="0.95"/>
-<line x1="277.2" y1="383.8" x2="274.5" y2="414.9" stroke="#38bdf8" stroke-width="2.4" marker-end="url(#arrow-38bdf8)" /><line x1="273.9" y1="382.8" x2="259.2" y2="410.3" stroke="#fbbf24" stroke-width="2.4" marker-end="url(#arrow-fbbf24)" /><circle cx="278.0" cy="375.0" r="8.0" fill="#f472b6" stroke="#fff" stroke-width="1.6" opacity="0.95"/>
-<text x="812.4" y="153.7" text-anchor="start" dominant-baseline="central" fill="#38bdf8" font-size="11" font-weight="700" font-family="Noto Sans TC,system-ui,sans-serif" stroke="#0b1220" stroke-width="3" paint-order="stroke">後龍</text>
-<text x="663.4" y="225.4" text-anchor="start" dominant-baseline="central" fill="#2dd4bf" font-size="11" font-weight="700" font-family="Noto Sans TC,system-ui,sans-serif" stroke="#0b1220" stroke-width="3" paint-order="stroke">假森</text>
-<text x="722.5" y="141.2" text-anchor="start" dominant-baseline="central" fill="#fbbf24" font-size="11" font-weight="700" font-family="Noto Sans TC,system-ui,sans-serif" stroke="#0b1220" stroke-width="3" paint-order="stroke">松柏</text>
-<text x="445.8" y="166.1" text-anchor="start" dominant-baseline="central" fill="#4ade80" font-size="11" font-weight="700" font-family="Noto Sans TC,system-ui,sans-serif" stroke="#0b1220" stroke-width="3" paint-order="stroke">中角</text>
-<text x="424.5" y="225.4" text-anchor="start" dominant-baseline="central" fill="#22d3ee" font-size="11" font-weight="700" font-family="Noto Sans TC,system-ui,sans-serif" stroke="#0b1220" stroke-width="3" paint-order="stroke">翡灣</text>
-<text x="455.6" y="166.1" text-anchor="end" dominant-baseline="central" fill="#fb923c" font-size="11" font-weight="700" font-family="Noto Sans TC,system-ui,sans-serif" stroke="#0b1220" stroke-width="3" paint-order="stroke">石門</text>
-<text x="419.7" y="166.1" text-anchor="start" dominant-baseline="central" fill="#a78bfa" font-size="11" font-weight="700" font-family="Noto Sans TC,system-ui,sans-serif" stroke="#0b1220" stroke-width="3" paint-order="stroke">無尾</text>
-<text x="292.0" y="387.0" text-anchor="start" dominant-baseline="central" fill="#f472b6" font-size="11" font-weight="700" font-family="Noto Sans TC,system-ui,sans-serif" stroke="#0b1220" stroke-width="3" paint-order="stroke">烏石</text>
+<line x1="856.5" y1="148.0" x2="837.3" y2="172.6" stroke="#38bdf8" stroke-width="2.4" marker-end="url(#arrow-38bdf8)" /><line x1="859.1" y1="149.4" x2="848.9" y2="178.9" stroke="#fbbf24" stroke-width="2.4" marker-end="url(#arrow-fbbf24)" /><circle cx="861.9" cy="141.1" r="8.0" fill="#38bdf8" stroke="#fff" stroke-width="1.6" opacity="0.95"/>
+<line x1="696.9" y1="199.2" x2="678.1" y2="224.1" stroke="#38bdf8" stroke-width="2.4" marker-end="url(#arrow-38bdf8)" /><line x1="699.9" y1="200.7" x2="691.8" y2="230.8" stroke="#fbbf24" stroke-width="2.4" marker-end="url(#arrow-fbbf24)" /><circle cx="702.1" cy="192.2" r="8.0" fill="#2dd4bf" stroke="#fff" stroke-width="1.6" opacity="0.95"/>
+<line x1="745.7" y1="135.7" x2="729.1" y2="162.2" stroke="#38bdf8" stroke-width="2.4" marker-end="url(#arrow-38bdf8)" /><line x1="747.6" y1="136.6" x2="738.0" y2="166.3" stroke="#fbbf24" stroke-width="2.4" marker-end="url(#arrow-fbbf24)" /><circle cx="750.3" cy="128.3" r="8.0" fill="#fbbf24" stroke="#fff" stroke-width="1.6" opacity="0.95"/>
+<line x1="456.6" y1="174.1" x2="440.0" y2="200.5" stroke="#38bdf8" stroke-width="2.4" marker-end="url(#arrow-38bdf8)" /><line x1="458.8" y1="175.1" x2="450.2" y2="205.1" stroke="#fbbf24" stroke-width="2.4" marker-end="url(#arrow-fbbf24)" /><circle cx="461.2" cy="166.6" r="8.0" fill="#4ade80" stroke="#fff" stroke-width="1.6" opacity="0.95"/>
+<line x1="433.9" y1="212.5" x2="417.8" y2="239.2" stroke="#38bdf8" stroke-width="2.4" marker-end="url(#arrow-38bdf8)" /><line x1="435.7" y1="213.3" x2="426.0" y2="243.0" stroke="#fbbf24" stroke-width="2.4" marker-end="url(#arrow-fbbf24)" /><circle cx="438.4" cy="204.9" r="8.0" fill="#22d3ee" stroke="#fff" stroke-width="1.6" opacity="0.95"/>
+<line x1="493.7" y1="173.4" x2="474.1" y2="197.7" stroke="#38bdf8" stroke-width="2.4" marker-end="url(#arrow-38bdf8)" /><line x1="496.7" y1="175.0" x2="487.6" y2="204.9" stroke="#fbbf24" stroke-width="2.4" marker-end="url(#arrow-fbbf24)" /><circle cx="499.3" cy="166.6" r="8.0" fill="#fb923c" stroke="#fff" stroke-width="1.6" opacity="0.95"/>
+<line x1="422.3" y1="175.2" x2="428.3" y2="205.9" stroke="#38bdf8" stroke-width="2.4" marker-end="url(#arrow-38bdf8)" /><line x1="418.8" y1="175.2" x2="412.3" y2="205.7" stroke="#fbbf24" stroke-width="2.4" marker-end="url(#arrow-fbbf24)" /><circle cx="420.7" cy="166.6" r="8.0" fill="#a78bfa" stroke="#fff" stroke-width="1.6" opacity="0.95"/>
+<line x1="288.2" y1="379.8" x2="286.0" y2="411.0" stroke="#38bdf8" stroke-width="2.4" marker-end="url(#arrow-38bdf8)" /><line x1="284.6" y1="378.8" x2="270.0" y2="406.4" stroke="#fbbf24" stroke-width="2.4" marker-end="url(#arrow-fbbf24)" /><circle cx="288.8" cy="371.1" r="8.0" fill="#f472b6" stroke="#fff" stroke-width="1.6" opacity="0.95"/>
+<text x="875.9" y="131.1" text-anchor="start" dominant-baseline="central" fill="#38bdf8" font-size="11" font-weight="700" font-family="Noto Sans TC,system-ui,sans-serif" stroke="#0b1220" stroke-width="3" paint-order="stroke">後龍</text>
+<text x="716.1" y="204.2" text-anchor="start" dominant-baseline="central" fill="#2dd4bf" font-size="11" font-weight="700" font-family="Noto Sans TC,system-ui,sans-serif" stroke="#0b1220" stroke-width="3" paint-order="stroke">假森</text>
+<text x="764.3" y="118.3" text-anchor="start" dominant-baseline="central" fill="#fbbf24" font-size="11" font-weight="700" font-family="Noto Sans TC,system-ui,sans-serif" stroke="#0b1220" stroke-width="3" paint-order="stroke">松柏</text>
+<text x="475.2" y="156.6" text-anchor="start" dominant-baseline="central" fill="#4ade80" font-size="11" font-weight="700" font-family="Noto Sans TC,system-ui,sans-serif" stroke="#0b1220" stroke-width="3" paint-order="stroke">中角</text>
+<text x="452.4" y="216.9" text-anchor="start" dominant-baseline="central" fill="#22d3ee" font-size="11" font-weight="700" font-family="Noto Sans TC,system-ui,sans-serif" stroke="#0b1220" stroke-width="3" paint-order="stroke">翡灣</text>
+<text x="485.3" y="156.6" text-anchor="end" dominant-baseline="central" fill="#fb923c" font-size="11" font-weight="700" font-family="Noto Sans TC,system-ui,sans-serif" stroke="#0b1220" stroke-width="3" paint-order="stroke">石門</text>
+<text x="434.7" y="156.6" text-anchor="start" dominant-baseline="central" fill="#a78bfa" font-size="11" font-weight="700" font-family="Noto Sans TC,system-ui,sans-serif" stroke="#0b1220" stroke-width="3" paint-order="stroke">無尾</text>
+<text x="302.8" y="383.1" text-anchor="start" dominant-baseline="central" fill="#f472b6" font-size="11" font-weight="700" font-family="Noto Sans TC,system-ui,sans-serif" stroke="#0b1220" stroke-width="3" paint-order="stroke">烏石</text>
 </g>
 <g id="wws-live-layer">
-<line x1="624.1" y1="312.9" x2="598.6" y2="330.8" stroke="#38bdf8" stroke-width="2.4" marker-end="url(#arrow-38bdf8)" /><line x1="629.7" y1="316.5" x2="623.7" y2="347.2" stroke="#fbbf24" stroke-width="2.4" marker-end="url(#arrow-fbbf24)" /><polygon points="631.3,298.7 640.5,307.9 631.3,317.1 622.1,307.9" fill="#38bdf8" stroke="#fff" stroke-width="1.5" opacity="0.92"/>
-<line x1="645.4" y1="322.9" x2="619.9" y2="340.8" stroke="#38bdf8" stroke-width="2.4" marker-end="url(#arrow-38bdf8)" /><line x1="651.0" y1="326.5" x2="645.0" y2="357.1" stroke="#fbbf24" stroke-width="2.4" marker-end="url(#arrow-fbbf24)" /><polygon points="652.6,308.6 661.8,317.8 652.6,327.0 643.4,317.8" fill="#2dd4bf" stroke="#fff" stroke-width="1.5" opacity="0.92"/>
-<line x1="732.6" y1="195.0" x2="711.3" y2="217.8" stroke="#38bdf8" stroke-width="2.4" marker-end="url(#arrow-38bdf8)" /><line x1="736.9" y1="197.2" x2="730.9" y2="227.8" stroke="#fbbf24" stroke-width="2.4" marker-end="url(#arrow-fbbf24)" /><polygon points="738.6,179.3 747.8,188.5 738.6,197.7 729.4,188.5" fill="#fbbf24" stroke="#fff" stroke-width="1.5" opacity="0.92"/>
-<line x1="612.5" y1="169.6" x2="589.3" y2="190.4" stroke="#38bdf8" stroke-width="2.4" marker-end="url(#arrow-38bdf8)" /><line x1="617.3" y1="172.3" x2="611.4" y2="202.9" stroke="#fbbf24" stroke-width="2.4" marker-end="url(#arrow-fbbf24)" /><polygon points="619.0,154.5 628.2,163.7 619.0,172.9 609.8,163.7" fill="#86efac" stroke="#fff" stroke-width="1.5" opacity="0.92"/>
-<line x1="447.4" y1="321.1" x2="458.6" y2="350.2" stroke="#38bdf8" stroke-width="2.4" marker-end="url(#arrow-38bdf8)" /><line x1="439.5" y1="320.2" x2="422.5" y2="346.4" stroke="#fbbf24" stroke-width="2.4" marker-end="url(#arrow-fbbf24)" /><polygon points="444.3,303.7 453.5,312.9 444.3,322.1 435.1,312.9" fill="#a78bfa" stroke="#fff" stroke-width="1.5" opacity="0.92"/>
-<text x="617.3" y="319.9" text-anchor="end" dominant-baseline="central" fill="#38bdf8" font-size="11" font-weight="700" font-family="Noto Sans TC,system-ui,sans-serif" stroke="#0b1220" stroke-width="3" paint-order="stroke">後龍·即</text>
-<text x="666.6" y="329.8" text-anchor="start" dominant-baseline="central" fill="#2dd4bf" font-size="11" font-weight="700" font-family="Noto Sans TC,system-ui,sans-serif" stroke="#0b1220" stroke-width="3" paint-order="stroke">假森·即</text>
-<text x="724.6" y="178.5" text-anchor="end" dominant-baseline="central" fill="#fbbf24" font-size="11" font-weight="700" font-family="Noto Sans TC,system-ui,sans-serif" stroke="#0b1220" stroke-width="3" paint-order="stroke">松柏·即</text>
-<text x="633.0" y="153.7" text-anchor="start" dominant-baseline="central" fill="#86efac" font-size="11" font-weight="700" font-family="Noto Sans TC,system-ui,sans-serif" stroke="#0b1220" stroke-width="3" paint-order="stroke">富貴·即</text>
-<text x="458.3" y="324.9" text-anchor="start" dominant-baseline="central" fill="#a78bfa" font-size="11" font-weight="700" font-family="Noto Sans TC,system-ui,sans-serif" stroke="#0b1220" stroke-width="3" paint-order="stroke">無尾·即</text>
+<line x1="596.3" y1="307.0" x2="570.5" y2="324.4" stroke="#38bdf8" stroke-width="2.4" marker-end="url(#arrow-38bdf8)" /><line x1="600.3" y1="310.2" x2="588.7" y2="339.1" stroke="#fbbf24" stroke-width="2.4" marker-end="url(#arrow-fbbf24)" /><polygon points="603.6,292.9 612.8,302.1 603.6,311.3 594.4,302.1" fill="#38bdf8" stroke="#fff" stroke-width="1.5" opacity="0.92"/>
+<line x1="619.2" y1="317.2" x2="593.3" y2="334.6" stroke="#38bdf8" stroke-width="2.4" marker-end="url(#arrow-38bdf8)" /><line x1="623.2" y1="320.4" x2="611.5" y2="349.4" stroke="#fbbf24" stroke-width="2.4" marker-end="url(#arrow-fbbf24)" /><polygon points="626.5,303.1 635.7,312.3 626.5,321.5 617.3,312.3" fill="#2dd4bf" stroke="#fff" stroke-width="1.5" opacity="0.92"/>
+<line x1="772.3" y1="237.4" x2="753.1" y2="262.0" stroke="#38bdf8" stroke-width="2.4" marker-end="url(#arrow-38bdf8)" /><line x1="776.0" y1="239.1" x2="770.1" y2="269.8" stroke="#fbbf24" stroke-width="2.4" marker-end="url(#arrow-fbbf24)" /><polygon points="777.7,221.3 786.9,230.5 777.7,239.7 768.5,230.5" fill="#fbbf24" stroke="#fff" stroke-width="1.5" opacity="0.92"/>
+<line x1="558.3" y1="132.9" x2="531.8" y2="149.5" stroke="#38bdf8" stroke-width="2.4" marker-end="url(#arrow-38bdf8)" /><line x1="562.5" y1="136.4" x2="550.8" y2="165.4" stroke="#fbbf24" stroke-width="2.4" marker-end="url(#arrow-fbbf24)" /><polygon points="565.8,119.1 575.0,128.3 565.8,137.5 556.6,128.3" fill="#86efac" stroke="#fff" stroke-width="1.5" opacity="0.92"/>
+<line x1="475.2" y1="302.6" x2="486.4" y2="331.7" stroke="#38bdf8" stroke-width="2.4" marker-end="url(#arrow-38bdf8)" /><line x1="467.3" y1="301.8" x2="450.3" y2="327.9" stroke="#fbbf24" stroke-width="2.4" marker-end="url(#arrow-fbbf24)" /><polygon points="472.1,285.2 481.3,294.4 472.1,303.6 462.9,294.4" fill="#a78bfa" stroke="#fff" stroke-width="1.5" opacity="0.92"/>
+<text x="589.6" y="314.1" text-anchor="end" dominant-baseline="central" fill="#38bdf8" font-size="11" font-weight="700" font-family="Noto Sans TC,system-ui,sans-serif" stroke="#0b1220" stroke-width="3" paint-order="stroke">後龍·即</text>
+<text x="640.5" y="324.3" text-anchor="start" dominant-baseline="central" fill="#2dd4bf" font-size="11" font-weight="700" font-family="Noto Sans TC,system-ui,sans-serif" stroke="#0b1220" stroke-width="3" paint-order="stroke">假森·即</text>
+<text x="763.7" y="220.5" text-anchor="end" dominant-baseline="central" fill="#fbbf24" font-size="11" font-weight="700" font-family="Noto Sans TC,system-ui,sans-serif" stroke="#0b1220" stroke-width="3" paint-order="stroke">松柏·即</text>
+<text x="579.8" y="118.3" text-anchor="start" dominant-baseline="central" fill="#86efac" font-size="11" font-weight="700" font-family="Noto Sans TC,system-ui,sans-serif" stroke="#0b1220" stroke-width="3" paint-order="stroke">富貴·即</text>
+<text x="486.1" y="306.4" text-anchor="start" dominant-baseline="central" fill="#a78bfa" font-size="11" font-weight="700" font-family="Noto Sans TC,system-ui,sans-serif" stroke="#0b1220" stroke-width="3" paint-order="stroke">無尾·即</text>
 </g>
 <circle cx="90" cy="568" r="7" fill="#94a3b8" stroke="#fff"/>
 <text x="106" y="572" fill="#e2e8f0" font-size="11" font-family="Noto Sans TC,system-ui,sans-serif">預報</text>
@@ -121,5 +117,5 @@
 <text x="262" y="572" fill="#e2e8f0" font-size="11" font-family="Noto Sans TC,system-ui,sans-serif">風向去向</text>
 <line x1="340" y1="568" x2="365" y2="568" stroke="#fbbf24" stroke-width="2.2"/>
 <text x="372" y="572" fill="#e2e8f0" font-size="11" font-family="Noto Sans TC,system-ui,sans-serif">浪向去向</text>
-<text id="wws-foot" x="490" y="582" text-anchor="middle" fill="#64748b" font-size="10" font-family="Noto Sans TC,system-ui,sans-serif">預報 1/1 15:00 台北｜即時約 2027-01-01 17:55｜北海岸三點即時共用富貴角（只顯示一點）｜後龍／假日之森共用新竹略偏移｜綠&lt;8kt／黃8–14／紅≥15</text>
+<text id="wws-foot" x="490" y="582" text-anchor="middle" fill="#64748b" font-size="10" font-family="Noto Sans TC,system-ui,sans-serif">預報 1/1 15:00 台北｜即時約 2027-01-01 20:54｜北海岸三點即時共用富貴角（只顯示一點）｜後龍／假日之森共用新竹略偏移｜綠&lt;8kt／黃8–14／紅≥15</text>
 </svg>
